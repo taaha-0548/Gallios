@@ -10,7 +10,7 @@ const holderOk = {
   denialReason: null,
 };
 
-/** `POST /v1/fetch` body examples — one per Gallio data domain. */
+/** `POST /v1/fetch` body examples — one per Gallios data domain. */
 export const CONNECTOR_FETCH_BODY_EXAMPLES: Record<
   DataDomainKey,
   { summary: string; value: Record<string, unknown> }

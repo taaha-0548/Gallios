@@ -47,7 +47,7 @@
 
 ### A. Public scoring request (SRS §7.1)
 
-Partner supplies **`customerId`** and **`dataHolderConnections`** — which holders to call. Gallio does not take a consent token; the connector/holder returns consent or sharing failures in **`holderStatus`**.
+Partner supplies **`customerId`** and **`dataHolderConnections`** — which holders to call. Gallios does not take a consent token; the connector/holder returns consent or sharing failures in **`holderStatus`**.
 
 ```json
 {
@@ -62,7 +62,7 @@ Partner supplies **`customerId`** and **`dataHolderConnections`** — which hold
 }
 ```
 
-**BNPL:** all four domains in `USE_CASE_CONFIG` (`banking`, `wallet`, `bureau`, `telco`) must appear at least once in `dataHolderConnections`. The partner already holds user consents off-platform; Gallio does not prompt the end user.
+**BNPL:** all four domains in `USE_CASE_CONFIG` (`banking`, `wallet`, `bureau`, `telco`) must appear at least once in `dataHolderConnections`. The partner already holds user consents off-platform; Gallios does not prompt the end user.
 
 Optional later: `subjectIdType`, `loanAmount`, `tenureMonths`.
 
@@ -390,13 +390,13 @@ Platform Core **does not** fetch domains outside `USE_CASE_CONFIG`. Connectors m
 
 ## 6. Partner connection list and connector routing (no public endpoints)
 
-Gallio **does not** accept partner-supplied bank URLs or consent tokens on the scoring API. **`USE_CASE_CONFIG`** only lists **domain types** per use case.
+Gallios **does not** accept partner-supplied bank URLs or consent tokens on the scoring API. **`USE_CASE_CONFIG`** only lists **domain types** per use case.
 
 **Partner responsibilities:**
 
 1. UX + legal: collect and store user consents off-platform.
 2. API: send **`customerId`** and **`dataHolderConnections`** as `{ domain, institutionId }[]` covering **every** domain required for that use case (see §3).
-3. Only include institutions the user authorized (Gallio will still call them; holder may return `consent_failed`).
+3. Only include institutions the user authorized (Gallios will still call them; holder may return `consent_failed`).
 
 **Platform Core responsibilities:**
 

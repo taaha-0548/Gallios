@@ -1,6 +1,6 @@
-# Gallio System Overview
+# Gallios System Overview
 
-End-to-end documentation of the **Gallio Open Finance & AI Credit Scoring Platform** — the full simulated stack from web portal to provider databases.
+End-to-end documentation of the **Gallios Open Finance & AI Credit Scoring Platform** — the full simulated stack from web portal to provider databases.
 
 > Related docs: [BACKEND.md](./BACKEND.md) (provider layer), [PLATFORM_CORE_IMPLEMENTATION.md](./PLATFORM_CORE_IMPLEMENTATION.md), [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md), [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md), [SRS v1.8](./srs.md), [Bank AIS consent PoC](./BANK_CONSENT_POC.md) (stub implemented — banking Allow on `:3001`).
 
@@ -8,9 +8,9 @@ End-to-end documentation of the **Gallio Open Finance & AI Credit Scoring Platfo
 
 ## 1. The Big Picture
 
-Gallio is a **simulated Open Finance credit-scoring platform** that models a real-world flow:
+Gallios is a **simulated Open Finance credit-scoring platform** that models a real-world flow:
 
-1. A **fintech platform** (Gallio) wants to assess a customer's creditworthiness.
+1. A **fintech platform** (Gallios) wants to assess a customer's creditworthiness.
 2. It collects the customer's financial data from **external institutions** (banks, wallets, tax authority, e-commerce, etc.) via Open Finance–style APIs.
 3. A **connector layer** normalizes the heterogeneous provider responses.
 4. A **platform core** aggregates the data, checks a cache, and calls an **AI scoring engine**.
@@ -418,7 +418,7 @@ pnpm stack:down
 
 **Notes:**
 
-- **Port conflicts**: if a provider port (3001–3028) is taken by a non-Gallio process, the container fails to start with a "bind: address already in use" error. Free the port (or stop the process) and recreate the container.
+- **Port conflicts**: if a provider port (3001–3028) is taken by a non-Gallios process, the container fails to start with a "bind: address already in use" error. Free the port (or stop the process) and recreate the container.
 - **Shell env shadowing**: variables exported in your shell (e.g. `JWT_SECRET`) take precedence over `.env` for compose interpolation. Unset them or rely on `.env` consistently.
 - **Provider DB missing**: if a provider exits with `database "bank001_db" does not exist`, the Postgres volume predates the init script — run `pnpm providers:init-db` or recreate the volume.
 
@@ -731,7 +731,7 @@ a1b2c3d4…      | 42101-1234567-1| car_loan | MISS         | low_risk     | 720
 
 ## 13. Banking AIS consent (stub)
 
-Banking fetches require a customer grant **at the bank**, not the partner JWT. Staff `POST /v1/consents`; the customer Allows on the bank host (`http://localhost:3001/consent/authorize`, stub OTP `000000`); Gallio issues a short-lived AccessReceipt. Scoring `POST /v1/scoring/{useCase}` must include `consents[]` for each banking connection. Details: [BANK_CONSENT_POC.md](./BANK_CONSENT_POC.md).
+Banking fetches require a customer grant **at the bank**, not the partner JWT. Staff `POST /v1/consents`; the customer Allows on the bank host (`http://localhost:3001/consent/authorize`, stub OTP `000000`); Gallios issues a short-lived AccessReceipt. Scoring `POST /v1/scoring/{useCase}` must include `consents[]` for each banking connection. Details: [BANK_CONSENT_POC.md](./BANK_CONSENT_POC.md).
 
 **KL-CONSENT-001:** Revoke does not invalidate already-issued unexpired receipts; mitigated by short TTL; introspection deferred.
 

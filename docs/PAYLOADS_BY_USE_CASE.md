@@ -1,6 +1,6 @@
 # Payload definitions by scoring service
 
-Reference for **what each party sends and receives** for the four Gallio scoring products. This doc is organized **by use case** (BNPL, Car Loan, Home Loan, SME Lending). For a single request traced hop-by-hop, see [`PAYLOAD_FLOW.md`](./PAYLOAD_FLOW.md). For field-level provider `features` schemas, see [`PARTNER_PAYLOAD_SPEC.md`](./PARTNER_PAYLOAD_SPEC.md) §4.
+Reference for **what each party sends and receives** for the four Gallios scoring products. This doc is organized **by use case** (BNPL, Car Loan, Home Loan, SME Lending). For a single request traced hop-by-hop, see [`PAYLOAD_FLOW.md`](./PAYLOAD_FLOW.md). For field-level provider `features` schemas, see [`PARTNER_PAYLOAD_SPEC.md`](./PARTNER_PAYLOAD_SPEC.md) §4.
 
 **Authority in code:** [`ScoringRequestDto`](../apps/platform-core/src/scoring/dto/scoring-request.dto.ts), [`@gallio/connector-contracts`](../packages/connector-contracts/src/index.ts), [`use_case_config.json`](../packages/use-case-config/use_case_config.json), [`institution-registry.json`](../infra/docker/institution-registry.json).
 

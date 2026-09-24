@@ -7,7 +7,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const config = new DocumentBuilder()
-    .setTitle('Gallio — Connector Stub Gateway')
+    .setTitle('Gallios — Connector Stub Gateway')
     .setDescription(
       'Internal adapter between Platform Core and **Galios provider** export APIs.\n\n' +
         'Each `POST /v1/fetch` resolves `domain:institutionId` via `institution-registry.json`, ' +
@@ -28,7 +28,7 @@ async function bootstrap() {
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document, {
-    customSiteTitle: 'Gallio Connector Stub API Docs',
+    customSiteTitle: 'Gallios Connector Stub API Docs',
   });
 
   await app.listen(process.env.PORT ?? 8080, '0.0.0.0');

@@ -1,8 +1,8 @@
 # Open Finance Platform — 8 Provider Database Schemas
 
-Each diagram below is the **catalog of provider schemas**. Which providers (Gallio domains) are fetched per use case is defined in [use case to db mapping.md](./use%20case%20to%20db%20mapping.md) and mirrored in `packages/use-case-config/use_case_config.json`. Deploy one database per institution using the matching domain template — see [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md).
+Each diagram below is the **catalog of provider schemas**. Which providers (Gallios domains) are fetched per use case is defined in [use case to db mapping.md](./use%20case%20to%20db%20mapping.md) and mirrored in `packages/use-case-config/use_case_config.json`. Deploy one database per institution using the matching domain template — see [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md).
 
-| Provider (this doc) | Gallio `domain` |
+| Provider (this doc) | Gallios `domain` |
 |---|---|
 | Commercial Bank Provider | `banking` |
 | Credit Bureau Provider | `bureau` |

@@ -43,7 +43,7 @@ function dockerPreflight() {
   console.error(`
 [dev] Docker Desktop engine is not healthy (cannot run "docker info").
 
-This is not a Gallio bug — the Linux engine behind Docker Desktop is stopped or stuck
+This is not a Gallios bug — the Linux engine behind Docker Desktop is stopped or stuck
 (common after quitting Docker to cool the laptop).
 
 Fix:

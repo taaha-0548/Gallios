@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Remove stopped legacy Gallio containers and unused Docker images from the old
+ * Remove stopped legacy Gallios containers and unused Docker images from the old
  * data-holder stack and from duplicate per-provider image builds.
  *
  * Safe to run while the new stack is stopped. Does not remove postgres/redis data volumes.
@@ -124,5 +124,5 @@ if (withDangling) {
   run('docker', ['image', 'prune', '-f'], { ignoreError: true });
 }
 
-console.log('Done. Current Gallio provider images should be 8 tags under gallio-providers/*-service.');
+console.log('Done. Current Gallios provider images should be 8 tags under gallio-providers/*-service.');
 console.log('Rebuild with: pnpm providers:up  or  pnpm stack:up');

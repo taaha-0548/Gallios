@@ -54,7 +54,7 @@ export default function LoginPage() {
             inferred, not assumed.
           </p>
         </div>
-        <p className="text-[10.5px] text-muted/70">Gallio Open Finance — staff access only</p>
+        <p className="text-[10.5px] text-muted/70">Gallios Open Finance — staff access only</p>
       </div>
 
       <div className="flex flex-1 items-center justify-center p-8">

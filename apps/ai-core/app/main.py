@@ -15,7 +15,7 @@ from typing import Dict, Any
 
 from app.orchestrator.graph import run_scoring_graph
 
-app = FastAPI(title="Gallio AI Core")
+app = FastAPI(title="Gallios AI Core")
 
 
 class ScoreRequest(BaseModel):

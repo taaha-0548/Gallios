@@ -14,8 +14,8 @@ Swagger: `:3000/docs` tag **Consent**, `:8080/docs` fetch `consentReceipt`, `:30
 |---|---|---|
 | **Customer (Ahmed)** | On **his phone**: opens HBL, enters **HBL’s** OTP, taps Allow or Deny | Type HBL PIN on the shop PC; let staff “approve for him” |
 | **Fintech staff** | Enter CNIC / product / bank; `POST /v1/consents`; wait until `granted`; then `POST /v1/scoring` | Send the bank OTP; open HBL login on the staff browser; use partner JWT as if it were Ahmed’s yes |
-| **Gallio (`platform-core`)** | Store the pending grant; after Allow, issue a **short** receipt; refuse HBL fetch without it | Host the bank login page as the real HBL |
-| **HBL (`bank-service` `:3001`)** | SMS OTP to Ahmed’s **bank-registered** mobile; Allow page next to `/api/export`; check the ticket on export | Let Gallio’s API key alone mean “customer consented” |
+| **Gallios (`platform-core`)** | Store the pending grant; after Allow, issue a **short** receipt; refuse HBL fetch without it | Host the bank login page as the real HBL |
+| **HBL (`bank-service` `:3001`)** | SMS OTP to Ahmed’s **bank-registered** mobile; Allow page next to `/api/export`; check the ticket on export | Let Gallios’s API key alone mean “customer consented” |
 | **connector-stubs `:8080`** | Forward the ticket on banking `POST /api/export` | Any customer UI |
 
 Paper T&Cs at the desk are **not** an HBL AIS grant. Bureau / wallet / telco / FBR stay as today (partner-attested). eCIB is still a regulator pull, not this ticket.
@@ -28,7 +28,7 @@ Paper T&Cs at the desk are **not** an HBL AIS grant. Bureau / wallet / telco / F
 Day 0 — shop
   Ahmed asks for a loan
   Staff (partner JWT) → POST /v1/consents  { cnic, hbl, useCase }
-  Gallio stores grant status = pending  (expires in ~48h *if unused*)
+  Gallios stores grant status = pending  (expires in ~48h *if unused*)
   HBL texts OTP within seconds
   Ahmed on his phone: OTP + Allow  (typically ~1 minute)
   Staff dashboard: granted → score immediately
@@ -37,13 +37,13 @@ Day 0 — shop
 Anytime before pending expiry — Ahmed’s phone
   HBL Allow page  http://localhost:3001/consent/authorize?consentId=…
   Ahmed enters OTP from HBL SMS → Allow
-  Gallio: status = granted; short receipt JWT issued (~15–60 min)
+  Gallios: status = granted; short receipt JWT issued (~15–60 min)
 
 Then — shop LOS / back office
   Poll GET /v1/consents/:id  (or webhook)
   When granted → POST /v1/scoring/…  + consentId
   Connector → HBL POST /api/export
-    x-api-key           = Gallio-the-company
+    x-api-key           = Gallios-the-company
     x-consent-receipt   = Ahmed’s Allow
   Aggregate → cache → ai-core  (unchanged)
 ```
@@ -52,21 +52,21 @@ Then — shop LOS / back office
 sequenceDiagram
   participant Ahmed
   participant StaffPC
-  participant Gallio
+  participant Gallios
   participant HBL
   participant AhmedPhone
 
   Ahmed->>StaffPC: Walks in asks for loan
-  StaffPC->>Gallio: POST /v1/consents
-  Gallio->>HBL: pending consent
+  StaffPC->>Gallios: POST /v1/consents
+  Gallios->>HBL: pending consent
   HBL->>AhmedPhone: SMS OTP from HBL
   Note over AhmedPhone: typically seconds to a minute
   AhmedPhone->>HBL: OTP plus Allow
-  HBL->>Gallio: granted
-  StaffPC->>Gallio: GET consents id
-  StaffPC->>Gallio: POST scoring plus consentId
-  Gallio->>HBL: export plus receipt
-  HBL-->>Gallio: account features
+  HBL->>Gallios: granted
+  StaffPC->>Gallios: GET consents id
+  StaffPC->>Gallios: POST scoring plus consentId
+  Gallios->>HBL: export plus receipt
+  HBL-->>Gallios: account features
 ```
 
 **Do not:** redirect the **staff** browser to HBL. **Do not** host Allow on connector-stubs `:8080`. **Do not** put an HBL password box inside `gallio-web`.
@@ -88,11 +88,11 @@ If Ahmed has no phone / no HBL digital banking: skip AIS; score without banking 
 
 ## 3b. Bank OTP — do we handle it?
 
-**Production: no.** Sending the consent OTP is **HBL’s** problem (their SMS gateway, their registered mobile, their retry/lockout). Gallio and the fintech must **not** generate, store, or collect that OTP.
+**Production: no.** Sending the consent OTP is **HBL’s** problem (their SMS gateway, their registered mobile, their retry/lockout). Gallios and the fintech must **not** generate, store, or collect that OTP.
 
 **PoC: we only fake HBL.** Because `bank-service :3001` *is* the simulated bank, that app stubs “OTP sent” and accepts `000000`. That is **not** `platform-core` or Jazz/Telenor integration.
 
-| | Gallio / fintech **must** handle | Bank (real HBL / our `:3001` stub) handles | We do **not** build |
+| | Gallios / fintech **must** handle | Bank (real HBL / our `:3001` stub) handles | We do **not** build |
 |---|---|---|---|
 | Start | `POST /v1/consents` — pending grant, `authorizeUrl` | — | — |
 | OTP SMS | Nothing. Maybe a reminder “check your HBL SMS” | Generate OTP, SMS to MSISDN on the **bank** customer record | Jazz/Zong SMS API, Twilio, NADRA |
@@ -191,7 +191,7 @@ When implementing: Nest `@ApiTags` / `@ApiProperty` (do not hand-write a second 
 
 ---
 
-## 7. Functionality changes (what actually changes in Gallio)
+## 7. Functionality changes (what actually changes in Gallios)
 
 Today: partner JWT → `POST /v1/scoring` → connector fetches HBL with **only** `x-api-key` → score. Consent is assumed off-platform.
 
@@ -223,7 +223,7 @@ Platform scoring refuses a revoked consent immediately. Connector-stubs and bank
 
 ## 8. Proposed SRS sentence (banking only)
 
-> For each `dataHolderConnections` entry with `domain=banking`, the partner must supply a `consentId` from `POST /v1/consents` that the customer granted **at that bank** (SCA/OTP from the **bank**, on the customer’s device). Gallio forwards a short-lived receipt to `POST /api/export`. Pending grants may last up to 48 hours. Non-banking domains remain partner-attested.
+> For each `dataHolderConnections` entry with `domain=banking`, the partner must supply a `consentId` from `POST /v1/consents` that the customer granted **at that bank** (SCA/OTP from the **bank**, on the customer’s device). Gallios forwards a short-lived receipt to `POST /api/export`. Pending grants may last up to 48 hours. Non-banking domains remain partner-attested.
 
 ---
 

@@ -1,4 +1,4 @@
-# Gallio platform stack — use with Galios providers (see docker-compose.providers.yml).
+# Gallios platform stack — use with Galios providers (see docker-compose.providers.yml).
 #
 #   docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d --build
 #   docker compose -f infra/docker/docker-compose.yml up -d --build

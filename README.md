@@ -1,4 +1,4 @@
-# Gallio — Open Finance & Risk Scoring Platform
+# Gallios — Open Finance & Risk Scoring Platform
 
 Monorepo for the **Open Finance Data Aggregation & AI Credit/Risk Scoring Platform** (compliant with Engineering **SRS v1.8**).
 
@@ -91,7 +91,7 @@ JSONB `data-holder-api`, `stub_*` databases, and `pnpm docker:init` are no longe
 
 | Application / Service | URL / Port | Description |
 |---|---|---|
-| **Gallio Web Portal** | **http://localhost:3030** | Commercial Credit Portal & Underwriting Dashboard |
+| **Gallios Web Portal** | **http://localhost:3030** | Commercial Credit Portal & Underwriting Dashboard |
 | **Platform Core** (partner API) | http://localhost:3000/docs | Public Open Finance Gateway & Scoring Endpoint |
 | **AI Core** (FastAPI Engine) | http://localhost:8000/docs | LangGraph Risk Engine & Groq LLM Explainability |
 | **Connector stubs** | http://localhost:8080/docs | Adapter: `/v1/fetch` $\rightarrow$ provider `POST /api/export` |

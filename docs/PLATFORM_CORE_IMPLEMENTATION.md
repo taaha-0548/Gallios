@@ -18,16 +18,16 @@
 | G4 | Redis cache of derived **score + explanation + reason** keyed by hash(`use_case`, variants, canonical `aggregatedData`) |
 | G5 | Pluggable **`AiCoreClient`**: stub in dev (`AI_CORE_STUB_MODE=golden`); HTTP client when `AI_CORE_URL` is set |
 | G6 | **`pnpm stack:up`** runs **gallio-providers** (Postgres + 28 provider containers) and **gallio** (platform-core, connector-stubs, redis) — no AI Core container when `AI_CORE_STUB_MODE=golden` |
-| G7 | Each institution holds data in a **dedicated database** (schema family per [provider_db_diagrams.md](./provider_db_diagrams.md)); Gallio reads it only via that institution’s **exposed HTTP API** |
+| G7 | Each institution holds data in a **dedicated database** (schema family per [provider_db_diagrams.md](./provider_db_diagrams.md)); Gallios reads it only via that institution’s **exposed HTTP API** |
 
 ### 1.2 Non-goals (Phase 1)
 
 - `apps/ai-core` (LangGraph, rules, ML, LLM)
 - Customer/partner database on Platform Core; consent tokens on public API
-- Partner-supplied holder URLs (partners send `institutionId` only; Gallio resolves URLs from an **internal institution registry**)
+- Partner-supplied holder URLs (partners send `institutionId` only; Gallios resolves URLs from an **internal institution registry**)
 - Kafka, circuit breakers
 - Production partner registry (use env-based client id/secret for JWT)
-- Gallio Platform Core or connector-stubs opening institution Postgres directly (always HTTP to holder API)
+- Gallios Platform Core or connector-stubs opening institution Postgres directly (always HTTP to holder API)
 
 ---
 

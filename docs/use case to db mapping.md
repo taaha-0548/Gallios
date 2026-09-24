@@ -1,10 +1,10 @@
 # Use case → provider DB mapping
 
 **Authority:** Column-level pull lists per scoring use case.  
-**Gallio domain keys:** [packages/use-case-config/use_case_config.json](../packages/use-case-config/use_case_config.json) must match the provider set in each section below.  
+**Gallios domain keys:** [packages/use-case-config/use_case_config.json](../packages/use-case-config/use_case_config.json) must match the provider set in each section below.  
 **Schemas:** [provider_db_diagrams.md](./provider_db_diagrams.md)
 
-| Provider DB (this doc) | Gallio `domain` |
+| Provider DB (this doc) | Gallios `domain` |
 |---|---|
 | Commercial Bank Provider | `banking` |
 | Digital Wallet Provider | `wallet` |
@@ -15,7 +15,7 @@
 | FBR Provider | `fbr` |
 | E-Commerce Provider | `ecommerce` |
 
-| Use case | Gallio domains (`USE_CASE_CONFIG`) |
+| Use case | Gallios domains (`USE_CASE_CONFIG`) |
 |---|---|
 | BNPL | `banking`, `wallet`, `bureau`, `telco` |
 | Car loan | `banking`, `bureau`, `fbr` |

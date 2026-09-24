@@ -32,9 +32,9 @@ async function bootstrap() {
   );
 
   const config = new DocumentBuilder()
-    .setTitle('Gallio — Open Finance & Risk Scoring Platform API')
+    .setTitle('Gallios — Open Finance & Risk Scoring Platform API')
     .setDescription(
-      `**Gallio** is an Open Finance data aggregation and AI credit/risk scoring platform
+      `**Gallios** is an Open Finance data aggregation and AI credit/risk scoring platform
 compliant with SRS v1.8.
 
 ## Architecture Overview
@@ -146,7 +146,7 @@ All errors follow a standardized envelope:
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document, {
-    customSiteTitle: 'Gallio Open Finance API Docs',
+    customSiteTitle: 'Gallios Open Finance API Docs',
     swaggerOptions: {
       persistAuthorization: true,
       tagsSorter: 'alpha',

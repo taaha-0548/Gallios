@@ -1,4 +1,4 @@
-# Implementation Blueprint — Gallio v1 (SRS v1.8)
+# Implementation Blueprint — Gallios v1 (SRS v1.8)
 
 Engineering companion to [srs.md](./srs.md). Use the **SRS** for requirements; use this doc for **repo layout, connector + Galios provider stack, and monorepo setup**.
 

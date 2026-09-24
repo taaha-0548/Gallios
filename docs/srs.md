@@ -44,13 +44,13 @@ This SRS specifies what the engineering team needs to build for v1 of the Open F
 | holderStatus | Per-institution outcome from connector/stub: `accountMatch`, `sharingAllowed`, `denialReason` (e.g. `consent_failed`) |
 | Primary subject ID | Stable customer identifier sent to data holders (`customerId` on the public API — e.g. national ID, tax ID, or platform pseudonym mapped at the partner) |
 | Data holder connection | Partner-declared `{ domain, institutionId }` to fetch for this request — **no bank URL on the public API**; partner is responsible for prior user consent |
-| Connector stub API | Internal Gallio service: `POST /v1/fetch` with `domain` + `institutionId` + `customerId`; routes to **holder HTTP** and returns a normalized fragment. **No consent token** — holder reports outcome in `holderStatus` |
+| Connector stub API | Internal Gallios service: `POST /v1/fetch` with `domain` + `institutionId` + `customerId`; routes to **holder HTTP** and returns a normalized fragment. **No consent token** — holder reports outcome in `holderStatus` |
 | Institution | Label for a data holder within a domain (e.g. `hbl` under `banking`) |
 | Data holder | External institution; v1 reached via **connector stub API** using `domain` + `institutionId` |
-| Platform partner | Holds user consents off-platform and calls Gallio with `customerId` and `{ domain, institutionId }` list the user authorized for this scoring request |
+| Platform partner | Holds user consents off-platform and calls Gallios with `customerId` and `{ domain, institutionId }` list the user authorized for this scoring request |
 | USE_CASE_CONFIG | Shared config (§4.1) listing per use case: `domains`, `rules_variant`, `model_variant` |
 | Orchestrator | The LangGraph entry point that runs rules + ML in parallel, then aggregation and explainability |
-| Connector stub | Gallio **connector-stubs** service: `POST /v1/fetch` → registry → **Galios provider** `POST /api/export` (see [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md)) |
+| Connector stub | Gallios **connector-stubs** service: `POST /v1/fetch` → registry → **Galios provider** `POST /api/export` (see [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md)) |
 | Data domain | One consent-backed source type (e.g. banking, telco); stable config key maps to a human label |
 | Hard-stop | A deterministic rule that overrides the ML score outright |
 | SRP | Single Responsibility Principle |
@@ -74,7 +74,7 @@ Two external-facing parties: **data-sharing partners** (e-commerce, utilities, t
 
 ### 2.3 Connection list and data-holder flow (v1 assumptions)
 
-**Product assumption:** the **platform partner** has already collected open-finance consent from the user (which banks/wallets/bureau/etc. may share data, for which **service** — BNPL, car loan, etc.). The partner calls Gallio with **`customerId`** and **`dataHolderConnections`** — the **`{ domain, institutionId }`** pairs to use for this request. Gallio **does not** accept a consent token on the scoring API or forward consent to the connector stub API; the partner attests the list is correct, and **each institution** reports consent/sharing outcome in the normalized response.
+**Product assumption:** the **platform partner** has already collected open-finance consent from the user (which banks/wallets/bureau/etc. may share data, for which **service** — BNPL, car loan, etc.). The partner calls Gallios with **`customerId`** and **`dataHolderConnections`** — the **`{ domain, institutionId }`** pairs to use for this request. Gallios **does not** accept a consent token on the scoring API or forward consent to the connector stub API; the partner attests the list is correct, and **each institution** reports consent/sharing outcome in the normalized response.
 
 | Layer | Who | What happens |
 |---|---|---|
@@ -120,13 +120,13 @@ DATA CONNECTOR STUB API ◀── Platform Core: domain + institutionId + custom
 
 ### 3.1 System design diagrams
 
-The diagrams below are the canonical v1 architecture: **three Gallio runtime services** (Platform Core, AI Core, connector-stubs), Redis for derived score cache only, sync HTTP between Platform Core and AI Core, connector-stubs as the data-holder boundary in v1, and Langfuse for tracing.
+The diagrams below are the canonical v1 architecture: **three Gallios runtime services** (Platform Core, AI Core, connector-stubs), Redis for derived score cache only, sync HTTP between Platform Core and AI Core, connector-stubs as the data-holder boundary in v1, and Langfuse for tracing.
 
 **How each diagram maps to the flow (§2.3):**
 
 | Diagram | Level | What it shows | What it omits (see elsewhere) |
 |---|---|---|---|
-| System context | C4 / context | Who calls Gallio; Gallio fetches partner domains | Redis, AI Core, dataHolderConnections, cache |
+| System context | C4 / context | Who calls Gallios; Gallios fetches partner domains | Redis, AI Core, dataHolderConnections, cache |
 | Container view | Deploy + modules | Fetch → hash → Redis **GET**; **hit** → GW vs **miss** → AI Core → SET → GW | Per-institution IDs; LangGraph internals simplified |
 | Sequence | Request order | Full path including cache hit/miss and LLM | Exact JSON field names (§7.1) |
 | LangGraph | AI Core only | Rules + ML after aggregatedData arrives | No partner fetch (by design) |
@@ -156,7 +156,7 @@ flowchart TB
     P8[FBR]
   end
 
-  GALLIO[Gallio platform]
+  GALLIO[Gallios platform]
 
   BNPL --> GALLIO
   CAR --> GALLIO
@@ -168,13 +168,13 @@ flowchart TB
 
 #### Container view (services & data stores)
 
-**Boundary note:** **Platform Core**, **AI Core**, and **Redis** are Gallio services you ship in Compose. **Data partner APIs** are **Galios export endpoints** in PoC (`apps/*-service`, one container per institution; production: holder-hosted HTTPS). Platform Core reaches them only via **connector-stubs** (`CONNECTOR_STUB_BASE_URL`). **Scoring consumers** call the public API. **LLM** and **Langfuse** are third-party SaaS.
+**Boundary note:** **Platform Core**, **AI Core**, and **Redis** are Gallios services you ship in Compose. **Data partner APIs** are **Galios export endpoints** in PoC (`apps/*-service`, one container per institution; production: holder-hosted HTTPS). Platform Core reaches them only via **connector-stubs** (`CONNECTOR_STUB_BASE_URL`). **Scoring consumers** call the public API. **LLM** and **Langfuse** are third-party SaaS.
 
 ```mermaid
 flowchart TB
   CLIENT[Scoring consumer\nBNPL / car / home / SME client]
 
-  subgraph gallio [Gallio platform — deploy]
+  subgraph gallio [Gallios platform — deploy]
     subgraph platform_core [Platform Core — NestJS]
       GW[Gateway: auth, rate limit, connections]
       AGG[AggregationService]
@@ -370,7 +370,7 @@ USE_CASE_CONFIG = {
 }
 ```
 
-**Authority for domain lists:** provider tables and columns per use case are defined in [use case to db mapping.md](./use%20case%20to%20db%20mapping.md) against the eight schemas in [provider_db_diagrams.md](./provider_db_diagrams.md). `USE_CASE_CONFIG.domains` is the Gallio domain-key projection of those provider sets (not every provider is used by every use case).
+**Authority for domain lists:** provider tables and columns per use case are defined in [use case to db mapping.md](./use%20case%20to%20db%20mapping.md) against the eight schemas in [provider_db_diagrams.md](./provider_db_diagrams.md). `USE_CASE_CONFIG.domains` is the Gallios domain-key projection of those provider sets (not every provider is used by every use case).
 
 **Why this matters:** car loan and SME lending overlap on `banking`, `bureau`, and `fbr` but SME also pulls `ecommerce` + `utility` and both must use different rules and model artifacts. If that distinction lived only inside `if use_case == "car_loan"` branches deep in the rules engine, it would be invisible and easy to break. Keeping it in one config makes the difference explicit and testable, and adding a fifth use case is a new dict entry, not new graph wiring.
 
@@ -445,7 +445,7 @@ A failed institution call never aborts the HTTP request unless the connection li
 | `domain` | yes | §4.1 config key |
 | `institutionId` | yes | Holder id (stub routing) |
 
-**No `consentToken` on the public scoring API.** Partner legal/UX owns consent; Gallio routes on the connection list only.
+**No `consentToken` on the public scoring API.** Partner legal/UX owns consent; Gallios routes on the connection list only.
 
 **No `endpoint` on the public scoring API.** Platform Core calls the internal **connector stub API**:
 
@@ -462,7 +462,7 @@ Content-Type: application/json
 }
 ```
 
-The stub service (or live adapter behind it) validates sharing/consent for that subject at that institution and returns a normalized fragment with **`holderStatus`** (`sharingAllowed`, `denialReason` e.g. `consent_failed`). Partner platforms do not pass bank URLs or consent proofs to Gallio.
+The stub service (or live adapter behind it) validates sharing/consent for that subject at that institution and returns a normalized fragment with **`holderStatus`** (`sharingAllowed`, `denialReason` e.g. `consent_failed`). Partner platforms do not pass bank URLs or consent proofs to Gallios.
 
 **Validation before fetch:**
 
@@ -656,7 +656,7 @@ Tracing is attached once, at invocation — no node imports Langfuse directly. C
 }
 ```
 
-- **`customerId`** — partner’s subject id for holder calls; Gallio does not prompt the end user.
+- **`customerId`** — partner’s subject id for holder calls; Gallios does not prompt the end user.
 - **`dataHolderConnections`** — `{ domain, institutionId }` only; must cover all domains for the use case (§4.3.1). Partner is responsible for prior user consent for these holders.
 
 **Response:**
@@ -842,8 +842,8 @@ No **Platform Core customer database**, no message broker — matches §2.2. Red
 | Aggregate in Platform Core | Single fetch path via partner boundary; AI Core only calculates on `aggregatedData` |
 | Redis hash cache after aggregation | Hash includes `rules_variant` + `model_variant` so cache stays correct after deploys |
 | Shared `use-case-config` package | One domain list for fetch and score; prevents Platform Core / AI Core drift |
-| Connector stub API | Partner sends domain + institutionId only; Gallio routes to fixed internal stub service |
-| Partner connection list | Request-scoped `{ domain, institutionId }[]`; no external bank URLs; no Gallio consent token |
+| Connector stub API | Partner sends domain + institutionId only; Gallios routes to fixed internal stub service |
+| Partner connection list | Request-scoped `{ domain, institutionId }[]`; no external bank URLs; no Gallios consent token |
 | Holder consent outcome | Reported in `holderStatus` per institution; feeds `degraded_domains` — not a platform 403 |
 | Connector failure → degraded_domains | One flaky stub shouldn't fail the whole request; missing data is itself a signal |
 | Banking highest priority | Core underwriting signal; missing banking when requested → default `hard_stop` (§4.3) |

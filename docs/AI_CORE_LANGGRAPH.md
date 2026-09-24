@@ -9,7 +9,7 @@
 
 ## 1. Overview
 
-AI Core is the scoring engine of the Gallio Open Finance platform. It receives a single fully-assembled `aggregatedData` payload from Platform Core and produces a `riskAssessment`, `explanation`, and `reason` for one of four credit use cases:
+AI Core is the scoring engine of the Gallios Open Finance platform. It receives a single fully-assembled `aggregatedData` payload from Platform Core and produces a `riskAssessment`, `explanation`, and `reason` for one of four credit use cases:
 
 | Use Case | Route | Primary Outputs |
 |---|---|---|

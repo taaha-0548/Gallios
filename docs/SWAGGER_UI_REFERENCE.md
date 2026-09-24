@@ -27,7 +27,7 @@ Companion to [`PAYLOAD_FLOW.md`](./PAYLOAD_FLOW.md) and [`PAYLOADS_BY_USE_CASE.m
 **Export catalog (all 8 domains, conditional `include` + examples):** http://localhost:3000/docs/export  
 Served from [`openapi.yaml`](./openapi.yaml) when platform-core runs (restart `pnpm dev` after YAML edits).
 
-**Title:** Gallio — Open Finance & Risk Scoring Platform API  
+**Title:** Gallios — Open Finance & Risk Scoring Platform API  
 **Auth:** JWT (`POST /v1/auth/token` → Bearer on scoring routes)
 
 | Tag | Route | Hop |
@@ -43,7 +43,7 @@ Landing description includes architecture diagram, payload pipeline table, use-c
 
 ## Connector Stubs — `http://localhost:8080/docs`
 
-**Title:** Gallio — Connector Stub Gateway
+**Title:** Gallios — Connector Stub Gateway
 
 | Tag | Route | Hop |
 |-----|-------|-----|

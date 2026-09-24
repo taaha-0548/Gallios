@@ -174,7 +174,7 @@ export default function ApplicationTable({ onNewApplication, onSelectApplication
         <div>
           <h2 className="text-[15px] font-semibold text-foreground">Underwriting applications</h2>
           <p className="mt-0.5 text-[12px] text-muted">
-            {SAMPLE_APPLICATIONS.length} cases processed through Gallio Open Finance
+            {SAMPLE_APPLICATIONS.length} cases processed through Gallios Open Finance
           </p>
         </div>
         <Button onClick={onNewApplication}>

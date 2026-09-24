@@ -3,7 +3,7 @@
  *
  * Real bank authorization (OTP SMS, push notification, redirect login, etc.)
  * is defined by whichever bank we eventually pair with. Do not treat this
- * contract as final. Gallio does not send production OTP/SMS.
+ * contract as final. Gallios does not send production OTP/SMS.
  */
 
 export const STUB_OTP = '000000';
