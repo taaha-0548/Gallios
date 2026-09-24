@@ -380,7 +380,7 @@ for **Buy Now Pay Later (BNPL)** use case.
 
 **Flow**:
 1. Validates connections — all four domains must be present.
-2. Fetches a \`NormalizedFragment\` per connection (connector-stubs → \`POST /api/export\` on Galios providers).
+2. Fetches a \`NormalizedFragment\` per connection (connector-stubs → \`POST /api/export\` on Gallios providers).
 3. Aggregates fragments into \`aggregatedData\`.
 4. Checks Redis cache — returns cached result if hash matches (TTL: 24h).
 5. Calls AI Core \`/internal/score\` (or **stub** when \`AI_CORE_STUB_MODE=golden\`) — returns \`riskAssessment\`, \`explanation\`, \`reason\`.

@@ -34,7 +34,7 @@ The system is a **layered architecture** — each layer is decoupled and communi
 │  CONNECTOR        connector-stubs (NestJS :8080)             │
 │    registry resolve → build export req → normalize fragment  │
 ├─────────────────────────────────────────────────────────────┤
-│  PROVIDERS        28 Galios servers (:3001–:3028)            │
+│  PROVIDERS        28 Gallios servers (:3001–:3028)            │
 │    bank/bureau/wallet/utility/fbr/telco/investment/ecommerce │
 │    each backed by its own DB in provider Postgres (:5434)    │
 ├─────────────────────────────────────────────────────────────┤
@@ -292,7 +292,7 @@ export/          → export.service.ts (domain queries) + seed runner
 ```
 
 `libs/provider-common` provides the shared framework ([`src/index.ts`](../libs/provider-common/src/index.ts)):
-- [`ExportController`](../libs/provider-common/src/export/export.controller.ts) — the unified `POST /api/export` (Galios Open Finance API), guarded by [`ApiKeyGuard`](../libs/provider-common/src/auth/api-key.guard.ts) (`x-api-key`), throttled.
+- [`ExportController`](../libs/provider-common/src/export/export.controller.ts) — the unified `POST /api/export` (Gallios Open Finance API), guarded by [`ApiKeyGuard`](../libs/provider-common/src/auth/api-key.guard.ts) (`x-api-key`), throttled.
 - [`DatabaseModule`](../libs/provider-common/src/database/database.module.ts) — TypeORM Postgres connection (`DB_HOST`/`DB_NAME`/…), `synchronize: true` auto-creates tables.
 - **Entities per domain** — the schema definitions under [`src/entities/`](../libs/provider-common/src/entities/) (customers, accounts, loans, borrowers, taxpayers, subscribers, investors, merchants, …).
 - [`ProviderAppModule.register()`](../libs/provider-common/src/provider-app.module.ts) — the standard skeleton (throttle 10 req/min, DB, health, export module, seed).

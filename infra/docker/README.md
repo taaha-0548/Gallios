@@ -6,7 +6,7 @@
 
 | File | Contents |
 |------|----------|
-| `docker-compose.providers.yml` | **Provider Postgres (:5434)** + **28** Galios export APIs (:3001–3028) |
+| `docker-compose.providers.yml` | **Provider Postgres (:5434)** + **28** Gallios export APIs (:3001–3028) |
 | `docker-compose.yml` | `platform-core`, `connector-stubs`, `redis`, `ai-core`, **Platform Postgres (:5433)** |
 
 Connector-stubs uses [institution-registry.json](./institution-registry.json) (28 entries) and joins network **`gallio-providers`**.
@@ -41,7 +41,7 @@ Connector + Redis only: `docker compose -f infra/docker/docker-compose.yml up -d
 |---------|-----------|
 | `platform-core` | `nest start --watch` + mounted `apps/platform-core/src` and shared `packages/*/src` |
 | `connector-stubs` | Same pattern under `apps/connector-stubs` |
-| Galios providers | `provider.Dockerfile.dev` — `nest --watch` + `tsc --watch` on `@gallio/provider-common` |
+| Gallios providers | `provider.Dockerfile.dev` — `nest --watch` + `tsc --watch` on `@gallio/provider-common` |
 
 Compose files: `docker-compose.dev.yml` (platform stack) and `docker-compose.providers.dev.yml` (generated via `tooling/scripts/generate-providers-dev-compose.mjs`).
 

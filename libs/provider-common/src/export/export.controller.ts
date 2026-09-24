@@ -35,7 +35,7 @@ export class ExportController {
   @HttpCode(201)
   @UseGuards(ApiKeyGuard, ConsentReceiptGuard)
   @ApiOperation({
-    summary: 'Export customer data (Galios Open Finance)',
+    summary: 'Export customer data (Gallios Open Finance)',
     description:
       'Returns provider identity and requested data slices. **Swagger on this page is patched per domain:** ' +
       '`include[]` enum, multiple request/response examples (full vs minimal). ' +

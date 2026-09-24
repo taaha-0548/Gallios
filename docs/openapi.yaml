@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: Galios AI - Data Provider Export API
+  title: Gallios AI - Data Provider Export API
   description: |
-    The Galios AI Data Provider Export API provides a unified, standardized interface
+    The Gallios AI Data Provider Export API provides a unified, standardized interface
     for querying financial, utility, tax, and e-commerce data from 28 simulated Pakistani
     data providers.
 
@@ -54,7 +54,7 @@ info:
 
   version: 1.1.0
   contact:
-    name: Galios AI Engineering
+    name: Gallios AI Engineering
 
 servers:
   - url: http://localhost:3001

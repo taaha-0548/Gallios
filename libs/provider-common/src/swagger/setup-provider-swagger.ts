@@ -13,7 +13,7 @@ export function setupProviderSwagger(
     DOMAIN_INCLUDE_ENUM[config.providerDomain]?.join(', ') ?? 'see docs/openapi.yaml';
 
   const description = `
-**Galios data provider** — \`${config.providerId}\` (${config.providerName}).
+**Gallios data provider** — \`${config.providerId}\` (${config.providerName}).
 
 | Item | Value |
 |------|--------|
@@ -28,7 +28,7 @@ All domains: \`docs/openapi.yaml\`.
 `;
 
   const docConfig = new DocumentBuilder()
-    .setTitle(`Galios Provider — ${config.providerId} (${config.providerName})`)
+    .setTitle(`Gallios Provider — ${config.providerId} (${config.providerName})`)
     .setDescription(description)
     .setVersion('1.0')
     .addApiKey(

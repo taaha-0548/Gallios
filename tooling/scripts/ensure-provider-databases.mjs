@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Create all 28 Galios provider DBs on the running provider Postgres container.
+ * Create all 28 Gallios provider DBs on the running provider Postgres container.
  * Safe to re-run (idempotent). Use when Postgres volume predates init-databases.sh.
  */
 import { spawnSync } from 'child_process';

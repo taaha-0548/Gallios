@@ -1,8 +1,8 @@
-﻿# Galios AI � Backend Engineering Documentation
+﻿# Gallios AI � Backend Engineering Documentation
 
 ## 1. Project Overview
 
-Galios is an **Open Finance Proof-of-Concept (PoC)** that simulates a Data Provider Stubbing Layer. It mimics 28 real-world Pakistani financial and utility data providers, each running as an isolated NestJS microservice backed by its own PostgreSQL database. All services expose a single unified, standardized API endpoint for data export.
+Gallios is an **Open Finance Proof-of-Concept (PoC)** that simulates a Data Provider Stubbing Layer. It mimics 28 real-world Pakistani financial and utility data providers, each running as an isolated NestJS microservice backed by its own PostgreSQL database. All services expose a single unified, standardized API endpoint for data export.
 
 ---
 
@@ -26,7 +26,7 @@ Galios is an **Open Finance Proof-of-Concept (PoC)** that simulates a Data Provi
 The project is a **NestJS Monorepo** managed by the NestJS CLI. All 8 service codebases live inside a single repository and share a common library.
 
 `
-galios-ai/
+gallios-ai/
 +-- apps/
 |   +-- bank-service/
 |   +-- bureau-service/

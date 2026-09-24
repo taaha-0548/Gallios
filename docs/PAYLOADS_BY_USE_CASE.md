@@ -16,7 +16,7 @@ Every scoring product uses the same internal hops; only **Payload A** (partner r
 | **A** | Partner → Platform Core | `POST /v1/scoring/{route}` | **`ScoringRequestDto`** | **Yes — partner designs this** |
 | A.1 | Platform Core (in-process) | — | Connection validation | No |
 | B | Platform Core → Connector Stubs | `POST /v1/fetch` | `ConnectorFetchRequest` | No |
-| C | Connector Stubs → Galios provider | `POST /api/export` | Export body (`cnic`, `include[]`, …) | No |
+| C | Connector Stubs → Gallios provider | `POST /api/export` | Export body (`cnic`, `include[]`, …) | No |
 | D | Data Holder → Connector Stubs | `200` body | `HolderFetchResponse` | No |
 | E | Connector Stubs → Platform Core | `200` body | `NormalizedFragment` | No |
 | F | Platform Core (in-process) | — | `AggregatedData` | Debug only (`POST /internal/debug/aggregate`) |

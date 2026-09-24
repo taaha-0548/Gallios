@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Hybrid dev: Redis + connector-stubs in Docker, platform-core on host (nest --watch).
- * Galios providers + Postgres: start separately (pnpm providers:up:lite).
+ * Gallios providers + Postgres: start separately (pnpm providers:up:lite).
  *
  *   pnpm dev
  *   DEV_CONNECTOR_WATCH=1 pnpm dev   # connector also hot-reloads (dev Dockerfile)

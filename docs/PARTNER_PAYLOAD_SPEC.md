@@ -12,7 +12,7 @@
 |------|------------------------|
 | SRS v1.8 (connection list, connector stub API, holderStatus, Redis, AI Core contract) | Real **`apps/ai-core`** container (stub on platform-core for PoC) |
 | Shared `USE_CASE_CONFIG`, `connector-contracts`, `export-to-features` | JSON Schema validation for all normalized payloads |
-| **`apps/platform-core`**, **`apps/connector-stubs`**, **Galios `apps/*-service`**, dual Compose stack | Production partner registry beyond env JWT |
+| **`apps/platform-core`**, **`apps/connector-stubs`**, **Gallios `apps/*-service`**, dual Compose stack | Production partner registry beyond env JWT |
 | [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md), [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md) | |
 
 **This document** defines what to **request from partners**, what each **connector returns (normalized)**, and how **`aggregatedData`** is assembled **per use case** — so Platform Core can be built against stable contracts.
@@ -414,7 +414,7 @@ Institution data is **not** static JSON in the repo. Each institution has:
 
 1. **Postgres database** — `{provider_id_lower}_db` (e.g. `bank001_db`); schema via TypeORM in **`libs/provider-common`** ([DATABASE.md](./DATABASE.md)).
 2. **Seeds** — `SEED_ON_STARTUP=true` in Compose and/or [mock/](../mock/) bulk load scripts.
-3. **Running API** — Galios **`apps/*-service`** container (`POST /api/export`, env `PROVIDER_ID`, `DB_NAME`, `API_KEY`).
+3. **Running API** — Gallios **`apps/*-service`** container (`POST /api/export`, env `PROVIDER_ID`, `DB_NAME`, `API_KEY`).
 4. **Registry entry** — `infra/docker/institution-registry.json` maps `"domain:institutionId"` → `baseUrl`, `apiKey`, `exportPath`.
 
 **Onboarding:** [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md) §4. **No `default.json` fallback** — missing registry entry or unknown customer → failed fetch / export 404.

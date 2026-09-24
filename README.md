@@ -62,7 +62,7 @@ pnpm dev:web
 2. **Start the Platform Stack**:
    ```bash
    pnpm install
-   pnpm stack:up    # Galios providers (28) + platform-core + connector + redis + ai-core
+   pnpm stack:up    # Gallios providers (28) + platform-core + connector + redis + ai-core
    ```
 
 3. **Launch the Commercial Underwriting Web Portal**:
@@ -79,7 +79,7 @@ Stop everything: `pnpm stack:down`.
 | Provider Postgres (`gallio-providers-postgres`) | **5434** | `gallio` / `gallio` | 28 provider DBs (`bank001_db` … `eco003_db`) |
 | Platform Postgres (`gallio-postgres`) | **5433** | `platform` / `platform-secret` | `platform_core_db` (audit logs only) |
 
-The Galios providers and the fintech platform are on **separate Docker networks** (`gallio-providers` vs `gallio_default`) so neither can reach the other's database. Bulk synthetic data for the provider DBs: see [mock/README.md](./mock/README.md).
+The Gallios providers and the fintech platform are on **separate Docker networks** (`gallio-providers` vs `gallio_default`) so neither can reach the other's database. Bulk synthetic data for the provider DBs: see [mock/README.md](./mock/README.md).
 
 #### Legacy removed
 
@@ -95,7 +95,7 @@ JSONB `data-holder-api`, `stub_*` databases, and `pnpm docker:init` are no longe
 | **Platform Core** (partner API) | http://localhost:3000/docs | Public Open Finance Gateway & Scoring Endpoint |
 | **AI Core** (FastAPI Engine) | http://localhost:8000/docs | LangGraph Risk Engine & Groq LLM Explainability |
 | **Connector stubs** | http://localhost:8080/docs | Adapter: `/v1/fetch` $\rightarrow$ provider `POST /api/export` |
-| **Galios providers** (export) | http://localhost:3001/docs … :3028/docs | 28 Open Finance Data Holders (Banking, Bureau, FBR, etc.) |
+| **Gallios providers** (export) | http://localhost:3001/docs … :3028/docs | 28 Open Finance Data Holders (Banking, Bureau, FBR, etc.) |
 
 See [docs/SWAGGER_UI_REFERENCE.md](./docs/SWAGGER_UI_REFERENCE.md) for hop mapping (A–I).
 
@@ -160,7 +160,7 @@ apps/
   connector-stubs/     # NestJS — Adapter: /v1/fetch → provider POST /api/export
   ai-core/             # FastAPI + LangGraph — AI risk engine + Groq explainability
   gallio-web/          # Next.js — Commercial Credit Portal & Underwriting Dashboard (:3030)
-  bank-service/ … ecommerce-service/   # 8 Galios domain provider apps (28 containers)
+  bank-service/ … ecommerce-service/   # 8 Gallios domain provider apps (28 containers)
 libs/
   provider-common/     # Shared TypeORM entities, ApiKeyGuard, export DTOs
 packages/

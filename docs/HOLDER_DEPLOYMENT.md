@@ -59,7 +59,7 @@ Connector joins external network **`gallio-providers`** (created by the provider
 
 ## 4. Onboarding a provider instance
 
-For Galios provider id e.g. `BANK003`:
+For Gallios provider id e.g. `BANK003`:
 
 1. **Compose service** — already defined (`bank003-server`, port 3003).
 2. **Registry** — `"banking:ubl": { "baseUrl": "http://bank003-server:3000", "providerId": "BANK003", "apiKey": "...", "exportPath": "/api/export" }`.
@@ -83,7 +83,7 @@ pnpm dev               # platform-core on host :3000
 
 **Order:** provider compose **first** (creates `gallio-providers` network), then platform compose.
 
-If provider containers **exit immediately** and logs say `database "bank001_db" does not exist`, the Postgres volume was created before Galios init ran. With Postgres up: `pnpm providers:init-db`, then `docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d`. For a clean slate: `docker compose -f infra/docker/docker-compose.providers.yml down -v` (wipes provider data) and `pnpm stack:up` again.
+If provider containers **exit immediately** and logs say `database "bank001_db" does not exist`, the Postgres volume was created before Gallios init ran. With Postgres up: `pnpm providers:init-db`, then `docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d`. For a clean slate: `docker compose -f infra/docker/docker-compose.providers.yml down -v` (wipes provider data) and `pnpm stack:up` again.
 
 ---
 
@@ -127,11 +127,11 @@ Holder runs export API + their Postgres; registry stores **HTTPS** URL and secre
 |----------|------|
 | [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md) | End-to-end payloads (Steps 0–I) |
 | [PAYLOADS_BY_USE_CASE.md](./PAYLOADS_BY_USE_CASE.md) | Per product payload A / I |
-| [srs.md](./srs.md) | Requirements (Docker §10 updated for Galios) |
+| [srs.md](./srs.md) | Requirements (Docker §10 updated for Gallios) |
 | [PLATFORM_CORE_IMPLEMENTATION.md](./PLATFORM_CORE_IMPLEMENTATION.md) | Platform + connector + provider implementation spec |
 | [IMPLEMENTATION_BLUEPRINT.md](./IMPLEMENTATION_BLUEPRINT.md) | Repo layout and request path |
 | [SWAGGER_UI_REFERENCE.md](./SWAGGER_UI_REFERENCE.md) | Which `/docs` URL maps to which hop |
-| [BACKEND.md](./BACKEND.md) | Galios provider Nest apps |
+| [BACKEND.md](./BACKEND.md) | Gallios provider Nest apps |
 | [IDENTITY_SEED_MAPPING.md](./IDENTITY_SEED_MAPPING.md) | Test CNIC / mobile |
 | [infra/docker/README.md](../infra/docker/README.md) | Docker quick start |
 | [PARTNER_PAYLOAD_SPEC.md](./PARTNER_PAYLOAD_SPEC.md) | Public API + normalized fragments |

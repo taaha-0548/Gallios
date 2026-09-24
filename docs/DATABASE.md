@@ -1,4 +1,4 @@
-﻿# Galios AI � Database Documentation
+﻿# Gallios AI � Database Documentation
 
 ## 1. Overview
 

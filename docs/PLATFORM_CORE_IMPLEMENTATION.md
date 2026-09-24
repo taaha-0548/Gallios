@@ -1,7 +1,7 @@
 # Platform Core — Implementation Requirements (Phase 1)
 
 **Status:** Engineering specification (implemented in monorepo).  
-**Scope:** `apps/platform-core`, `apps/connector-stubs`, **Galios `apps/*-service` providers**, shared packages, Docker — **AI Core deferred** (stub client on Platform Core).  
+**Scope:** `apps/platform-core`, `apps/connector-stubs`, **Gallios `apps/*-service` providers**, shared packages, Docker — **AI Core deferred** (stub client on Platform Core).  
 **Authority:** [srs.md](./srs.md) v1.8, [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md), [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md), [AGGREGATED_DATA_TO_AI_CORE.md](./AGGREGATED_DATA_TO_AI_CORE.md).
 
 ---
@@ -54,7 +54,7 @@ flowchart TB
   AIC -.->|later| AI[ai-core :8000]
 ```
 
-**Boundary:** Platform Core talks only to **connector-stubs**. Connector-stubs loads **institution-registry.json**, calls **`POST {baseUrl}/api/export`**, and maps responses via **`@gallio/export-to-features`**. Each **Galios provider container** owns one Postgres database (`DB_NAME`); Platform Core and connector-stubs **never** connect to provider Postgres.
+**Boundary:** Platform Core talks only to **connector-stubs**. Connector-stubs loads **institution-registry.json**, calls **`POST {baseUrl}/api/export`**, and maps responses via **`@gallio/export-to-features`**. Each **Gallios provider container** owns one Postgres database (`DB_NAME`); Platform Core and connector-stubs **never** connect to provider Postgres.
 
 **Domain alignment:** Fetch and validate only domains listed in [packages/use-case-config/use_case_config.json](../packages/use-case-config/use_case_config.json), derived from [use case to db mapping.md](./use%20case%20to%20db%20mapping.md).
 
@@ -74,7 +74,7 @@ gallio/
 ├── apps/
 │   ├── platform-core/          # NestJS — public API + orchestration
 │   ├── connector-stubs/        # NestJS — /v1/fetch → export HTTP + feature mapping
-│   └── bank-service/ … ecommerce-service/   # 8 Galios domain apps (28 containers in Compose)
+│   └── bank-service/ … ecommerce-service/   # 8 Gallios domain apps (28 containers in Compose)
 ├── libs/
 │   └── provider-common/        # TypeORM entities, ExportController, ApiKeyGuard, seeds
 ├── packages/
@@ -127,7 +127,7 @@ Shared TypeScript types (and optional JSON Schema for CI):
 
 ### 4.3 `packages/export-to-features`
 
-Maps **`ConnectorFetchRequest`** → Galios **export body** and provider **export JSON** → **`NormalizedFragment`** (`holderStatus` + domain `features`). Used by `apps/connector-stubs` only.
+Maps **`ConnectorFetchRequest`** → Gallios **export body** and provider **export JSON** → **`NormalizedFragment`** (`holderStatus` + domain `features`). Used by `apps/connector-stubs` only.
 
 ### 4.4 `packages/fixtures` (aggregated only)
 
@@ -179,7 +179,7 @@ Maps **`ConnectorFetchRequest`** → Galios **export body** and provider **expor
 
 ---
 
-## 5.5 Galios provider apps (`apps/*-service`)
+## 5.5 Gallios provider apps (`apps/*-service`)
 
 Eight domain Nest apps; **one shared image per domain**, **28 Compose services** (env: `PROVIDER_ID`, `DB_NAME`, `API_KEY`, …).
 
@@ -402,7 +402,7 @@ Shape of `riskAssessment`: SRS §7.2 (populate fields per use case; null unused)
 
 Platform Core → connector-stubs: [PARTNER_PAYLOAD_SPEC.md](./PARTNER_PAYLOAD_SPEC.md) §2.B.
 
-### 7.4 Internal provider export (connector-stubs → Galios)
+### 7.4 Internal provider export (connector-stubs → Gallios)
 
 connector-stubs → **`POST {baseUrl}/api/export`** (see [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md) Step C):
 
@@ -539,7 +539,7 @@ Connector joins external network **`gallio-providers`**.
 | `postgres` | `postgres:16-alpine` | **5434** → 5432 |
 | `bank001-server` … | `gallio-providers/{domain}-service:latest` (8 images, 28 services) | **3001–3028** |
 
-**DB bootstrap:** `init-databases.sh` on first volume init; if volume predates Galios: **`pnpm providers:init-db`**.
+**DB bootstrap:** `init-databases.sh` on first volume init; if volume predates Gallios: **`pnpm providers:init-db`**.
 
 ### 11.3 Network exposure
 
@@ -565,7 +565,7 @@ Connector joins external network **`gallio-providers`**.
 ## 13. Implementation phases (checklist)
 
 - [x] **P1** — `connector-contracts`, `use-case-config`, `export-to-features`, `provider-common` entities
-- [x] **P2** — Galios `apps/*-service` + `POST /api/export` + provider Dockerfiles
+- [x] **P2** — Gallios `apps/*-service` + `POST /api/export` + provider Dockerfiles
 - [x] **P3** — `connector-stubs` (registry + export HTTP client) + Dockerfile
 - [x] **P4** — `platform-core`: auth, health, scoring routes
 - [x] **P5** — Aggregation + Redis + validator + connector client

@@ -19,9 +19,9 @@ Platform Core (:3000)
    │  B. POST /v1/fetch  ── ConnectorFetchRequest  (×3, one per connection, banking first)
    ▼
 Connector Stubs (:8080)
-   │  C. POST /api/export  ── Galios export body (cnic + include[])
+   │  C. POST /api/export  ── Gallios export body (cnic + include[])
    ▼
-Galios provider (:3000 in Docker, :3001–3028 on host)
+Gallios provider (:3000 in Docker, :3001–3028 on host)
    │  D. 201 Created  ── export JSON (provider_id, identity, included relations)
    ▲
 Connector Stubs (maps export → features)
@@ -116,13 +116,13 @@ present. Failure modes: `DOMAIN_NOT_ALLOWED` (domain not valid for this use case
 
 ---
 
-## Step C — Connector Stubs → Galios provider export
+## Step C — Connector Stubs → Gallios provider export
 
 `HolderHttpClient.fetchHolder()` resolves `domain:institutionId` in
 [`institution-registry.json`](../infra/docker/institution-registry.json) → provider container
 (e.g. `http://bank001-server:3000`), builds an export body via `@gallio/export-to-features`, then:
 
-`POST /api/export` (Galios domain Nest apps — see [openapi.yaml](./openapi.yaml))
+`POST /api/export` (Gallios domain Nest apps — see [openapi.yaml](./openapi.yaml))
 
 Headers: `x-api-key: <provider API key>`
 
@@ -363,7 +363,7 @@ service, verified directly against each app's compiled `AppModule`.
 | 0 | Auth token request/response | Platform Core `:3000/docs` → `Auth` tag |
 | A / I | `ScoringRequestDto` / `PublicScoreResponse` | Platform Core `:3000/docs` → `Scoring` tag |
 | B | `ConnectorFetchRequest` / `NormalizedFragment` | Connector Stubs `:8080/docs` → `Connector` tag |
-| C | Export request/response | Galios provider `http://localhost:3001/docs` … `:3028/docs` → `Export` |
+| C | Export request/response | Gallios provider `http://localhost:3001/docs` … `:3028/docs` → `Export` |
 | D | `NormalizedFragment` (after projection) | Connector `:8080/docs` → `Connector` |
 | F | `AggregatedData` (Payload D, §2.D of [PARTNER_PAYLOAD_SPEC.md](./PARTNER_PAYLOAD_SPEC.md)) | Platform Core `:3000/docs` → `Debug` tag → `POST /internal/debug/aggregate` (requires `ENABLE_DEBUG_ROUTES=true`) |
 | G / H | AI Core request/response | Not in this repo — Step F's schema is authoritative |

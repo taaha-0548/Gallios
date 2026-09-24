@@ -1,6 +1,6 @@
 # Cross-domain test identity mapping (PoC)
 
-Scoring partners send `customerId` on Platform Core requests. Connector-stubs maps that value to Galios export identity fields (`cnic`, `brn`, `ntn`, `mobile_number`).
+Scoring partners send `customerId` on Platform Core requests. Connector-stubs maps that value to Gallios export identity fields (`cnic`, `brn`, `ntn`, `mobile_number`).
 
 | Scoring `customerId` | Export field | Used by domains |
 |----------------------|--------------|-----------------|

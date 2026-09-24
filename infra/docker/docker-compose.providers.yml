@@ -1,4 +1,4 @@
-# Galios 28-provider stack. Full platform: pnpm stack:up
+# Gallios 28-provider stack. Full platform: pnpm stack:up
 #   docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d --build
 #   docker compose -f infra/docker/docker-compose.yml up -d connector-stubs platform-core redis
 

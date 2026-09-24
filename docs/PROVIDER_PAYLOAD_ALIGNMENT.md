@@ -2,7 +2,7 @@
 
 This document treats `docs/providers.md`'s per-provider database schema, exposed attributes, and
 derived-variable formulas as **the real payload each institution's Open Finance API would return**,
-and checks it against what **Galios `POST /api/export`** → **`@gallio/export-to-features`** → `apps/platform-core` actually produce and consume
+and checks it against what **Gallios `POST /api/export`** → **`@gallio/export-to-features`** → `apps/platform-core` actually produce and consume
 today (per `packages/connector-contracts`, `AggregationService`, and
 `packages/fixtures/aggregated/*_golden.json`).
 

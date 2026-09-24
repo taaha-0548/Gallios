@@ -1,6 +1,6 @@
 # fixtures
 
-Test and stub-AI JSON only. **Institution data** for scoring flows lives in **provider Postgres** behind Galios **`apps/*-service`** (`POST /api/export`); see [HOLDER_DEPLOYMENT.md](../../docs/HOLDER_DEPLOYMENT.md) and [PAYLOAD_FLOW.md](../../docs/PAYLOAD_FLOW.md).
+Test and stub-AI JSON only. **Institution data** for scoring flows lives in **provider Postgres** behind Gallios **`apps/*-service`** (`POST /api/export`); see [HOLDER_DEPLOYMENT.md](../../docs/HOLDER_DEPLOYMENT.md) and [PAYLOAD_FLOW.md](../../docs/PAYLOAD_FLOW.md).
 
 | Path | Purpose |
 |------|---------|

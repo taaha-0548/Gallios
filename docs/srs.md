@@ -28,7 +28,7 @@ This SRS specifies what the engineering team needs to build for v1 of the Open F
 - Any persistent database (Postgres, warehouse, etc.). Redis is in scope **only** as a derived-result cache keyed by input hash — not as a store for raw partner payloads.
 - Kafka or any message broker.
 - Self-healing infrastructure (circuit breakers, auto-recovery agents).
-- Real partner integrations — v1 uses **Galios provider Nest apps** (`POST /api/export` + Postgres per institution; production: holder-hosted export APIs).
+- Real partner integrations — v1 uses **Gallios provider Nest apps** (`POST /api/export` + Postgres per institution; production: holder-hosted export APIs).
 - Multi-tenant billing, autoscaling, Kubernetes.
 
 **Do not overengineer:** the graph, config, and module structure below are sized for exactly four use cases and eight stub connectors. Don't build a plugin system, a rules DSL, or a generic connector marketplace — a config dict and a handful of if statements are the correct amount of abstraction here. Add structure when a fifth use case or a real integration actually demands it, not before.
@@ -50,7 +50,7 @@ This SRS specifies what the engineering team needs to build for v1 of the Open F
 | Platform partner | Holds user consents off-platform and calls Gallios with `customerId` and `{ domain, institutionId }` list the user authorized for this scoring request |
 | USE_CASE_CONFIG | Shared config (§4.1) listing per use case: `domains`, `rules_variant`, `model_variant` |
 | Orchestrator | The LangGraph entry point that runs rules + ML in parallel, then aggregation and explainability |
-| Connector stub | Gallios **connector-stubs** service: `POST /v1/fetch` → registry → **Galios provider** `POST /api/export` (see [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md)) |
+| Connector stub | Gallios **connector-stubs** service: `POST /v1/fetch` → registry → **Gallios provider** `POST /api/export` (see [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md)) |
 | Data domain | One consent-backed source type (e.g. banking, telco); stable config key maps to a human label |
 | Hard-stop | A deterministic rule that overrides the ML score outright |
 | SRP | Single Responsibility Principle |
@@ -115,7 +115,7 @@ Scoring consumer ──▶ PLATFORM CORE (NestJS)
                                 └─ LLM Explainability Agent
 
 DATA CONNECTOR STUB API ◀── Platform Core: domain + institutionId + customerId
-(v1 Galios provider HTTP + Postgres per institution)  registry → *-server POST /api/export — not partner URLs on scoring API
+(v1 Gallios provider HTTP + Postgres per institution)  registry → *-server POST /api/export — not partner URLs on scoring API
 ```
 
 ### 3.1 System design diagrams
@@ -168,7 +168,7 @@ flowchart TB
 
 #### Container view (services & data stores)
 
-**Boundary note:** **Platform Core**, **AI Core**, and **Redis** are Gallios services you ship in Compose. **Data partner APIs** are **Galios export endpoints** in PoC (`apps/*-service`, one container per institution; production: holder-hosted HTTPS). Platform Core reaches them only via **connector-stubs** (`CONNECTOR_STUB_BASE_URL`). **Scoring consumers** call the public API. **LLM** and **Langfuse** are third-party SaaS.
+**Boundary note:** **Platform Core**, **AI Core**, and **Redis** are Gallios services you ship in Compose. **Data partner APIs** are **Gallios export endpoints** in PoC (`apps/*-service`, one container per institution; production: holder-hosted HTTPS). Platform Core reaches them only via **connector-stubs** (`CONNECTOR_STUB_BASE_URL`). **Scoring consumers** call the public API. **LLM** and **Langfuse** are third-party SaaS.
 
 ```mermaid
 flowchart TB
@@ -575,7 +575,7 @@ Tracing is attached once, at invocation — no node imports Langfuse directly. C
 
 - **FR-1:** Eight domain connector **types** in §4.1 — each routes to one or more **institution** implementations (stub or HTTP) behind a shared port so real integrations can replace stubs without changing `AggregationService`.
 - **FR-1a:** Banking institution calls are **highest priority** in aggregation (see §4.1); banking domain failure must always appear in `degraded_domains` and drive rules accordingly.
-- **FR-1b:** v1 simulates each institution as a **Galios provider API** (`apps/*-service`, **28** containers) backed by a **dedicated Postgres database** (`bank001_db` … `eco003_db`; schema via TypeORM in `libs/provider-common`). Connector-stubs resolves `(domain, institutionId)` via [institution-registry.json](../infra/docker/institution-registry.json) and calls **`POST /api/export`** with `x-api-key`; `@gallio/export-to-features` maps export JSON to **`holderStatus` + `features`**. Legacy `apps/data-holder-api` is deprecated. See [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md), [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md).
+- **FR-1b:** v1 simulates each institution as a **Gallios provider API** (`apps/*-service`, **28** containers) backed by a **dedicated Postgres database** (`bank001_db` … `eco003_db`; schema via TypeORM in `libs/provider-common`). Connector-stubs resolves `(domain, institutionId)` via [institution-registry.json](../infra/docker/institution-registry.json) and calls **`POST /api/export`** with `x-api-key`; `@gallio/export-to-features` maps export JSON to **`holderStatus` + `features`**. Legacy `apps/data-holder-api` is deprecated. See [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md), [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md).
 - **FR-2:** Configurable simulated latency (100–500ms) per stub.
 
 ### 5.2 Scoring request (connection list)
@@ -836,7 +836,7 @@ No **Platform Core customer database**, no message broker — matches §2.2. Red
 
 | Decision | Reasoning |
 |---|---|
-| Two scoring services + connector sidecar | Platform Core + AI Core split by concern; **connector-stubs** routes to **Galios provider export APIs** + Postgres (v1 PoC) |
+| Two scoring services + connector sidecar | Platform Core + AI Core split by concern; **connector-stubs** routes to **Gallios provider export APIs** + Postgres (v1 PoC) |
 | Sync HTTP, no queue | One request, one response — a queue adds nothing v1 needs |
 | One shared graph, four thin APIs | Difference between use cases is data (`USE_CASE_CONFIG`), not code |
 | Aggregate in Platform Core | Single fetch path via partner boundary; AI Core only calculates on `aggregatedData` |

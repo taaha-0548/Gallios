@@ -9,7 +9,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('Gallios — Connector Stub Gateway')
     .setDescription(
-      'Internal adapter between Platform Core and **Galios provider** export APIs.\n\n' +
+      'Internal adapter between Platform Core and **Gallios provider** export APIs.\n\n' +
         'Each `POST /v1/fetch` resolves `domain:institutionId` via `institution-registry.json`, ' +
         'builds an export body (`cnic` / `brn` / `ntn` / `mobile_number`, `include[]`, dates), ' +
         'then calls `POST {baseUrl}/api/export` with header `x-api-key`.\n\n' +

@@ -1,4 +1,4 @@
-# Galios mock data pipeline
+# Gallios mock data pipeline
 
 Stage 1–3 synthetic data for the **28 provider databases** (`bank001_db` … `eco003_db`). Generators follow the master-population → per-provider JSON → Postgres loader pattern described in the generator docstrings.
 
@@ -39,7 +39,7 @@ python generate_master_population.py --seed 42 --out master_population.json
 # 2) All 28 provider JSON files → ../output/
 python generate_all.py
 
-# 3) Load into Postgres (defaults match Galios provider compose on localhost)
+# 3) Load into Postgres (defaults match Gallios provider compose on localhost)
 #    Start: docker compose -f infra/docker/docker-compose.providers.yml up -d postgres
 export DB_HOST=localhost DB_PORT=5434 DB_USER=gallio DB_PASSWORD=gallio
 node load_data_to_pg.js
@@ -72,7 +72,7 @@ See [docs/IDENTITY_SEED_MAPPING.md](../docs/IDENTITY_SEED_MAPPING.md).
 
 ## Environment (`load_data_to_pg.js` / `verify_db.js`)
 
-| Variable | Default | Galios Docker (host) |
+| Variable | Default | Gallios Docker (host) |
 |----------|---------|----------------------|
 | `DB_HOST` | `localhost` | `localhost` |
 | `DB_PORT` | `5434` | maps `5434:5432` on provider Postgres |

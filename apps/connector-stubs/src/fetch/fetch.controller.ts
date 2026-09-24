@@ -131,7 +131,7 @@ export class FetchController {
     summary: 'Fetch Normalized Financial Fragment',
     description: `
 Resolves \`domain:institutionId\` against [institution-registry.json](infra/docker/institution-registry.json),
-builds a Galios export request, and POSTs to \`<baseUrl>/api/export\` with \`x-api-key\`.
+builds a Gallios export request, and POSTs to \`<baseUrl>/api/export\` with \`x-api-key\`.
 Maps the provider JSON to a normalized \`NormalizedFragment\`.
 
 **Upstream export (conditional):** connector builds \`POST /api/export\` with identity from \`customerId\`, default \`include[]\` per \`domain\`, and optional \`lookbackDays\` → \`start_date\`/\`end_date\`. Provider Swagger (per port \`:3001–3028\`) documents **allowed \`include\` values** and **full vs minimal** 201 bodies for that institution's domain.

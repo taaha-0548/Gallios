@@ -118,7 +118,7 @@ export function buildExportRequestSchema(domain: ProviderDomain) {
   return {
     type: 'object',
     description:
-      `Galios export body for **${domain}**. ${meta.identityHint} ` +
+      `Gallios export body for **${domain}**. ${meta.identityHint} ` +
       'All eight domain variants: `docs/openapi.yaml`.',
     properties,
   };

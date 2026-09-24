@@ -54,7 +54,7 @@ Documents the **export hop** (`POST /api/export` + `x-api-key`), not legacy open
 
 ---
 
-## Galios providers — `http://localhost:3001/docs` … `http://localhost:3028/docs`
+## Gallios providers — `http://localhost:3001/docs` … `http://localhost:3028/docs`
 
 Each of the **28** containers serves the same route shape; Swagger title includes `PROVIDER_ID` and `PROVIDER_NAME`.
 

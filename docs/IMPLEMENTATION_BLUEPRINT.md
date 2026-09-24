@@ -1,6 +1,6 @@
 # Implementation Blueprint — Gallios v1 (SRS v1.8)
 
-Engineering companion to [srs.md](./srs.md). Use the **SRS** for requirements; use this doc for **repo layout, connector + Galios provider stack, and monorepo setup**.
+Engineering companion to [srs.md](./srs.md). Use the **SRS** for requirements; use this doc for **repo layout, connector + Gallios provider stack, and monorepo setup**.
 
 **Authority:** For v1, **SRS v1.8** + [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md) + [PAYLOAD_FLOW.md](./PAYLOAD_FLOW.md). Legacy `data-holder-api` path is **deprecated**.
 
@@ -14,7 +14,7 @@ Application services are **implemented** in the monorepo. **Build spec:** [PLATF
 
 ---
 
-## 2. Connector + Galios provider architecture
+## 2. Connector + Gallios provider architecture
 
 ### 2.1 Goals (SRS)
 
@@ -22,7 +22,7 @@ Application services are **implemented** in the monorepo. **Build spec:** [PLATF
 |-------------|--------|
 | FR-1 | Eight domain types: `ecommerce`, `utility`, `telco`, `investment`, `banking`, `wallet`, `bureau`, `fbr` |
 | FR-1a | Banking: priority logging, always in `degraded_domains` on failure, rules default hard_stop (§4.3) |
-| FR-1b | Each institution: **Postgres DB** + **Galios provider** (`POST /api/export`); connector maps export → `NormalizedFragment` |
+| FR-1b | Each institution: **Postgres DB** + **Gallios provider** (`POST /api/export`); connector maps export → `NormalizedFragment` |
 | FR-2 | Optional latency simulation on connector-stubs (env) |
 | §3.1 | Provider APIs = **data partner** boundary; AI Core does not fetch partners |
 
@@ -31,7 +31,7 @@ Application services are **implemented** in the monorepo. **Build spec:** [PLATF
 ```text
 Platform Core  →  connector-stubs POST /v1/fetch
                →  institution registry lookup (domain:institutionId)
-               →  Galios provider POST /api/export (x-api-key)
+               →  Gallios provider POST /api/export (x-api-key)
                →  @gallio/export-to-features → holderStatus + features
                →  NormalizedFragment → AggregationService
 ```
@@ -60,7 +60,7 @@ export interface IConnectorStubClient {
 
 **connector-stubs:** registry + HTTP client to **`/api/export`** — **no fixture JSON**, no direct Postgres.
 
-**Galios providers:** eight `apps/*-service` images; Compose env sets `PROVIDER_ID`, `DB_NAME`, `API_KEY`.
+**Gallios providers:** eight `apps/*-service` images; Compose env sets `PROVIDER_ID`, `DB_NAME`, `API_KEY`.
 
 **Production (later):** registry points to holder-hosted HTTPS export URL; Platform Core contract unchanged.
 
@@ -107,7 +107,7 @@ gallio/
 ├── apps/
 │   ├── platform-core/
 │   ├── connector-stubs/
-│   ├── bank-service/ … ecommerce-service/   # 8 Galios domain apps
+│   ├── bank-service/ … ecommerce-service/   # 8 Gallios domain apps
 │   └── data-holder-api/                     # DEPRECATED
 ├── libs/provider-common/
 ├── packages/
@@ -176,5 +176,5 @@ See [HOLDER_DEPLOYMENT.md](./HOLDER_DEPLOYMENT.md), [infra/docker/README.md](../
 | Topic | SRS v1.8 |
 |-------|----------|
 | Aggregation | Platform Core |
-| Connectors | Stub API → **Galios export** by `domain` + `institutionId` |
+| Connectors | Stub API → **Gallios export** by `domain` + `institutionId` |
 | Partner routing | Connection list only |

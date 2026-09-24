@@ -46,7 +46,7 @@ Partner App ──POST /v1/scoring/{useCase}──► Platform Core (:3000)
                               ▼                 ▼
                     Connector Stub (:8080)   Redis Cache (:6379)
                               │
-                    POST /api/export (28 Galios providers :3000)
+                    POST /api/export (28 Gallios providers :3000)
                               │
                               ▼
                          AI Core (:8000) [stub in PoC]
@@ -75,7 +75,7 @@ Non-provider Chapter 12 fields (\`vehicleDetails\`, \`propertyDetails\`, \`appli
 | \`home_loan\` | banking, bureau, fbr, utility, investment |
 | \`sme_lending\` | banking, bureau, fbr, ecommerce, utility |
 
-## Provider Swagger (Galios export)
+## Provider Swagger (Gallios export)
 
 | Example | Host URL |
 |---|---|
@@ -157,7 +157,7 @@ All errors follow a standardized envelope:
   const exportOpenApi = loadExportOpenApiDocument();
   if (exportOpenApi) {
     SwaggerModule.setup('docs/export', app, exportOpenApi as OpenAPIObject, {
-      customSiteTitle: 'Galios Export API — all domains (openapi.yaml)',
+      customSiteTitle: 'Gallios Export API — all domains (openapi.yaml)',
       swaggerOptions: {
         tagsSorter: 'alpha',
         operationsSorter: 'alpha',
