@@ -1,27 +1,11 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import React from "react";
 import { ScoringResponse } from "@/lib/api";
-import { AlertTriangle, Sparkles, CheckCircle2, TrendingUp, DollarSign, Activity } from "lucide-react";
+import { AlertTriangle, CheckCircle2, TrendingUp, DollarSign, Activity } from "lucide-react";
 import { StatusPill, type StatusTone } from "./StatusPill";
 import { GallioMark } from "./GallioMark";
 import { Panel, Group } from "./Surface";
-
-// Counts up from 0 to `value` — driven by a motion value rather than useState,
-// so the DOM updates directly on every animation frame without re-rendering
-// the React tree (framer-motion's documented pattern for numeric counters).
-function AnimatedScore({ value }: { value: number }) {
-  const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => Math.round(latest));
-
-  useEffect(() => {
-    const controls = animate(count, value, { duration: 0.9, ease: "easeOut" });
-    return controls.stop;
-  }, [count, value]);
-
-  return <motion.span>{rounded}</motion.span>;
-}
 
 interface RiskDashboardProps {
   data: ScoringResponse | null;
@@ -82,38 +66,22 @@ export default function RiskDashboard({ data, useCase }: RiskDashboardProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-[280px_1fr] gap-4">
-        <Panel className="flex flex-col items-center justify-center p-6">
-          <span className="mb-4 text-[10.5px] font-medium uppercase tracking-wide text-muted">Risk score</span>
+        <Panel className="flex flex-col justify-center gap-4 p-6">
+          <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted">Risk score</span>
 
-          <div className="relative flex h-[140px] w-[140px] items-center justify-center">
-            <svg width="140" height="140" viewBox="0 0 150 150">
-              <circle cx="75" cy="75" r="65" stroke="var(--border)" strokeWidth="10" fill="none" />
-              <circle
-                cx="75"
-                cy="75"
-                r="65"
-                stroke={gaugeColor}
-                strokeWidth="10"
-                fill="none"
-                strokeDasharray="408"
-                strokeDashoffset={408 - (408 * scorePercentage) / 100}
-                strokeLinecap="round"
-                transform="rotate(-90 75 75)"
-                style={{ transition: "stroke-dashoffset 0.8s ease" }}
-              />
-            </svg>
-            <div className="absolute text-center">
-              <div className="font-mono text-display font-bold text-foreground">
-                <AnimatedScore value={score} />
-              </div>
-              <div className="text-[10.5px] text-muted">/ 1000</div>
-            </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-mono text-display font-bold text-foreground">{score}</span>
+            <span className="text-[11px] text-muted">/ 1000</span>
           </div>
 
-          <div className="mt-4">
+          <div className="h-1.5 w-full overflow-hidden rounded-sm bg-border">
+            <div className="h-full" style={{ width: `${scorePercentage}%`, backgroundColor: gaugeColor }} />
+          </div>
+
+          <div>
             <StatusPill tone={segment.tone} label={segment.label} />
           </div>
-          <div className="mt-1.5 text-center text-[11.5px] text-muted">
+          <div className="text-[11.5px] text-muted">
             Reason: <span className="text-foreground">{reason}</span>
           </div>
         </Panel>
@@ -171,13 +139,10 @@ export default function RiskDashboard({ data, useCase }: RiskDashboardProps) {
         </div>
       </div>
 
-      <div className="rounded border border-accent/30 bg-accent/[0.04] p-5 shadow-panel">
-        <div className="mb-2 flex items-center gap-2">
-          <Sparkles size={16} className="text-accent" />
-          <h3 className="text-[13.5px] font-semibold text-foreground">AI underwriting summary</h3>
-        </div>
+      <Panel className="p-5">
+        <h3 className="mb-2 text-[13.5px] font-semibold text-foreground">Underwriting rationale</h3>
         <p className="whitespace-pre-line text-[13px] leading-relaxed text-foreground/90">{explanation}</p>
-      </div>
+      </Panel>
 
       {riskAssessment.flags && riskAssessment.flags.length > 0 && (
         <Group>

@@ -109,6 +109,52 @@ function TextField({
   );
 }
 
+// Precise numeric entry for figures that affect the underwriting decision — a
+// staff member types the exact amount rather than drags toward an approximation.
+// Clamped to [min, max] on every change so the value passed upstream is always
+// valid, without blocking mid-edit keystrokes (e.g. typing "1" en route to "150000").
+function CurrencyField({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  suffix,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  suffix?: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div>
+      <label className="text-[11.5px] font-medium text-muted">{label}</label>
+      <div className="mt-1.5 flex items-center gap-1.5 rounded-sm border border-border bg-background px-3 py-2 focus-within:border-accent">
+        {!suffix && <span className="shrink-0 text-[11px] text-muted">PKR</span>}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => {
+            const raw = Number(e.target.value);
+            if (Number.isNaN(raw)) return;
+            onChange(Math.min(Math.max(raw, min), max));
+          }}
+          className="w-full min-w-0 bg-transparent font-mono text-[13px] text-foreground focus:outline-none"
+        />
+        {suffix && <span className="shrink-0 text-[11px] text-muted">{suffix}</span>}
+      </div>
+    </div>
+  );
+}
+
 function SelectField({
   label,
   value,
@@ -259,12 +305,15 @@ export default function ScoringPlayground({
     carLoanDetails.employment.employmentType !== "self_employed" &&
     carLoanDetails.employment.employmentType !== "business";
 
+  // Staff-facing labels for the scoring pipeline — describe what each step does for
+  // the case, not the backend component that does it (no "OAuth JWT" / "Redis" /
+  // "LangGraph" — an underwriter doesn't need our stack to read a case status).
   const pipelineSteps = [
-    { step: 1, label: "OAuth JWT" },
-    { step: 2, label: "Provider fetch" },
-    { step: 3, label: "Redis cache" },
-    { step: 4, label: "LangGraph engine" },
-    { step: 5, label: "Completed" },
+    { step: 1, label: "Authenticating" },
+    { step: 2, label: "Fetching provider data" },
+    { step: 3, label: "Checking cached score" },
+    { step: 4, label: "Running risk model" },
+    { step: 5, label: "Complete" },
   ];
 
   return (
@@ -325,52 +374,31 @@ export default function ScoringPlayground({
       </div>
 
       <Group className="grid grid-cols-3 gap-4 border-t border-border pt-4">
-        <div>
-          <div className="flex items-center justify-between text-[11.5px] text-muted">
-            <span>Requested amount</span>
-            <strong className="font-mono text-foreground">PKR {requestedAmount.toLocaleString()}</strong>
-          </div>
-          <input
-            type="range"
-            min={10000}
-            max={5000000}
-            step={10000}
-            value={requestedAmount}
-            onChange={(e) => onRequestedAmountChange(Number(e.target.value))}
-            className="mt-2 w-full accent-accent"
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between text-[11.5px] text-muted">
-            <span>Declared monthly income</span>
-            <strong className="font-mono text-foreground">PKR {declaredIncome.toLocaleString()}</strong>
-          </div>
-          <input
-            type="range"
-            min={20000}
-            max={1000000}
-            step={10000}
-            value={declaredIncome}
-            onChange={(e) => onDeclaredIncomeChange(Number(e.target.value))}
-            className="mt-2 w-full accent-accent"
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between text-[11.5px] text-muted">
-            <span>Requested tenure</span>
-            <strong className="font-mono text-foreground">{tenureMonths} months</strong>
-          </div>
-          <input
-            type="range"
-            min={1}
-            max={60}
-            value={tenureMonths}
-            onChange={(e) => onTenureMonthsChange(Number(e.target.value))}
-            className="mt-2 w-full accent-accent"
-          />
-        </div>
+        <CurrencyField
+          label="Requested amount"
+          value={requestedAmount}
+          min={10000}
+          max={5000000}
+          step={10000}
+          onChange={onRequestedAmountChange}
+        />
+        <CurrencyField
+          label="Declared monthly income"
+          value={declaredIncome}
+          min={20000}
+          max={1000000}
+          step={10000}
+          onChange={onDeclaredIncomeChange}
+        />
+        <CurrencyField
+          label="Requested tenure"
+          value={tenureMonths}
+          min={1}
+          max={60}
+          step={1}
+          suffix="months"
+          onChange={onTenureMonthsChange}
+        />
       </Group>
 
       {useCase === "car_loan" && (

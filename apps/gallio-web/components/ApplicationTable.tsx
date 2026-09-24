@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Search, Filter } from "lucide-react";
 import { getConsentDisplayState } from "@/lib/consents";
 import { Button } from "@/components/ui/button";
@@ -275,19 +274,12 @@ export default function ApplicationTable({ onNewApplication, onSelectApplication
                   </td>
                 </tr>
               )}
-              <AnimatePresence initial={false}>
-                {filtered.map((app, idx) => (
-                  <motion.tr
-                    key={app.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2, delay: idx * 0.025, ease: "easeOut" }}
-                    whileHover={{ scale: 1.003 }}
-                    whileTap={{ scale: 0.997 }}
-                    className="cursor-pointer border-b border-border transition-colors last:border-b-0 hover:bg-white/[0.03]"
-                    onClick={() => onSelectApplication(app)}
-                  >
+              {filtered.map((app) => (
+                <tr
+                  key={app.id}
+                  className="cursor-pointer border-b border-border transition-colors last:border-b-0 hover:bg-white/[0.03]"
+                  onClick={() => onSelectApplication(app)}
+                >
                   <td className="px-4 py-3.5 font-mono text-accent">{app.id}</td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-2.5">
@@ -321,9 +313,7 @@ export default function ApplicationTable({ onNewApplication, onSelectApplication
                     <ConsentStatusCell />
                   </td>
                   <td className="px-4 py-3.5 text-right">
-                    <motion.button
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.96 }}
+                    <button
                       className="rounded-sm border border-border px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:border-accent hover:text-accent"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -331,11 +321,10 @@ export default function ApplicationTable({ onNewApplication, onSelectApplication
                       }}
                     >
                       View
-                    </motion.button>
+                    </button>
                   </td>
-                  </motion.tr>
-                ))}
-              </AnimatePresence>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

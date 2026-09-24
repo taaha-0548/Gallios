@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Zap, Car, Home, Briefcase, ArrowRight, IdCard, ListChecks, ShieldCheck, Gauge } from 'lucide-react';
+import { Zap, Car, Home, Briefcase, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Panel, Group } from '@/components/Surface';
 import { USE_CASE_REQUIREMENTS, DOMAIN_CONFIGS } from '@/lib/registry';
@@ -14,13 +14,6 @@ const USE_CASE_ICON: Record<string, React.ElementType> = {
   home_loan: Home,
   sme_lending: Briefcase,
 };
-
-const HOW_IT_WORKS = [
-  { icon: IdCard, title: 'Customer identity', body: 'Enter the CNIC or business registration number to open the case.' },
-  { icon: ListChecks, title: 'Product selection', body: 'Pick the underwriting product — each one requires a fixed set of data domains.' },
-  { icon: ShieldCheck, title: 'Banking consent', body: 'If the product needs banking data, the customer authorizes access via OTP before scoring can run.' },
-  { icon: Gauge, title: 'Risk scoring', body: 'Once every required connection is granted, run the engine to generate a risk decision.' },
-];
 
 export default function NewCasePage() {
   const router = useRouter();
@@ -42,9 +35,8 @@ export default function NewCasePage() {
         <p className="mt-0.5 text-micro text-muted">Enter the customer identity and pick a product</p>
       </header>
 
-      <div className="flex flex-wrap items-start gap-6">
       <Panel asChild>
-      <form onSubmit={handleSubmit} className="flex w-full max-w-lg flex-col gap-5 p-6">
+        <form onSubmit={handleSubmit} className="flex w-full max-w-lg flex-col gap-5 p-6">
         <div>
           <label className="mb-1.5 block text-[11.5px] font-medium text-muted" htmlFor="customerId">
             Customer ID / CNIC
@@ -106,29 +98,6 @@ export default function NewCasePage() {
         </Button>
       </form>
       </Panel>
-
-      <Panel className="min-w-[260px] max-w-sm flex-1 p-6">
-        <h2 className="mb-4 text-[11px] font-medium uppercase tracking-wide text-muted">How this works</h2>
-        <ul className="flex flex-col gap-4">
-          {HOW_IT_WORKS.map((step, idx) => {
-            const Icon = step.icon;
-            return (
-              <li key={step.title} className="flex gap-3">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-accent/10 text-accent">
-                  <Icon size={14} />
-                </div>
-                <div>
-                  <div className="text-[12.5px] font-medium text-foreground">
-                    {idx + 1}. {step.title}
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{step.body}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </Panel>
-      </div>
     </div>
   );
 }
