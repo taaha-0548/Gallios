@@ -178,7 +178,7 @@ export default function ApplicationTable({ onNewApplication, onSelectApplication
         </div>
         <Button onClick={onNewApplication}>
           <Plus size={15} />
-          New case
+          New application
         </Button>
       </div>
 

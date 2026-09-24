@@ -18,7 +18,7 @@ import {
 
 const NAV_ITEMS = [
   { href: '/applications', label: 'Applications', icon: LayoutDashboard },
-  { href: '/new', label: 'New Case', icon: FilePlus },
+  { href: '/new', label: 'New Application', icon: FilePlus },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

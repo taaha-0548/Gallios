@@ -284,7 +284,7 @@ export function ConnectionsPanel({
       </div>
       <div className="px-3.5">
         {bankingConnections.length === 0 && otherConnections.length === 0 ? (
-          <p className="py-4 text-[12px] text-muted">No connections configured for this case.</p>
+          <p className="py-4 text-[12px] text-muted">No connections configured for this application.</p>
         ) : (
           <>
             {bankingConnections.map((connection) => (

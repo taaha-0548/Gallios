@@ -15,7 +15,7 @@ describe('AppShell', () => {
   it('renders the three nav items', () => {
     render(<AppShell><div>content</div></AppShell>);
     expect(screen.getByText('Applications')).toBeInTheDocument();
-    expect(screen.getByText('New Case')).toBeInTheDocument();
+    expect(screen.getByText('New Application')).toBeInTheDocument();
     expect(screen.getByText('Settings')).toBeInTheDocument();
   });
 

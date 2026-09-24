@@ -6,7 +6,6 @@ import {
   Car,
   Home,
   Briefcase,
-  Play,
   Link2,
   RefreshCw,
   CheckCircle2,
@@ -16,7 +15,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
-import { Button } from "@/components/ui/button";
 import { Panel, Group } from "./Surface";
 import {
   DEFAULT_CAR_LOAN_DETAILS,
@@ -44,8 +42,6 @@ interface ScoringPlaygroundProps {
   customerId: string;
   onCustomerIdChange: (id: string) => void;
   connectionsCount: number;
-  onOpenConnectModal: () => void;
-  onExecuteScoring: () => void;
   isLoading: boolean;
   pipelineStep: number;
   requestedAmount: number;
@@ -230,8 +226,6 @@ export default function ScoringPlayground({
   customerId,
   onCustomerIdChange,
   connectionsCount,
-  onOpenConnectModal,
-  onExecuteScoring,
   isLoading,
   pipelineStep,
   requestedAmount,
@@ -358,18 +352,19 @@ export default function ScoringPlayground({
 
         <div>
           <label className="text-[11.5px] font-medium text-muted">Financial connections</label>
-          <button
-            onClick={onOpenConnectModal}
-            className="mt-1.5 flex w-full items-center justify-between rounded-sm border border-border bg-background px-3 py-2 text-[13px] transition-colors hover:border-accent"
-          >
+          {/* Informational only — not a control. The actual connections (with their
+              real granted/pending/denied state) render in ConnectionsPanel further down
+              this page, so this shouldn't invite a click that goes nowhere or imply a
+              status ("connected") this count was never tracking. */}
+          <div className="mt-1.5 flex w-full items-center justify-between rounded-sm border border-border bg-background px-3 py-2 text-[13px]">
             <span className="flex items-center gap-2 text-foreground">
               <Link2 size={14} className="text-accent" />
               Connections
             </span>
             <span className="rounded bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">
-              {connectionsCount} connected
+              {connectionsCount} required
             </span>
-          </button>
+          </div>
         </div>
       </div>
 
@@ -1353,11 +1348,6 @@ export default function ScoringPlayground({
           })}
         </div>
       )}
-
-      <Button onClick={onExecuteScoring} disabled={isLoading} className="justify-center">
-        {isLoading ? <RefreshCw size={15} className="animate-spin" /> : <Play size={15} />}
-        Run underwriting engine
-      </Button>
     </Panel>
   );
 }

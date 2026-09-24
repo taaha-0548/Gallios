@@ -143,7 +143,7 @@ export default function CasePage() {
       {isBootstrapping ? (
         <div className="flex items-center justify-center gap-2 py-24 text-[12.5px] text-muted">
           <Spinner size={16} />
-          Loading case...
+          Loading application...
         </div>
       ) : (
       <div className="grid grid-cols-[1fr_300px] items-start gap-5">
@@ -154,8 +154,6 @@ export default function CasePage() {
             customerId={customerId}
             onCustomerIdChange={() => {}}
             connectionsCount={connections.length}
-            onOpenConnectModal={() => {}}
-            onExecuteScoring={handleExecuteScoring}
             isLoading={isLoading}
             pipelineStep={pipelineStep}
             requestedAmount={requestedAmount}
@@ -192,7 +190,7 @@ export default function CasePage() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <Group title="Case summary">
+          <Group title="Application summary">
             <dl className="flex flex-col gap-2.5 text-[12px]">
               <div className="flex items-center justify-between">
                 <dt className="text-muted">Customer</dt>

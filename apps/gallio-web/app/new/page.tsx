@@ -31,7 +31,7 @@ export default function NewCasePage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="border-b border-border pb-3.5">
-        <h1 className="text-display-sm font-semibold">Start a new case</h1>
+        <h1 className="text-display-sm font-semibold">New application</h1>
         <p className="mt-0.5 text-micro text-muted">Enter the customer identity and pick a product</p>
       </header>
 
@@ -93,7 +93,7 @@ export default function NewCasePage() {
         )}
 
         <Button type="submit" className="justify-center">
-          Start case
+          Start application
           <ArrowRight size={15} />
         </Button>
       </form>
