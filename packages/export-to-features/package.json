@@ -1,0 +1,17 @@
+{
+  "name": "@gallio/export-to-features",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gallio/connector-contracts": "workspace:*",
+    "@gallio/use-case-config": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

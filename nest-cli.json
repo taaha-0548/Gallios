@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "monorepo": true,
+  "root": "apps/bank-service",
+  "sourceRoot": "apps/bank-service/src",
+  "compilerOptions": {
+    "webpack": false,
+    "tsConfigPath": "apps/bank-service/tsconfig.build.json"
+  },
+  "projects": {
+    "bank-service": {
+      "type": "application",
+      "root": "apps/bank-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/bank-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/bank-service/tsconfig.build.json"
+      }
+    },
+    "bureau-service": {
+      "type": "application",
+      "root": "apps/bureau-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/bureau-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/bureau-service/tsconfig.build.json"
+      }
+    },
+    "wallet-service": {
+      "type": "application",
+      "root": "apps/wallet-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/wallet-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/wallet-service/tsconfig.build.json"
+      }
+    },
+    "utility-service": {
+      "type": "application",
+      "root": "apps/utility-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/utility-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/utility-service/tsconfig.build.json"
+      }
+    },
+    "fbr-service": {
+      "type": "application",
+      "root": "apps/fbr-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/fbr-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/fbr-service/tsconfig.build.json"
+      }
+    },
+    "telco-service": {
+      "type": "application",
+      "root": "apps/telco-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/telco-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/telco-service/tsconfig.build.json"
+      }
+    },
+    "investment-service": {
+      "type": "application",
+      "root": "apps/investment-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/investment-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/investment-service/tsconfig.build.json"
+      }
+    },
+    "ecommerce-service": {
+      "type": "application",
+      "root": "apps/ecommerce-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/ecommerce-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ecommerce-service/tsconfig.build.json"
+      }
+    },
+    "provider-common": {
+      "type": "library",
+      "root": "libs/provider-common",
+      "entryFile": "index",
+      "sourceRoot": "libs/provider-common/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/provider-common/tsconfig.json"
+      }
+    }
+  }
+}

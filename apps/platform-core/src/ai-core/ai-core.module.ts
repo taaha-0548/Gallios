@@ -1,0 +1,22 @@
+import { Module, Provider } from '@nestjs/common';
+import { StubAiCoreClient } from './stub-ai-core.client';
+import { HttpAiCoreClient } from './http-ai-core.client';
+
+export const AI_CORE_CLIENT = 'AI_CORE_CLIENT';
+
+const clientProvider: Provider = {
+  provide: AI_CORE_CLIENT,
+  useFactory: () => {
+    const stubMode = process.env.AI_CORE_STUB_MODE ?? 'golden';
+    if (stubMode === 'golden' || !process.env.AI_CORE_URL) {
+      return new StubAiCoreClient();
+    }
+    return new HttpAiCoreClient();
+  },
+};
+
+@Module({
+  providers: [clientProvider, StubAiCoreClient, HttpAiCoreClient],
+  exports: [AI_CORE_CLIENT, StubAiCoreClient, HttpAiCoreClient],
+})
+export class AiCoreModule {}

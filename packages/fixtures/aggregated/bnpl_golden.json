@@ -1,0 +1,164 @@
+{
+  "correlationId": "a1000000-0000-4000-8000-000000000001",
+  "use_case": "bnpl",
+  "aggregatedData": {
+    "schemaVersion": 1,
+    "correlationId": "a1000000-0000-4000-8000-000000000001",
+    "useCase": "bnpl",
+    "fetchedAt": "2026-08-03T10:00:00Z",
+    "subjectContext": {
+      "customerId": "42101-1234567-1",
+      "subjectType": "individual"
+    },
+    "banking": {
+      "institutions": [
+        {
+          "institutionId": "hbl",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "currency": "PKR",
+            "lookbackDays": 90,
+            "accounts": [
+              {
+                "accountType": "salary",
+                "status": "active",
+                "openedDate": "2022-03-15",
+                "currentBalance": 185000,
+                "avgMonthlyInflow": 320000,
+                "avgMonthlyOutflow": 275000,
+                "monthsOfHistory": 28
+              }
+            ],
+            "cards": [
+              {
+                "outstandingBalance": 45000,
+                "creditLimit": 200000,
+                "minimumDue": 9000,
+                "dueDate": "2026-08-15",
+                "cardStatus": "active"
+              }
+            ],
+            "salaryDetected": true,
+            "monthlyIncomeEstimate": 320000,
+            "monthlyDebtService": 35000
+          }
+        }
+      ],
+      "rollup": {
+        "institutionCount": 1,
+        "totalBalance": 185000,
+        "monthlyIncomeEstimate": 320000,
+        "monthlyDebtService": 35000
+      }
+    },
+    "wallet": {
+      "institutions": [
+        {
+          "institutionId": "jazzcash",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "currency": "PKR",
+            "kycLevel": "full",
+            "walletStatus": "active",
+            "wallets": [
+              {
+                "walletType": "consumer",
+                "avgMonthlyInflow": 95000,
+                "avgMonthlyOutflow": 88000,
+                "avgBalance": 12000,
+                "merchantSpendShare": 0.62,
+                "p2pShare": 0.18,
+                "monthsOfHistory": 24
+              }
+            ]
+          }
+        },
+        {
+          "institutionId": "sadapay",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "currency": "PKR",
+            "kycLevel": "full",
+            "walletStatus": "active",
+            "wallets": [
+              {
+                "walletType": "consumer",
+                "avgMonthlyInflow": 42000,
+                "avgMonthlyOutflow": 40000,
+                "avgBalance": 8500,
+                "merchantSpendShare": 0.55,
+                "p2pShare": 0.25,
+                "monthsOfHistory": 18
+              }
+            ]
+          }
+        }
+      ],
+      "rollup": {
+        "institutionCount": 2,
+        "totalAvgBalance": 20500,
+        "totalAvgMonthlyInflow": 137000,
+        "totalAvgMonthlyOutflow": 128000
+      }
+    },
+    "bureau": {
+      "institutions": [
+        {
+          "institutionId": "datacheck",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "reportDate": "2026-07-01",
+            "score": 612,
+            "totalOutstanding": 520000,
+            "utilizationRatio": 0.41,
+            "delinquencies30d": 0,
+            "delinquencies90d": 0,
+            "maxDaysPastDue": 0,
+            "openTradelines": 4,
+            "inquiriesLast90d": 1,
+            "activeDefaults": 0,
+            "thinFile": false
+          }
+        }
+      ]
+    },
+    "telco": {
+      "institutions": [
+        {
+          "institutionId": "jazz",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "lineType": "postpaid",
+            "subscriberStatus": "active",
+            "tenureMonths": 48,
+            "avgMonthlySpend": 4500,
+            "avgRechargeAmount": null,
+            "billPaymentOnTimeRate12m": 0.92,
+            "outstandingAmount": 0
+          }
+        }
+      ]
+    },
+    "degraded_domains": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": ".",
+  "testRegex": ".*\\.e2e-spec\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "testEnvironment": "node",
+  "setupFiles": ["<rootDir>/test/setup-env.ts"],
+  "moduleNameMapper": {
+    "@gallio/connector-contracts": "<rootDir>/../../packages/connector-contracts/src/index.ts",
+    "@gallio/use-case-config": "<rootDir>/../../packages/use-case-config/src/index.ts"
+  }
+}

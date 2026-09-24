@@ -1,0 +1,120 @@
+{
+  "correlationId": "a2000000-0000-4000-8000-000000000002",
+  "use_case": "car_loan",
+  "aggregatedData": {
+    "schemaVersion": 1,
+    "correlationId": "a2000000-0000-4000-8000-000000000002",
+    "useCase": "car_loan",
+    "fetchedAt": "2026-08-03T10:00:00Z",
+    "subjectContext": {
+      "customerId": "42101-1234567-1",
+      "subjectType": "individual"
+    },
+    "banking": {
+      "institutions": [
+        {
+          "institutionId": "hbl",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "currency": "PKR",
+            "lookbackDays": 365,
+            "customerProfile": {
+              "annualIncomeDeclared": 4800000,
+              "employmentType": "salaried",
+              "employmentStartDate": "2019-06-01",
+              "occupation": "engineer",
+              "employerName": "Acme Pvt Ltd"
+            },
+            "accounts": [
+              {
+                "accountType": "salary",
+                "status": "active",
+                "openedDate": "2019-07-01",
+                "currentBalance": 420000,
+                "avgMonthlyInflow": 400000,
+                "avgMonthlyOutflow": 310000,
+                "monthsOfHistory": 72
+              }
+            ],
+            "cards": [
+              {
+                "outstandingBalance": 85000,
+                "creditLimit": 350000
+              }
+            ],
+            "loans": [
+              {
+                "loanType": "personal",
+                "outstandingBalance": 180000,
+                "monthlyInstallment": 22000,
+                "status": "active"
+              }
+            ],
+            "fixedDeposits": [
+              {
+                "principalAmount": 500000,
+                "maturityAmount": 575000
+              }
+            ],
+            "monthlyIncomeEstimate": 400000,
+            "monthlyDebtService": 52000
+          }
+        }
+      ],
+      "rollup": {
+        "institutionCount": 1,
+        "totalBalance": 420000,
+        "monthlyIncomeEstimate": 400000,
+        "monthlyDebtService": 52000
+      }
+    },
+    "bureau": {
+      "institutions": [
+        {
+          "institutionId": "datacheck",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "reportDate": "2026-07-01",
+            "totalOutstanding": 890000,
+            "utilizationRatio": 0.38,
+            "delinquencies30d": 0,
+            "delinquencies90d": 0,
+            "maxDaysPastDue": 15,
+            "openTradelines": 5,
+            "inquiriesLast90d": 2,
+            "activeDefaults": 0,
+            "securedAutoLoanPresent": true
+          }
+        }
+      ]
+    },
+    "fbr": {
+      "institutions": [
+        {
+          "institutionId": "fbr",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "taxpayerType": "individual",
+            "filingStatus": "compliant",
+            "lastReturnPeriod": "2025-06",
+            "declaredAnnualIncome": 4650000,
+            "taxPaid": 420000
+          }
+        }
+      ]
+    },
+    "degraded_domains": []
+  }
+}

@@ -1,0 +1,67 @@
+node_modules/
+**/node_modules/
+
+.DS_Store
+
+# All .env files with real values — only .env.example is committed
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.development
+.env.test
+.env.production
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Build outputs / caches
+dist/
+.turbo/
+.next/
+**/.next/
+*.tsbuildinfo
+
+# Command Code local state (taste, plans, session files)
+.commandcode/
+
+# Brainstorming visual companion mockups
+.superpowers/
+
+# Personal Claude Code local overrides
+.claude/settings.local.json
+
+# Generated mock population. Reproducible with:
+#   cd mock && python generate_master_population.py --seed 42 --out master_population.json
+# Deliberately untracked: it holds 1,100 synthetic identity records (names, CNICs,
+# mobile numbers, dates of birth), and a committed file of that shape reads as real
+# personal data even though every identifier is in a reserved, unissuable range.
+mock/master_population.json
+
+# Local-only working doc for a separate product; not part of this repo.
+docs/PolychoronAI_Platform.md
+
+# Claude Code local state. Previously excluded only via .git/info/exclude, which
+# is per-clone and is NOT carried over by a fresh `git init` — a stale worktree
+# under .claude/worktrees/ holds a full second copy of the tree and silently
+# re-staged unscrubbed data. Kept here so the exclusion survives re-init/re-clone.
+.claude/worktrees/
+.claude/checkpoints/
+.claude/mailbox/
+.claude/routines/.state/
+.claude/scheduled_tasks.json
+.claude/scheduled_tasks.lock
+.claude/agent-registry.json
+.claude/agent-memory-local
+.claude/first-run
+.claude/assistant-daemon-state.json

@@ -1,0 +1,175 @@
+{
+  "banking:hbl": {
+    "baseUrl": "http://bank001-server:3000",
+    "publicBaseUrl": "http://localhost:3001",
+    "providerId": "BANK001",
+    "apiKeyEnv": "API_KEY_HBL",
+    "exportPath": "/api/export"
+  },
+  "banking:meezan": {
+    "baseUrl": "http://bank002-server:3000",
+    "publicBaseUrl": "http://localhost:3002",
+    "providerId": "BANK002",
+    "apiKeyEnv": "API_KEY_MEEZAN",
+    "exportPath": "/api/export"
+  },
+  "banking:ubl": {
+    "baseUrl": "http://bank003-server:3000",
+    "publicBaseUrl": "http://localhost:3003",
+    "providerId": "BANK003",
+    "apiKeyEnv": "API_KEY_UBL",
+    "exportPath": "/api/export"
+  },
+  "banking:mcb": {
+    "baseUrl": "http://bank004-server:3000",
+    "publicBaseUrl": "http://localhost:3004",
+    "providerId": "BANK004",
+    "apiKeyEnv": "API_KEY_MCB",
+    "exportPath": "/api/export"
+  },
+  "banking:alfalah": {
+    "baseUrl": "http://bank005-server:3000",
+    "publicBaseUrl": "http://localhost:3005",
+    "providerId": "BANK005",
+    "apiKeyEnv": "API_KEY_ALFALAH",
+    "exportPath": "/api/export"
+  },
+  "bureau:datacheck": {
+    "baseUrl": "http://cb001-server:3000",
+    "providerId": "CB001",
+    "apiKeyEnv": "API_KEY_DATACHECK",
+    "exportPath": "/api/export"
+  },
+  "wallet:jazzcash": {
+    "baseUrl": "http://wal001-server:3000",
+    "providerId": "WAL001",
+    "apiKeyEnv": "API_KEY_JAZZCASH",
+    "exportPath": "/api/export"
+  },
+  "wallet:easypaisa": {
+    "baseUrl": "http://wal002-server:3000",
+    "providerId": "WAL002",
+    "apiKeyEnv": "API_KEY_EASYPAISA",
+    "exportPath": "/api/export"
+  },
+  "wallet:sadapay": {
+    "baseUrl": "http://wal003-server:3000",
+    "providerId": "WAL003",
+    "apiKeyEnv": "API_KEY_SADAPAY",
+    "exportPath": "/api/export"
+  },
+  "wallet:nayapay": {
+    "baseUrl": "http://wal004-server:3000",
+    "providerId": "WAL004",
+    "apiKeyEnv": "API_KEY_NAYAPAY",
+    "exportPath": "/api/export"
+  },
+  "utility:lesco": {
+    "baseUrl": "http://utl001-server:3000",
+    "providerId": "UTL001",
+    "apiKeyEnv": "API_KEY_LESCO",
+    "exportPath": "/api/export"
+  },
+  "utility:ssgc": {
+    "baseUrl": "http://utl002-server:3000",
+    "providerId": "UTL002",
+    "apiKeyEnv": "API_KEY_SSGC",
+    "exportPath": "/api/export"
+  },
+  "utility:ptcl": {
+    "baseUrl": "http://utl003-server:3000",
+    "providerId": "UTL003",
+    "apiKeyEnv": "API_KEY_PTCL",
+    "exportPath": "/api/export"
+  },
+  "utility:stormfiber": {
+    "baseUrl": "http://utl004-server:3000",
+    "providerId": "UTL004",
+    "apiKeyEnv": "API_KEY_STORMFIBER",
+    "exportPath": "/api/export"
+  },
+  "utility:kwsc": {
+    "baseUrl": "http://utl005-server:3000",
+    "providerId": "UTL005",
+    "apiKeyEnv": "API_KEY_KWSC",
+    "exportPath": "/api/export"
+  },
+  "fbr:fbr": {
+    "baseUrl": "http://fbr001-server:3000",
+    "providerId": "FBR001",
+    "apiKeyEnv": "API_KEY_FBR",
+    "exportPath": "/api/export"
+  },
+  "telco:jazz": {
+    "baseUrl": "http://tel001-server:3000",
+    "providerId": "TEL001",
+    "apiKeyEnv": "API_KEY_JAZZ",
+    "exportPath": "/api/export"
+  },
+  "telco:zong": {
+    "baseUrl": "http://tel002-server:3000",
+    "providerId": "TEL002",
+    "apiKeyEnv": "API_KEY_ZONG",
+    "exportPath": "/api/export"
+  },
+  "telco:telenor": {
+    "baseUrl": "http://tel003-server:3000",
+    "providerId": "TEL003",
+    "apiKeyEnv": "API_KEY_TELENOR",
+    "exportPath": "/api/export"
+  },
+  "telco:ufone": {
+    "baseUrl": "http://tel004-server:3000",
+    "providerId": "TEL004",
+    "apiKeyEnv": "API_KEY_UFONE",
+    "exportPath": "/api/export"
+  },
+  "investment:akd": {
+    "baseUrl": "http://inv001-server:3000",
+    "providerId": "INV001",
+    "apiKeyEnv": "API_KEY_AKD",
+    "exportPath": "/api/export"
+  },
+  "investment:arif_habib": {
+    "baseUrl": "http://inv002-server:3000",
+    "providerId": "INV002",
+    "apiKeyEnv": "API_KEY_ARIF_HABIB",
+    "exportPath": "/api/export"
+  },
+  "investment:js_global": {
+    "baseUrl": "http://inv003-server:3000",
+    "providerId": "INV003",
+    "apiKeyEnv": "API_KEY_JS_GLOBAL",
+    "exportPath": "/api/export"
+  },
+  "investment:mcb_asset": {
+    "baseUrl": "http://inv004-server:3000",
+    "providerId": "INV004",
+    "apiKeyEnv": "API_KEY_MCB_ASSET",
+    "exportPath": "/api/export"
+  },
+  "investment:al_meezan": {
+    "baseUrl": "http://inv005-server:3000",
+    "providerId": "INV005",
+    "apiKeyEnv": "API_KEY_AL_MEEZAN",
+    "exportPath": "/api/export"
+  },
+  "ecommerce:daraz_merchant": {
+    "baseUrl": "http://eco001-server:3000",
+    "providerId": "ECO001",
+    "apiKeyEnv": "API_KEY_DARAZ",
+    "exportPath": "/api/export"
+  },
+  "ecommerce:shopify": {
+    "baseUrl": "http://eco002-server:3000",
+    "providerId": "ECO002",
+    "apiKeyEnv": "API_KEY_SHOPIFY",
+    "exportPath": "/api/export"
+  },
+  "ecommerce:foodpanda": {
+    "baseUrl": "http://eco003-server:3000",
+    "providerId": "ECO003",
+    "apiKeyEnv": "API_KEY_FOODPANDA",
+    "exportPath": "/api/export"
+  }
+}

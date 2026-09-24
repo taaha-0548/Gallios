@@ -1,0 +1,42 @@
+# Development override — hot reload inside Docker (no rebuild on source edits).
+#
+#   pnpm stack:up:dev
+#
+# Uses nest start --watch + tsc --watch on mounted workspace packages.
+# On Windows/macOS Docker Desktop, polling env avoids missed file events.
+
+name: gallio
+
+x-watch-env: &watch-env
+  NODE_ENV: development
+  CHOKIDAR_USEPOLLING: "true"
+  WATCHPACK_POLLING: "true"
+
+services:
+  connector-stubs:
+    build:
+      context: ../..
+      dockerfile: apps/connector-stubs/Dockerfile.dev
+    volumes:
+      - ../../apps/connector-stubs/src:/app/apps/connector-stubs/src
+      - ../../packages/connector-contracts/src:/app/packages/connector-contracts/src
+      - ../../packages/export-to-features/src:/app/packages/export-to-features/src
+      - ../../packages/use-case-config/src:/app/packages/use-case-config/src
+      - ../../packages/http-logging/src:/app/packages/http-logging/src
+      - ../../infra/docker/institution-registry.json:/app/infra/docker/institution-registry.json:ro
+    environment:
+      <<: *watch-env
+
+  platform-core:
+    profiles:
+      - docker-platform
+    build:
+      context: ../..
+      dockerfile: apps/platform-core/Dockerfile.dev
+    volumes:
+      - ../../apps/platform-core/src:/app/apps/platform-core/src
+      - ../../packages/connector-contracts/src:/app/packages/connector-contracts/src
+      - ../../packages/use-case-config/src:/app/packages/use-case-config/src
+      - ../../packages/http-logging/src:/app/packages/http-logging/src
+    environment:
+      <<: *watch-env

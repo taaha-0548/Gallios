@@ -1,0 +1,158 @@
+{
+  "correlationId": "a3000000-0000-4000-8000-000000000003",
+  "use_case": "home_loan",
+  "aggregatedData": {
+    "schemaVersion": 1,
+    "correlationId": "a3000000-0000-4000-8000-000000000003",
+    "useCase": "home_loan",
+    "fetchedAt": "2026-08-03T10:00:00Z",
+    "subjectContext": {
+      "customerId": "42101-1234567-1",
+      "subjectType": "individual"
+    },
+    "banking": {
+      "institutions": [
+        {
+          "institutionId": "hbl",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "currency": "PKR",
+            "lookbackDays": 365,
+            "customerProfile": {
+              "annualIncomeDeclared": 7200000,
+              "employmentStartDate": "2015-01-10",
+              "employmentType": "salaried",
+              "maritalStatus": "married"
+            },
+            "accounts": [
+              {
+                "accountType": "savings",
+                "status": "active",
+                "openedDate": "2015-02-01",
+                "currentBalance": 1250000,
+                "avgMonthlyInflow": 600000,
+                "avgMonthlyOutflow": 420000,
+                "monthsOfHistory": 120
+              }
+            ],
+            "loans": [
+              {
+                "outstandingBalance": 0,
+                "monthlyInstallment": 0
+              }
+            ],
+            "fixedDeposits": [
+              {
+                "principalAmount": 800000,
+                "maturityAmount": 920000,
+                "interestRate": 0.12
+              }
+            ],
+            "monthlyIncomeEstimate": 600000,
+            "monthlyDebtService": 45000
+          }
+        }
+      ],
+      "rollup": {
+        "institutionCount": 1,
+        "totalBalance": 1250000,
+        "monthlyIncomeEstimate": 600000,
+        "monthlyDebtService": 45000
+      }
+    },
+    "bureau": {
+      "institutions": [
+        {
+          "institutionId": "datacheck",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "reportDate": "2026-07-01",
+            "totalOutstanding": 1100000,
+            "utilizationRatio": 0.29,
+            "delinquencies30d": 0,
+            "delinquencies90d": 0,
+            "maxDaysPastDue": 0,
+            "openTradelines": 6,
+            "inquiriesLast90d": 1,
+            "activeDefaults": 0
+          }
+        }
+      ]
+    },
+    "fbr": {
+      "institutions": [
+        {
+          "institutionId": "fbr",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "taxpayerType": "individual",
+            "filingStatus": "compliant",
+            "lastReturnPeriod": "2025-06",
+            "declaredAnnualIncome": 7000000,
+            "taxableIncome": 6800000,
+            "taxPaid": 980000,
+            "filingDate": "2025-09-30"
+          }
+        }
+      ]
+    },
+    "utility": {
+      "institutions": [
+        {
+          "institutionId": "lesco",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "connections": [
+              {
+                "utilityType": "electric",
+                "avgMonthlyBill": 18500,
+                "arrearsAmount": 0,
+                "paymentOnTimeRate12m": 1.0,
+                "tenureMonths": 36
+              }
+            ]
+          }
+        }
+      ],
+      "rollup": {
+        "institutionCount": 1,
+        "avgPaymentOnTimeRate12m": 1.0
+      }
+    },
+    "investment": {
+      "institutions": [
+        {
+          "institutionId": "mcb_asset",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "totalPortfolioValue": 2400000,
+            "dividendIncome12m": 85000,
+            "volatilityBand": "medium",
+            "liquidAssetsShare": 0.35
+          }
+        }
+      ]
+    },
+    "degraded_domains": []
+  }
+}

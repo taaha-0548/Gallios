@@ -1,0 +1,437 @@
+# Galios 28-provider stack. Full platform: pnpm stack:up
+#   docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d --build
+#   docker compose -f infra/docker/docker-compose.yml up -d connector-stubs platform-core redis
+
+name: gallio-providers
+
+x-provider-env: &provider-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: ${PROVIDER_POSTGRES_USER:-gallio}
+  DB_PASSWORD: ${PROVIDER_POSTGRES_PASSWORD:-gallio}
+  SEED_ON_STARTUP: "true"
+  PORT: "3000"
+  CONSENT_RECEIPT_SECRET: ${CONSENT_RECEIPT_SECRET:-change-me-consent-receipt-local-only}
+  CONSENT_CALLBACK_SECRET: ${CONSENT_CALLBACK_SECRET:-change-me-consent-callback-local-only}
+  PLATFORM_CORE_BASE_URL: ${PLATFORM_CORE_BASE_URL:-http://host.docker.internal:3000}
+# One image per domain app (8 builds), reused by all 28 provider containers.
+x-bank-provider: &bank-provider
+  image: gallio-providers/bank-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: bank-service }
+
+x-bureau-provider: &bureau-provider
+  image: gallio-providers/bureau-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: bureau-service }
+
+x-wallet-provider: &wallet-provider
+  image: gallio-providers/wallet-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: wallet-service }
+
+x-utility-provider: &utility-provider
+  image: gallio-providers/utility-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: utility-service }
+
+x-fbr-provider: &fbr-provider
+  image: gallio-providers/fbr-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: fbr-service }
+
+x-telco-provider: &telco-provider
+  image: gallio-providers/telco-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: telco-service }
+
+x-investment-provider: &investment-provider
+  image: gallio-providers/investment-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: investment-service }
+
+x-ecommerce-provider: &ecommerce-provider
+  image: gallio-providers/ecommerce-service:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile
+    args: { APP_NAME: ecommerce-service }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gallio-providers-postgres
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: ${PROVIDER_POSTGRES_USER:-gallio}
+      POSTGRES_PASSWORD: ${PROVIDER_POSTGRES_PASSWORD:-gallio}
+      POSTGRES_DB: postgres
+    volumes:
+      - provider-pgdata:/var/lib/postgresql/data
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PROVIDER_POSTGRES_USER:-gallio} -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  bank001-server:
+    <<: *bank-provider
+    profiles: [bank, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: BANK001
+      PROVIDER_NAME: HBL
+      PROVIDER_DOMAIN: commercial_bank
+      API_KEY: ${API_KEY_HBL:-local-dev-only-change-me}
+      DB_NAME: bank001_db
+    ports: ["3001:3000"]
+
+  bank002-server:
+    <<: *bank-provider
+    profiles: [bank, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: BANK002
+      PROVIDER_NAME: Meezan Bank
+      PROVIDER_DOMAIN: commercial_bank
+      API_KEY: ${API_KEY_MEEZAN:-local-dev-only-change-me}
+      DB_NAME: bank002_db
+    ports: ["3002:3000"]
+
+  bank003-server:
+    <<: *bank-provider
+    profiles: [bank, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: BANK003
+      PROVIDER_NAME: UBL
+      PROVIDER_DOMAIN: commercial_bank
+      API_KEY: ${API_KEY_UBL:-local-dev-only-change-me}
+      DB_NAME: bank003_db
+    ports: ["3003:3000"]
+
+  bank004-server:
+    <<: *bank-provider
+    profiles: [bank, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: BANK004
+      PROVIDER_NAME: MCB
+      PROVIDER_DOMAIN: commercial_bank
+      API_KEY: ${API_KEY_MCB:-local-dev-only-change-me}
+      DB_NAME: bank004_db
+    ports: ["3004:3000"]
+
+  bank005-server:
+    <<: *bank-provider
+    profiles: [bank, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: BANK005
+      PROVIDER_NAME: Bank Alfalah
+      PROVIDER_DOMAIN: commercial_bank
+      API_KEY: ${API_KEY_ALFALAH:-local-dev-only-change-me}
+      DB_NAME: bank005_db
+    ports: ["3005:3000"]
+
+  cb001-server:
+    <<: *bureau-provider
+    profiles: [bureau, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: CB001
+      PROVIDER_NAME: National Credit Bureau
+      PROVIDER_DOMAIN: credit_bureau
+      API_KEY: ${API_KEY_DATACHECK:-local-dev-only-change-me}
+      DB_NAME: cb001_db
+    ports: ["3006:3000"]
+
+  wal001-server:
+    <<: *wallet-provider
+    profiles: [wallet, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: WAL001
+      PROVIDER_NAME: JazzCash
+      PROVIDER_DOMAIN: digital_wallet
+      API_KEY: ${API_KEY_JAZZCASH:-local-dev-only-change-me}
+      DB_NAME: wal001_db
+    ports: ["3007:3000"]
+
+  wal002-server:
+    <<: *wallet-provider
+    profiles: [wallet, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: WAL002
+      PROVIDER_NAME: Easypaisa
+      PROVIDER_DOMAIN: digital_wallet
+      API_KEY: ${API_KEY_EASYPAISA:-local-dev-only-change-me}
+      DB_NAME: wal002_db
+    ports: ["3008:3000"]
+
+  wal003-server:
+    <<: *wallet-provider
+    profiles: [wallet, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: WAL003
+      PROVIDER_NAME: SadaPay
+      PROVIDER_DOMAIN: digital_wallet
+      API_KEY: ${API_KEY_SADAPAY:-local-dev-only-change-me}
+      DB_NAME: wal003_db
+    ports: ["3009:3000"]
+
+  wal004-server:
+    <<: *wallet-provider
+    profiles: [wallet, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: WAL004
+      PROVIDER_NAME: NayaPay
+      PROVIDER_DOMAIN: digital_wallet
+      API_KEY: ${API_KEY_NAYAPAY:-local-dev-only-change-me}
+      DB_NAME: wal004_db
+    ports: ["3010:3000"]
+
+  utl001-server:
+    <<: *utility-provider
+    profiles: [utility, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: UTL001
+      PROVIDER_NAME: K-Electric
+      PROVIDER_DOMAIN: utility
+      SERVICE_TYPE: Electricity
+      API_KEY: ${API_KEY_LESCO:-local-dev-only-change-me}
+      DB_NAME: utl001_db
+    ports: ["3011:3000"]
+
+  utl002-server:
+    <<: *utility-provider
+    profiles: [utility, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: UTL002
+      PROVIDER_NAME: SSGC
+      PROVIDER_DOMAIN: utility
+      SERVICE_TYPE: Gas
+      API_KEY: ${API_KEY_SSGC:-local-dev-only-change-me}
+      DB_NAME: utl002_db
+    ports: ["3012:3000"]
+
+  utl003-server:
+    <<: *utility-provider
+    profiles: [utility, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: UTL003
+      PROVIDER_NAME: PTCL
+      PROVIDER_DOMAIN: utility
+      API_KEY: ${API_KEY_PTCL:-local-dev-only-change-me}
+      DB_NAME: utl003_db
+    ports: ["3013:3000"]
+
+  utl004-server:
+    <<: *utility-provider
+    profiles: [utility, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: UTL004
+      PROVIDER_NAME: StormFiber
+      PROVIDER_DOMAIN: utility
+      API_KEY: ${API_KEY_STORMFIBER:-local-dev-only-change-me}
+      DB_NAME: utl004_db
+    ports: ["3014:3000"]
+
+  utl005-server:
+    <<: *utility-provider
+    profiles: [utility, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: UTL005
+      PROVIDER_NAME: KWSC
+      PROVIDER_DOMAIN: utility
+      API_KEY: ${API_KEY_KWSC:-local-dev-only-change-me}
+      DB_NAME: utl005_db
+    ports: ["3015:3000"]
+
+  fbr001-server:
+    <<: *fbr-provider
+    profiles: [fbr, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: FBR001
+      PROVIDER_NAME: Federal Board of Revenue
+      PROVIDER_DOMAIN: tax_authority
+      API_KEY: ${API_KEY_FBR:-local-dev-only-change-me}
+      DB_NAME: fbr001_db
+    ports: ["3016:3000"]
+
+  tel001-server:
+    <<: *telco-provider
+    profiles: [telco, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: TEL001
+      PROVIDER_NAME: Jazz
+      PROVIDER_DOMAIN: telco
+      API_KEY: ${API_KEY_JAZZ:-local-dev-only-change-me}
+      DB_NAME: tel001_db
+    ports: ["3017:3000"]
+
+  tel002-server:
+    <<: *telco-provider
+    profiles: [telco, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: TEL002
+      PROVIDER_NAME: Zong
+      PROVIDER_DOMAIN: telco
+      API_KEY: ${API_KEY_ZONG:-local-dev-only-change-me}
+      DB_NAME: tel002_db
+    ports: ["3018:3000"]
+
+  tel003-server:
+    <<: *telco-provider
+    profiles: [telco, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: TEL003
+      PROVIDER_NAME: Telenor
+      PROVIDER_DOMAIN: telco
+      API_KEY: ${API_KEY_TELENOR:-local-dev-only-change-me}
+      DB_NAME: tel003_db
+    ports: ["3019:3000"]
+
+  tel004-server:
+    <<: *telco-provider
+    profiles: [telco, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: TEL004
+      PROVIDER_NAME: Ufone
+      PROVIDER_DOMAIN: telco
+      API_KEY: ${API_KEY_UFONE:-local-dev-only-change-me}
+      DB_NAME: tel004_db
+    ports: ["3020:3000"]
+
+  inv001-server:
+    <<: *investment-provider
+    profiles: [investment, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: INV001
+      PROVIDER_NAME: AKD Securities
+      PROVIDER_DOMAIN: investment
+      API_KEY: ${API_KEY_AKD:-local-dev-only-change-me}
+      DB_NAME: inv001_db
+    ports: ["3021:3000"]
+
+  inv002-server:
+    <<: *investment-provider
+    profiles: [investment, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: INV002
+      PROVIDER_NAME: Arif Habib Limited
+      PROVIDER_DOMAIN: investment
+      API_KEY: ${API_KEY_ARIF_HABIB:-local-dev-only-change-me}
+      DB_NAME: inv002_db
+    ports: ["3022:3000"]
+
+  inv003-server:
+    <<: *investment-provider
+    profiles: [investment, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: INV003
+      PROVIDER_NAME: JS Global
+      PROVIDER_DOMAIN: investment
+      API_KEY: ${API_KEY_JS_GLOBAL:-local-dev-only-change-me}
+      DB_NAME: inv003_db
+    ports: ["3023:3000"]
+
+  inv004-server:
+    <<: *investment-provider
+    profiles: [investment, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: INV004
+      PROVIDER_NAME: UBL Funds
+      PROVIDER_DOMAIN: investment
+      API_KEY: ${API_KEY_MCB_ASSET:-local-dev-only-change-me}
+      DB_NAME: inv004_db
+    ports: ["3024:3000"]
+
+  inv005-server:
+    <<: *investment-provider
+    profiles: [investment, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: INV005
+      PROVIDER_NAME: Al Meezan Investments
+      PROVIDER_DOMAIN: investment
+      API_KEY: ${API_KEY_AL_MEEZAN:-local-dev-only-change-me}
+      DB_NAME: inv005_db
+    ports: ["3025:3000"]
+
+  eco001-server:
+    <<: *ecommerce-provider
+    profiles: [ecommerce, scoring, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: ECO001
+      PROVIDER_NAME: Daraz
+      PROVIDER_DOMAIN: ecommerce
+      API_KEY: ${API_KEY_DARAZ:-local-dev-only-change-me}
+      DB_NAME: eco001_db
+    ports: ["3026:3000"]
+
+  eco002-server:
+    <<: *ecommerce-provider
+    profiles: [ecommerce, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: ECO002
+      PROVIDER_NAME: Shopify
+      PROVIDER_DOMAIN: ecommerce
+      API_KEY: ${API_KEY_SHOPIFY:-local-dev-only-change-me}
+      DB_NAME: eco002_db
+    ports: ["3027:3000"]
+
+  eco003-server:
+    <<: *ecommerce-provider
+    profiles: [ecommerce, all]
+    environment:
+      <<: *provider-env
+      PROVIDER_ID: ECO003
+      PROVIDER_NAME: Foodpanda
+      PROVIDER_DOMAIN: ecommerce
+      API_KEY: ${API_KEY_FOODPANDA:-local-dev-only-change-me}
+      DB_NAME: eco003_db
+    ports: ["3028:3000"]
+
+volumes:
+  provider-pgdata:
+
+networks:
+  default:
+    name: gallio-providers

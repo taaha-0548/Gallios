@@ -1,0 +1,4 @@
+# Used in Docker builds (copied to /app/.npmrc)
+fetch-retries=5
+fetch-timeout=600000
+network-concurrency=4

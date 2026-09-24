@@ -1,0 +1,41 @@
+{
+  "name": "gallio",
+  "private": true,
+  "description": "Open Finance aggregation and AI credit/risk scoring (SRS v1.8)",
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "dev": "node tooling/scripts/dev-local.mjs",
+    "dev:deps": "node tooling/scripts/dev-local.mjs --deps-only",
+    "dev:api": "node tooling/scripts/dev-local.mjs",
+    "dev:web": "pnpm --filter @gallio/gallio-web dev",
+    "web:dev": "pnpm --filter @gallio/gallio-web dev",
+    "dev:docker": "pnpm stack:up:dev",
+    "dev:docker:prod": "pnpm stack:up",
+    "stack:up": "pnpm build:providers && node tooling/scripts/compose-providers-build.mjs all && docker compose --env-file .env -f infra/docker/docker-compose.providers.yml --profile all up -d && docker compose --env-file .env -f infra/docker/docker-compose.yml --profile docker-platform up -d --build",
+    "stack:start": "docker compose --env-file .env -f infra/docker/docker-compose.providers.yml --profile all up -d && docker compose --env-file .env -f infra/docker/docker-compose.yml --profile docker-platform up -d",
+    "stack:up:dev": "node tooling/scripts/generate-providers-dev-compose.mjs && docker compose -f infra/docker/docker-compose.providers.yml -f infra/docker/docker-compose.providers.dev.yml --profile scoring up -d --build && node tooling/scripts/compose-platform-dev-build.mjs && docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.dev.yml --profile docker-platform up -d --no-build",
+    "stack:up:dev:all": "node tooling/scripts/generate-providers-dev-compose.mjs && docker compose -f infra/docker/docker-compose.providers.yml -f infra/docker/docker-compose.providers.dev.yml --profile all up -d --build && node tooling/scripts/compose-platform-dev-build.mjs && docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.dev.yml --profile docker-platform up -d --no-build",
+    "stack:down": "docker compose -f infra/docker/docker-compose.yml down && docker compose -f infra/docker/docker-compose.providers.yml down",
+    "stack:clean": "node tooling/scripts/docker-prune-legacy.mjs --dangling",
+    "stack:platform": "docker compose -f infra/docker/docker-compose.yml --profile docker-platform up -d --build",
+    "stack:platform:dev": "node tooling/scripts/compose-platform-dev-build.mjs && docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.dev.yml --profile docker-platform up -d --no-build",
+    "docker:up": "docker compose -f infra/docker/docker-compose.yml --profile docker-platform up -d --build",
+    "docker:up:dev": "docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.dev.yml up -d --build",
+    "docker:build": "docker compose -f infra/docker/docker-compose.yml build",
+    "docker:rebuild": "docker compose -f infra/docker/docker-compose.yml build connector-stubs platform-core && docker compose -f infra/docker/docker-compose.yml --profile docker-platform up -d --no-build connector-stubs platform-core redis",
+    "verify:config": "node tooling/scripts/verify-use-case-config-sync.mjs && node tooling/scripts/verify-institution-registry.mjs",
+    "build:providers": "pnpm --filter @gallio/provider-common build && pnpm --filter @gallio/export-to-features build && pnpm --filter \"@gallio/*-service\" build",
+    "providers:up": "node tooling/scripts/compose-providers-build.mjs all && docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d",
+    "providers:up:lite": "node tooling/scripts/compose-providers-build.mjs scoring && docker compose -f infra/docker/docker-compose.providers.yml --profile scoring up -d",
+    "providers:start:lite": "docker compose -f infra/docker/docker-compose.providers.yml --profile scoring up -d",
+    "providers:down": "docker compose -f infra/docker/docker-compose.providers.yml down",
+    "providers:init-db": "node tooling/scripts/ensure-provider-databases.mjs",
+    "swagger:refresh": "node tooling/scripts/swagger-refresh.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.10.8"
+  },
+  "packageManager": "pnpm@9.15.0"
+}

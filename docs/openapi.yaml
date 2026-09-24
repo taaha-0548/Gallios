@@ -1,0 +1,883 @@
+openapi: 3.0.3
+info:
+  title: Galios AI - Data Provider Export API
+  description: |
+    The Galios AI Data Provider Export API provides a unified, standardized interface
+    for querying financial, utility, tax, and e-commerce data from 28 simulated Pakistani
+    data providers.
+
+    ## Column-Level Projection Policy (SRS v1.8)
+    In accordance with `docs/use case to db mapping.md`, all data provider export endpoints filter and project
+    only the exact relational columns required for credit scoring (e.g. `annual_income_declared`, `outstanding_balance`,
+    `days_past_due`, `declared_income`, `bill_amount`, `market_value`, `total_amount`). Excess database metadata is stripped
+    before response transmission.
+
+    ## Authentication
+    All endpoints require a distinct API key passed in the `x-api-key` HTTP header.
+    Each data provider server is independently configured with its own unique API key.
+
+    ## Rate Limiting
+    Each server enforces a rate limit of **10 requests per 60 seconds per IP address**.
+    Exceeding this limit returns HTTP 429 (`Too Many Requests`).
+
+    ## Providers, Ports, and API Keys
+    | Port | Provider ID | Provider Name | Domain | API Key (env var) |
+    |------|-------------|---------------|--------|----------------|
+    | 3001 | BANK001 | HBL | Commercial Bank | `${API_KEY_HBL}` |
+    | 3002 | BANK002 | Meezan Bank | Commercial Bank | `${API_KEY_MEEZAN}` |
+    | 3003 | BANK003 | UBL | Commercial Bank | `${API_KEY_UBL}` |
+    | 3004 | BANK004 | MCB | Commercial Bank | `${API_KEY_MCB}` |
+    | 3005 | BANK005 | Bank Alfalah | Commercial Bank | `${API_KEY_ALFALAH}` |
+    | 3006 | CB001 | National Credit Bureau | Credit Bureau | `${API_KEY_DATACHECK}` |
+    | 3007 | WAL001 | JazzCash | Digital Wallet | `${API_KEY_JAZZCASH}` |
+    | 3008 | WAL002 | Easypaisa | Digital Wallet | `${API_KEY_EASYPAISA}` |
+    | 3009 | WAL003 | SadaPay | Digital Wallet | `${API_KEY_SADAPAY}` |
+    | 3010 | WAL004 | NayaPay | Digital Wallet | `${API_KEY_NAYAPAY}` |
+    | 3011 | UTL001 | K-Electric | Utility (Electricity) | `${API_KEY_LESCO}` |
+    | 3012 | UTL002 | SSGC | Utility (Gas) | `${API_KEY_SSGC}` |
+    | 3013 | UTL003 | PTCL | Utility (Internet) | `${API_KEY_PTCL}` |
+    | 3014 | UTL004 | StormFiber | Utility (Internet) | `${API_KEY_STORMFIBER}` |
+    | 3015 | UTL005 | KWSC | Utility (Water) | `${API_KEY_KWSC}` |
+    | 3016 | FBR001 | Federal Board of Revenue | Tax Authority | `${API_KEY_FBR}` |
+    | 3017 | TEL001 | Jazz | Telco | `${API_KEY_JAZZ}` |
+    | 3018 | TEL002 | Zong | Telco | `${API_KEY_ZONG}` |
+    | 3019 | TEL003 | Telenor | Telco | `${API_KEY_TELENOR}` |
+    | 3020 | TEL004 | Ufone | Telco | `${API_KEY_UFONE}` |
+    | 3021 | INV001 | AKD Securities | Investment | `${API_KEY_AKD}` |
+    | 3022 | INV002 | Arif Habib Limited | Investment | `${API_KEY_ARIF_HABIB}` |
+    | 3023 | INV003 | JS Global | Investment | `${API_KEY_JS_GLOBAL}` |
+    | 3024 | INV004 | UBL Funds | Investment | `${API_KEY_MCB_ASSET}` |
+    | 3025 | INV005 | Al Meezan Investments | Investment | `${API_KEY_AL_MEEZAN}` |
+    | 3026 | ECO001 | Daraz | E-Commerce | `${API_KEY_DARAZ}` |
+    | 3027 | ECO002 | Shopify | E-Commerce | `${API_KEY_SHOPIFY}` |
+    | 3028 | ECO003 | Foodpanda | E-Commerce | `${API_KEY_FOODPANDA}` |
+
+  version: 1.1.0
+  contact:
+    name: Galios AI Engineering
+
+servers:
+  - url: http://localhost:3001
+    description: HBL (Commercial Bank)
+  - url: http://localhost:3002
+    description: Meezan Bank (Commercial Bank)
+  - url: http://localhost:3003
+    description: UBL (Commercial Bank)
+  - url: http://localhost:3004
+    description: MCB (Commercial Bank)
+  - url: http://localhost:3005
+    description: Bank Alfalah (Commercial Bank)
+  - url: http://localhost:3006
+    description: National Credit Bureau
+  - url: http://localhost:3007
+    description: JazzCash (Digital Wallet)
+  - url: http://localhost:3008
+    description: Easypaisa (Digital Wallet)
+  - url: http://localhost:3009
+    description: SadaPay (Digital Wallet)
+  - url: http://localhost:3010
+    description: NayaPay (Digital Wallet)
+  - url: http://localhost:3011
+    description: K-Electric (Utility - Electricity)
+  - url: http://localhost:3012
+    description: SSGC (Utility - Gas)
+  - url: http://localhost:3013
+    description: PTCL (Utility - Internet)
+  - url: http://localhost:3014
+    description: StormFiber (Utility - Internet)
+  - url: http://localhost:3015
+    description: KWSC (Utility - Water)
+  - url: http://localhost:3016
+    description: Federal Board of Revenue
+  - url: http://localhost:3017
+    description: Jazz (Telco)
+  - url: http://localhost:3018
+    description: Zong (Telco)
+  - url: http://localhost:3019
+    description: Telenor (Telco)
+  - url: http://localhost:3020
+    description: Ufone (Telco)
+  - url: http://localhost:3021
+    description: AKD Securities (Investment)
+  - url: http://localhost:3022
+    description: Arif Habib Limited (Investment)
+  - url: http://localhost:3023
+    description: JS Global (Investment)
+  - url: http://localhost:3024
+    description: UBL Funds (Investment)
+  - url: http://localhost:3025
+    description: Al Meezan Investments (Investment)
+  - url: http://localhost:3026
+    description: Daraz (E-Commerce)
+  - url: http://localhost:3027
+    description: Shopify (E-Commerce)
+  - url: http://localhost:3028
+    description: Foodpanda (E-Commerce)
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /api/export:
+    post:
+      summary: Export Data for an Identity
+      description: |
+        The unified data export endpoint across all 28 provider microservices.
+        
+        **Filtering Rules:**
+        - At least one valid identity parameter must be provided (`cnic`, `brn`, `ntn`, or `mobile_number`).
+        - `include` controls which relational sub-entities are attached.
+        - `start_date` and `end_date` filter historical records (transactions, bills, returns, etc.) by date.
+      operationId: exportData
+      tags:
+        - Data Export
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/BankExportRequest'
+                - $ref: '#/components/schemas/BureauExportRequest'
+                - $ref: '#/components/schemas/WalletExportRequest'
+                - $ref: '#/components/schemas/UtilityExportRequest'
+                - $ref: '#/components/schemas/FbrExportRequest'
+                - $ref: '#/components/schemas/TelcoExportRequest'
+                - $ref: '#/components/schemas/InvestmentExportRequest'
+                - $ref: '#/components/schemas/EcommerceExportRequest'
+            examples:
+              bank_individual:
+                summary: "Bank: Query individual by CNIC with full includes"
+                value:
+                  cnic: "99928-3341057-1"
+                  include: ["accounts", "transactions", "daily_balances", "loans", "repayments", "cards", "fixed_deposits"]
+                  start_date: "2026-01-01"
+                  end_date: "2026-06-30"
+              bank_business:
+                summary: "Bank: Query business by BRN"
+                value:
+                  brn: "BRN-779098"
+                  include: ["accounts", "loans"]
+              bureau_individual:
+                summary: "Bureau: Query credit report by CNIC"
+                value:
+                  cnic: "99928-3341057-1"
+                  include: ["credit_accounts", "repayment_history", "defaults", "credit_inquiries"]
+              wallet_mobile:
+                summary: "Wallet: Query customer by mobile number"
+                value:
+                  mobile_number: "0398-2458591"
+                  include: ["wallets", "transactions"]
+              utility_cnic:
+                summary: "Utility: Query electricity/gas/water bills by CNIC"
+                value:
+                  cnic: "99928-3341057-1"
+                  include: ["utility_accounts", "monthly_bills", "bill_payments"]
+              fbr_ntn:
+                summary: "FBR: Query taxpayer by NTN"
+                value:
+                  ntn: "9936524-2"
+                  include: ["tax_returns", "tax_payments", "sales_tax_profiles"]
+              telco_cnic:
+                summary: "Telco: Query SIM connections by CNIC"
+                value:
+                  cnic: "99928-3341057-1"
+                  include: ["connections", "postpaid_bills", "recharge_history", "device_history"]
+              investment_cnic:
+                summary: "Investment: Query portfolio by CNIC"
+                value:
+                  cnic: "99928-3341057-1"
+                  include: ["investment_accounts", "holdings", "transactions", "dividend_payments"]
+              ecommerce_merchant:
+                summary: "E-Commerce: Query merchant store and products by BRN"
+                value:
+                  brn: "BRN-779098"
+                  include: ["stores", "products", "orders"]
+      responses:
+        "201":
+          description: Data exported successfully. Returns provider metadata and identity payload with optional relational entities.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/BankExportResponse'
+                  - $ref: '#/components/schemas/BureauExportResponse'
+                  - $ref: '#/components/schemas/WalletExportResponse'
+                  - $ref: '#/components/schemas/UtilityExportResponse'
+                  - $ref: '#/components/schemas/FbrExportResponse'
+                  - $ref: '#/components/schemas/TelcoExportResponse'
+                  - $ref: '#/components/schemas/InvestmentExportResponse'
+                  - $ref: '#/components/schemas/EcommerceExportResponse'
+              examples:
+                bank_response:
+                  summary: "Bank Export Response Example"
+                  value:
+                    provider_id: "BANK001"
+                    provider_name: "HBL"
+                    identity:
+                      type: "individual"
+                      cnic: "99928-3341057-1"
+                      first_name: "Kashif"
+                      last_name: "Iqbal"
+                      phone_number: "0398-2458591"
+                      email: "kashif.iqbal793@gmail.com"
+                      annual_income_declared: 7261301.60
+                    accounts:
+                      - account_number: "PK-99928-3341057-001"
+                        account_type: "Current"
+                        currency: "PKR"
+                        opened_date: "2021-03-10"
+                        status: "Active"
+                        transactions:
+                          - transaction_date: "2026-06-15T14:32:00Z"
+                            amount: 15000.00
+                            direction: "CREDIT"
+                            transaction_type: "IBFT"
+                            running_balance: 87450.00
+                bureau_response:
+                  summary: "Bureau Export Response Example"
+                  value:
+                    provider_id: "CB001"
+                    provider_name: "National Credit Bureau"
+                    identity:
+                      cnic: "99928-3341057-1"
+                    credit_accounts:
+                      - lender_name: "HBL"
+                        product_type: "personal_loan"
+                        outstanding_balance: 450000
+                        status: "current"
+                wallet_response:
+                  summary: "Wallet Export Response Example"
+                  value:
+                    provider_id: "WAL001"
+                    provider_name: "JazzCash"
+                    identity:
+                      cnic: "99928-3341057-1"
+                      phone_number: "0398-2458591"
+                    wallets:
+                      - wallet_id: "JC-001"
+                        wallet_type: "consumer"
+                        currency: "PKR"
+                        status: "active"
+                utility_response:
+                  summary: "Utility Export Response Example"
+                  value:
+                    provider_id: "UTL001"
+                    provider_name: "K-Electric"
+                    identity:
+                      cnic: "99928-3341057-1"
+                    utility_accounts:
+                      - account_number: "KE-88421"
+                        utility_type: "electric"
+                        status: "active"
+                fbr_response:
+                  summary: "FBR Export Response Example"
+                  value:
+                    provider_id: "FBR001"
+                    provider_name: "Federal Board of Revenue"
+                    identity:
+                      ntn: "9936524-2"
+                    tax_returns:
+                      - tax_year: 2025
+                        gross_income: 2400000
+                        tax_paid: 180000
+                        filing_status: "filed"
+                telco_response:
+                  summary: "Telco Export Response Example"
+                  value:
+                    provider_id: "TEL001"
+                    provider_name: "Jazz"
+                    identity:
+                      cnic: "99928-3341057-1"
+                    connections:
+                      - msisdn: "0398-2458591"
+                        connection_type: "postpaid"
+                        status: "active"
+                investment_response:
+                  summary: "Investment Export Response Example"
+                  value:
+                    provider_id: "INV001"
+                    provider_name: "AKD Securities"
+                    identity:
+                      cnic: "99928-3341057-1"
+                    investment_accounts:
+                      - account_id: "INV-001"
+                        portfolio_value: 850000
+                        currency: "PKR"
+                ecommerce_response:
+                  summary: "E-Commerce Export Response Example"
+                  value:
+                    provider_id: "ECO001"
+                    provider_name: "Daraz"
+                    identity:
+                      brn: "BRN-779098"
+                      business_name: "Demo Merchant"
+                    stores:
+                      - store_id: "STORE-1"
+                        name: "Demo Store"
+                    orders: []
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Domain-specific API key issued by each provider microservice.
+
+  responses:
+    BadRequest:
+      description: Bad Request - Missing required identity identifier in payload.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 400
+            error: "Bad Request"
+            message: "Must provide at least one identity identifier (cnic, brn, ntn, or mobile_number)"
+
+    Unauthorized:
+      description: Unauthorized - Invalid or missing x-api-key header.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 401
+            error: "Unauthorized"
+            message: "Invalid API key"
+
+    NotFound:
+      description: Not Found - No matching identity records exist in this provider database.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 404
+            error: "Not Found"
+            message: "No records found for the given identifier"
+
+    TooManyRequests:
+      description: Too Many Requests - Exceeded rate limit of 10 requests per 60s per IP.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 429
+            message: "ThrottlerException: Too Many Requests"
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Must provide an identifier"
+
+    # ==========================================================================
+    # REQUEST DTO SCHEMAS
+    # ==========================================================================
+    BankExportRequest:
+      type: object
+      description: Request payload for Commercial Bank microservices (BANK001-BANK005).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        brn:
+          type: string
+          example: "BRN-779098"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [accounts, transactions, daily_balances, loans, repayments, cards, fixed_deposits]
+        start_date:
+          type: string
+          format: date
+          example: "2026-01-01"
+        end_date:
+          type: string
+          format: date
+          example: "2026-06-30"
+
+    BureauExportRequest:
+      type: object
+      description: Request payload for Credit Bureau (CB001).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        brn:
+          type: string
+          example: "BRN-779098"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [credit_accounts, repayment_history, defaults, credit_inquiries]
+
+    WalletExportRequest:
+      type: object
+      description: Request payload for Digital Wallet microservices (WAL001-WAL004).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        mobile_number:
+          type: string
+          example: "0398-2458591"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [wallets, transactions]
+
+    UtilityExportRequest:
+      type: object
+      description: Request payload for Utility microservices (UTL001-UTL005).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        brn:
+          type: string
+          example: "BRN-779098"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [utility_accounts, monthly_bills, bill_payments]
+
+    FbrExportRequest:
+      type: object
+      description: Request payload for FBR Tax Authority (FBR001).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        brn:
+          type: string
+          example: "BRN-779098"
+        ntn:
+          type: string
+          example: "9936524-2"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [tax_returns, tax_payments, business_registrations, sales_tax_profiles]
+
+    TelcoExportRequest:
+      type: object
+      description: Request payload for Telco microservices (TEL001-TEL004).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        brn:
+          type: string
+          example: "BRN-779098"
+        mobile_number:
+          type: string
+          example: "0398-2458591"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [connections, postpaid_bills, recharge_history, device_history]
+
+    InvestmentExportRequest:
+      type: object
+      description: Request payload for Investment microservices (INV001-INV005).
+      properties:
+        cnic:
+          type: string
+          example: "99928-3341057-1"
+        brn:
+          type: string
+          example: "BRN-779098"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [investment_accounts, holdings, transactions, dividend_payments]
+
+    EcommerceExportRequest:
+      type: object
+      description: Request payload for E-Commerce microservices (ECO001-ECO003).
+      properties:
+        mobile_number:
+          type: string
+          example: "0398-3094235"
+        brn:
+          type: string
+          example: "BRN-779098"
+        include:
+          type: array
+          items:
+            type: string
+            enum: [orders, order_items, payments, refunds, store, stores, products]
+
+    # ==========================================================================
+    # DOMAIN RESPONSE SCHEMAS
+    # ==========================================================================
+    BankExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "BANK001"
+        provider_name:
+          type: string
+          example: "HBL"
+        identity:
+          type: object
+          properties:
+            type:
+              type: string
+              example: "individual"
+            cnic:
+              type: string
+              example: "99928-3341057-1"
+            first_name:
+              type: string
+              example: "Kashif"
+            last_name:
+              type: string
+              example: "Iqbal"
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankAccount'
+        loans:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankLoan'
+
+    BureauExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "CB001"
+        provider_name:
+          type: string
+          example: "National Credit Bureau"
+        identity:
+          type: object
+          properties:
+            cnic:
+              type: string
+              example: "99928-3341057-1"
+        credit_accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BureauCreditAccount'
+
+    WalletExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "WAL001"
+        provider_name:
+          type: string
+          example: "JazzCash"
+        identity:
+          type: object
+          properties:
+            cnic:
+              type: string
+              example: "99928-3341057-1"
+            phone_number:
+              type: string
+              example: "0398-2458591"
+        wallets:
+          type: array
+          items:
+            $ref: '#/components/schemas/WalletAccount'
+
+    UtilityExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "UTL001"
+        provider_name:
+          type: string
+          example: "K-Electric"
+        identity:
+          type: object
+          properties:
+            cnic:
+              type: string
+              example: "99928-3341057-1"
+        utility_accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/UtilityAccount'
+
+    FbrExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "FBR001"
+        provider_name:
+          type: string
+          example: "Federal Board of Revenue"
+        identity:
+          type: object
+          properties:
+            ntn:
+              type: string
+              example: "9936524-2"
+        tax_returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/FbrTaxReturn'
+
+    TelcoExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "TEL001"
+        provider_name:
+          type: string
+          example: "Jazz"
+        identity:
+          type: object
+          properties:
+            cnic:
+              type: string
+              example: "99928-3341057-1"
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelcoConnection'
+
+    InvestmentExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "INV001"
+        provider_name:
+          type: string
+          example: "AKD Securities"
+        identity:
+          type: object
+          properties:
+            cnic:
+              type: string
+              example: "99928-3341057-1"
+        investment_accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvestmentAccount'
+
+    EcommerceExportResponse:
+      type: object
+      properties:
+        provider_id:
+          type: string
+          example: "ECO001"
+        provider_name:
+          type: string
+          example: "Daraz"
+        type:
+          type: string
+          enum: [customer, merchant]
+          example: "customer"
+        data:
+          type: object
+
+    # ==========================================================================
+    # NESTED CHILD ENTITY SCHEMAS
+    # ==========================================================================
+    BankAccount:
+      type: object
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        account_number:
+          type: string
+          example: "PK-99928-3341057-001"
+        account_type:
+          type: string
+          example: "Current"
+        currency:
+          type: string
+          example: "PKR"
+        opened_date:
+          type: string
+          format: date
+        status:
+          type: string
+          example: "Active"
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankTransaction'
+
+    BankTransaction:
+      type: object
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        transaction_date:
+          type: string
+          format: date-time
+        amount:
+          type: number
+          example: 15000.00
+        direction:
+          type: string
+          example: "CREDIT"
+        transaction_type:
+          type: string
+          example: "IBFT"
+        running_balance:
+          type: number
+          example: 87450.00
+
+    BankLoan:
+      type: object
+      properties:
+        loan_id:
+          type: string
+          format: uuid
+        loan_type:
+          type: string
+          example: "Personal"
+        approved_amount:
+          type: number
+          example: 500000.00
+        outstanding_balance:
+          type: number
+          example: 120000.00
+        interest_rate:
+          type: number
+          example: 22.5
+
+    BureauCreditAccount:
+      type: object
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        account_number:
+          type: string
+          example: "HBL-LOAN-001"
+        loan_type:
+          type: string
+          example: "Personal"
+        approved_amount:
+          type: number
+          example: 500000.00
+        outstanding_balance:
+          type: number
+          example: 120000.00
+
+    WalletAccount:
+      type: object
+      properties:
+        wallet_id:
+          type: string
+          format: uuid
+        wallet_number:
+          type: string
+          example: "03982458591"
+        tier_level:
+          type: string
+          example: "Level 1"
+        current_balance:
+          type: number
+          example: 2450.00
+
+    UtilityAccount:
+      type: object
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        consumer_number:
+          type: string
+          example: "KE-10293847"
+        connection_type:
+          type: string
+          example: "Residential"
+        service_address:
+          type: string
+          example: "House 123, Block 5, Gulshan-e-Iqbal, Karachi"
+
+    FbrTaxReturn:
+      type: object
+      properties:
+        return_id:
+          type: string
+          format: uuid
+        tax_year:
+          type: integer
+          example: 2025
+        declared_income:
+          type: number
+          example: 1200000.00
+        tax_assessed:
+          type: number
+          example: 150000.00
+
+    TelcoConnection:
+      type: object
+      properties:
+        connection_id:
+          type: string
+          format: uuid
+        mobile_number:
+          type: string
+          example: "0398-2458591"
+        connection_type:
+          type: string
+          example: "Postpaid"
+        sim_status:
+          type: string
+          example: "Active"
+
+    InvestmentAccount:
+      type: object
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        account_number:
+          type: string
+          example: "AKD-INV-8834"
+        account_type:
+          type: string
+          example: "CDC Investor Account"
+        portfolio_value:
+          type: number
+          example: 450000.00

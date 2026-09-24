@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+FROM node:20-alpine
+WORKDIR /app
+
+COPY infra/docker/scripts/docker-retry.sh /usr/local/bin/docker-retry.sh
+RUN chmod +x /usr/local/bin/docker-retry.sh
+
+RUN docker-retry.sh sh -c 'corepack enable && corepack prepare pnpm@9.15.0 --activate'
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY infra/docker/npmrc.docker ./.npmrc
+COPY apps/connector-stubs/package.json ./apps/connector-stubs/package.json
+COPY apps/connector-stubs/tsconfig.json ./apps/connector-stubs/tsconfig.json
+COPY apps/connector-stubs/nest-cli.json ./apps/connector-stubs/nest-cli.json
+COPY packages/connector-contracts ./packages/connector-contracts
+COPY packages/use-case-config ./packages/use-case-config
+COPY packages/export-to-features ./packages/export-to-features
+COPY packages/http-logging ./packages/http-logging
+COPY infra/docker/institution-registry.json ./infra/docker/institution-registry.json
+
+RUN --mount=type=cache,id=gallio-pnpm-store,target=/root/.local/share/pnpm/store \
+    docker-retry.sh pnpm install --filter @gallio/connector-stubs...
+RUN pnpm --filter @gallio/connector-contracts build \
+  && pnpm --filter @gallio/use-case-config build \
+  && pnpm --filter @gallio/export-to-features build \
+  && pnpm --filter @gallio/http-logging build
+
+COPY infra/docker/scripts/nest-dev-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENV APP_WORKDIR=apps/connector-stubs
+ENV WATCH_PACKAGES="connector-contracts use-case-config export-to-features http-logging"
+ENV INSTITUTION_REGISTRY_PATH=/app/infra/docker/institution-registry.json
+ENV NODE_ENV=development
+EXPOSE 8080
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+# Dev image: nest --watch + tsc --watch on @gallio/provider-common (one image per APP_NAME).
+FROM node:20-alpine
+ARG APP_NAME=bank-service
+WORKDIR /app
+
+COPY infra/docker/scripts/docker-retry.sh /usr/local/bin/docker-retry.sh
+RUN chmod +x /usr/local/bin/docker-retry.sh
+
+RUN docker-retry.sh sh -c 'corepack enable && corepack prepare pnpm@9.15.0 --activate'
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json nest-cli.json ./
+COPY infra/docker/npmrc.docker ./.npmrc
+COPY libs ./libs
+COPY packages ./packages
+COPY apps/bank-service ./apps/bank-service
+COPY apps/bureau-service ./apps/bureau-service
+COPY apps/wallet-service ./apps/wallet-service
+COPY apps/utility-service ./apps/utility-service
+COPY apps/fbr-service ./apps/fbr-service
+COPY apps/telco-service ./apps/telco-service
+COPY apps/investment-service ./apps/investment-service
+COPY apps/ecommerce-service ./apps/ecommerce-service
+
+RUN --mount=type=cache,id=gallio-pnpm-store,target=/root/.local/share/pnpm/store \
+    docker-retry.sh pnpm install --frozen-lockfile
+RUN pnpm --filter @gallio/provider-common build
+
+COPY infra/docker/scripts/nest-dev-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENV APP_NAME=${APP_NAME}
+ENV APP_WORKDIR=apps/${APP_NAME}
+ENV WATCH_LIBS=provider-common
+ENV NODE_ENV=development
+EXPOSE 3000
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,201 @@
+# Auto-generated — node tooling/scripts/generate-providers-dev-compose.mjs
+# Dev override: nest --watch + mount app + provider-common src (use with docker-compose.providers.yml).
+#
+#   docker compose -f infra/docker/docker-compose.providers.yml \
+#     -f infra/docker/docker-compose.providers.dev.yml --profile scoring up -d --build
+
+name: gallio-providers
+
+x-provider-watch-env: &provider-watch-env
+  NODE_ENV: development
+  CHOKIDAR_USEPOLLING: "true"
+  WATCHPACK_POLLING: "true"
+
+x-bank-dev: &bank-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: bank-service
+  image: gallio-providers/bank-service:dev
+  volumes:
+    - ../../apps/bank-service/src:/app/apps/bank-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-bureau-dev: &bureau-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: bureau-service
+  image: gallio-providers/bureau-service:dev
+  volumes:
+    - ../../apps/bureau-service/src:/app/apps/bureau-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-wallet-dev: &wallet-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: wallet-service
+  image: gallio-providers/wallet-service:dev
+  volumes:
+    - ../../apps/wallet-service/src:/app/apps/wallet-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-utility-dev: &utility-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: utility-service
+  image: gallio-providers/utility-service:dev
+  volumes:
+    - ../../apps/utility-service/src:/app/apps/utility-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-fbr-dev: &fbr-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: fbr-service
+  image: gallio-providers/fbr-service:dev
+  volumes:
+    - ../../apps/fbr-service/src:/app/apps/fbr-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-telco-dev: &telco-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: telco-service
+  image: gallio-providers/telco-service:dev
+  volumes:
+    - ../../apps/telco-service/src:/app/apps/telco-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-investment-dev: &investment-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: investment-service
+  image: gallio-providers/investment-service:dev
+  volumes:
+    - ../../apps/investment-service/src:/app/apps/investment-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+x-ecommerce-dev: &ecommerce-dev
+  build:
+    context: ../..
+    dockerfile: infra/docker/provider.Dockerfile.dev
+    args:
+      APP_NAME: ecommerce-service
+  image: gallio-providers/ecommerce-service:dev
+  volumes:
+    - ../../apps/ecommerce-service/src:/app/apps/ecommerce-service/src
+    - ../../libs/provider-common/src:/app/libs/provider-common/src
+  environment:
+    <<: *provider-watch-env
+
+services:
+  bank001-server:
+    <<: *bank-dev
+
+  bank002-server:
+    <<: *bank-dev
+
+  bank003-server:
+    <<: *bank-dev
+
+  bank004-server:
+    <<: *bank-dev
+
+  bank005-server:
+    <<: *bank-dev
+
+  cb001-server:
+    <<: *bureau-dev
+
+  wal001-server:
+    <<: *wallet-dev
+
+  wal002-server:
+    <<: *wallet-dev
+
+  wal003-server:
+    <<: *wallet-dev
+
+  wal004-server:
+    <<: *wallet-dev
+
+  utl001-server:
+    <<: *utility-dev
+
+  utl002-server:
+    <<: *utility-dev
+
+  utl003-server:
+    <<: *utility-dev
+
+  utl004-server:
+    <<: *utility-dev
+
+  utl005-server:
+    <<: *utility-dev
+
+  fbr001-server:
+    <<: *fbr-dev
+
+  tel001-server:
+    <<: *telco-dev
+
+  tel002-server:
+    <<: *telco-dev
+
+  tel003-server:
+    <<: *telco-dev
+
+  tel004-server:
+    <<: *telco-dev
+
+  inv001-server:
+    <<: *investment-dev
+
+  inv002-server:
+    <<: *investment-dev
+
+  inv003-server:
+    <<: *investment-dev
+
+  inv004-server:
+    <<: *investment-dev
+
+  inv005-server:
+    <<: *investment-dev
+
+  eco001-server:
+    <<: *ecommerce-dev
+
+  eco002-server:
+    <<: *ecommerce-dev
+
+  eco003-server:
+    <<: *ecommerce-dev

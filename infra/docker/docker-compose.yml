@@ -1,0 +1,140 @@
+# Gallio platform stack — use with Galios providers (see docker-compose.providers.yml).
+#
+#   docker compose -f infra/docker/docker-compose.providers.yml --profile all up -d --build
+#   docker compose -f infra/docker/docker-compose.yml up -d --build
+#
+#   docker compose -f infra/docker/docker-compose.yml up -d redis connector-stubs
+#   pnpm dev   # platform on host; providers: pnpm providers:up:lite
+
+name: gallio
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: gallio-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${PLATFORM_DB_USER:-platform}
+      POSTGRES_PASSWORD: ${PLATFORM_DB_PASSWORD:-platform-secret}
+      POSTGRES_DB: platform_core_db
+    volumes:
+      - platform-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PLATFORM_DB_USER:-platform} -d platform_core_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  connector-stubs:
+    build:
+      context: ../..
+      dockerfile: apps/connector-stubs/Dockerfile
+    container_name: gallio-connector-stubs
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../../.env
+    environment:
+      PORT: "8080"
+      NODE_ENV: production
+      HTTP_LOG_ENABLED: ${HTTP_LOG_ENABLED:-true}
+      INSTITUTION_REGISTRY_PATH: /config/institution-registry.json
+      HOLDER_HTTP_TIMEOUT_MS: ${HOLDER_HTTP_TIMEOUT_MS:-2500}
+      CONNECTOR_LATENCY_MS_MIN: ${CONNECTOR_LATENCY_MS_MIN:-0}
+      CONNECTOR_LATENCY_MS_MAX: ${CONNECTOR_LATENCY_MS_MAX:-0}
+      CONSENT_RECEIPT_SECRET: ${CONSENT_RECEIPT_SECRET:-change-me-consent-receipt-local-only}
+    volumes:
+      - ./institution-registry.json:/config/institution-registry.json:ro
+    networks:
+      - default
+      - gallio-providers
+    restart: unless-stopped
+
+  platform-core:
+    profiles:
+      - docker-platform
+    build:
+      context: ../..
+      dockerfile: apps/platform-core/Dockerfile
+    container_name: gallio-platform-core
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+      HTTP_LOG_ENABLED: ${HTTP_LOG_ENABLED:-true}
+      CONNECTOR_STUB_BASE_URL: http://connector-stubs:8080
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-local-only}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:-dev-partner}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-dev-secret-change-me}
+      SCORE_CACHE_TTL_SECONDS: ${SCORE_CACHE_TTL_SECONDS:-86400}
+      REDIS_UNAVAILABLE_BEHAVIOR: ${REDIS_UNAVAILABLE_BEHAVIOR:-bypass}
+      GATEWAY_DEADLINE_MS: ${GATEWAY_DEADLINE_MS:-15000}
+      GATEWAY_DEADLINE_HOME_LOAN_MS: ${GATEWAY_DEADLINE_HOME_LOAN_MS:-30000}
+      AI_CORE_STUB_MODE: ${AI_CORE_STUB_MODE:-live}
+      AI_CORE_URL: http://ai-core:8000
+      ENABLE_DEBUG_ROUTES: ${ENABLE_DEBUG_ROUTES:-false}
+      DB_HOST: ${PLATFORM_DB_HOST:-postgres}
+      DB_PORT: ${PLATFORM_DB_PORT:-5432}
+      DB_USER: ${PLATFORM_DB_USER:-platform}
+      DB_PASSWORD: ${PLATFORM_DB_PASSWORD:-platform-secret}
+      DB_NAME: ${PLATFORM_DB_NAME:-platform_core_db}
+      INSTITUTION_REGISTRY_PATH: /config/institution-registry.json
+      CONSENT_RECEIPT_SECRET: ${CONSENT_RECEIPT_SECRET:-change-me-consent-receipt-local-only}
+      CONSENT_CALLBACK_SECRET: ${CONSENT_CALLBACK_SECRET:-change-me-consent-callback-local-only}
+      CONSENT_PENDING_TTL_SECONDS: ${CONSENT_PENDING_TTL_SECONDS:-172800}
+      CONSENT_RECEIPT_TTL_SECONDS: ${CONSENT_RECEIPT_TTL_SECONDS:-1800}
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      connector-stubs:
+        condition: service_started
+      ai-core:
+        condition: service_started
+    volumes:
+      - ./institution-registry.json:/config/institution-registry.json:ro
+    networks:
+      - default
+      - gallio-providers
+    restart: unless-stopped
+
+  ai-core:
+    build:
+      context: ../..
+      dockerfile: apps/ai-core/Dockerfile
+    container_name: gallio-ai-core
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../../.env
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
+      LANGFUSE_HOST: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
+    restart: unless-stopped
+
+volumes:
+  platform-pgdata:
+
+networks:
+  gallio-providers:
+    external: true
+    name: gallio-providers

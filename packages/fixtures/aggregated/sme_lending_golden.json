@@ -1,0 +1,183 @@
+{
+  "correlationId": "a4000000-0000-4000-8000-000000000004",
+  "use_case": "sme_lending",
+  "aggregatedData": {
+    "schemaVersion": 1,
+    "correlationId": "a4000000-0000-4000-8000-000000000004",
+    "useCase": "sme_lending",
+    "fetchedAt": "2026-08-03T10:00:00Z",
+    "subjectContext": {
+      "customerId": "NTN-1234567-8",
+      "subjectType": "business"
+    },
+    "banking": {
+      "institutions": [
+        {
+          "institutionId": "hbl",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "currency": "PKR",
+            "lookbackDays": 365,
+            "businessProfile": {
+              "annualTurnoverDeclared": 45000000,
+              "incorporationDate": "2018-04-12",
+              "industry": "retail",
+              "legalStructure": "private_limited"
+            },
+            "accounts": [
+              {
+                "accountType": "current",
+                "status": "active",
+                "openedDate": "2018-05-01",
+                "currentBalance": 890000,
+                "avgMonthlyInflow": 4200000,
+                "avgMonthlyOutflow": 3950000,
+                "monthsOfHistory": 84
+              }
+            ],
+            "loans": [
+              {
+                "outstandingBalance": 2500000,
+                "monthlyInstallment": 95000,
+                "status": "active"
+              }
+            ],
+            "cards": [
+              {
+                "outstandingBalance": 120000,
+                "creditLimit": 500000
+              }
+            ],
+            "monthlyDebtService": 95000
+          }
+        }
+      ],
+      "rollup": {
+        "institutionCount": 1,
+        "totalBalance": 890000,
+        "monthlyDebtService": 95000
+      }
+    },
+    "bureau": {
+      "institutions": [
+        {
+          "institutionId": "datacheck",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "reportDate": "2026-07-01",
+            "borrowerContext": "director_guarantee",
+            "totalOutstanding": 650000,
+            "utilizationRatio": 0.45,
+            "maxDaysPastDue": 0,
+            "openTradelines": 3,
+            "inquiriesLast90d": 2,
+            "activeDefaults": 0
+          }
+        }
+      ]
+    },
+    "fbr": {
+      "institutions": [
+        {
+          "institutionId": "fbr",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "taxpayerType": "company",
+            "taxStatus": "active",
+            "filingStatus": "compliant",
+            "businessName": "Example Traders Pvt Ltd",
+            "businessType": "private_limited",
+            "businessStatus": "active",
+            "industrySector": "wholesale",
+            "salesTaxRegistered": true,
+            "annualTaxableSales": 42000000,
+            "annualSalesTaxPaid": 2100000,
+            "declaredAnnualIncome": 3800000,
+            "taxableIncome": 3500000,
+            "taxPaid": 525000,
+            "lastReturnPeriod": "2025-06"
+          }
+        }
+      ]
+    },
+    "ecommerce": {
+      "institutions": [
+        {
+          "institutionId": "daraz_merchant",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "merchantStatus": "active",
+            "registrationDate": "2020-01-15",
+            "ordersLast90d": 1240,
+            "gmvLast90d": 18500000,
+            "refundRate": 0.04,
+            "paymentSuccessRate": 0.97,
+            "avgOrderValue": 14900
+          }
+        }
+      ]
+    },
+    "utility": {
+      "institutions": [
+        {
+          "institutionId": "ssgc",
+          "holderStatus": {
+            "accountMatch": true,
+            "sharingAllowed": true,
+            "denialReason": null
+          },
+          "features": {
+            "connections": [
+              {
+                "utilityType": "gas",
+                "avgMonthlyBill": 42000,
+                "arrearsAmount": 0,
+                "paymentOnTimeRate12m": 0.95,
+                "tenureMonths": 48
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "applicantFinancials": {
+      "totalAssets": 12000000,
+      "currentAssets": 4500000,
+      "totalLiabilities": 5200000,
+      "currentLiabilities": 2100000,
+      "shareholderEquity": 6800000,
+      "totalRevenue": 44000000,
+      "netProfit": 3200000,
+      "operatingCashFlow": 4100000,
+      "arAging": {
+        "current": 1200000,
+        "days30": 180000,
+        "days60": 90000,
+        "days90Plus": 45000
+      },
+      "apAging": {
+        "current": 800000,
+        "days30": 120000,
+        "days60": 60000,
+        "days90Plus": 30000
+      }
+    },
+    "degraded_domains": []
+  }
+}
