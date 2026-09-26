@@ -269,6 +269,105 @@ rather than a visible full name, since the full name now only appears inside
 its dropdown menu (not asserted — opening a Radix portal-based dropdown in
 jsdom adds fragility for limited value here).
 
-## Phases 2–8
+## Phase 2 — Data layer (done)
 
-Not started. Will log here the same way as Phase 1 as each one completes.
+**`lib/types/case.ts` (new).** Every view-model type from brief §10:
+`CaseSummary`, `CaseDetail`, `Applicant`, `ConsentRecord`, `BankDataSummary`
+(+`BankAccountSummary`/`CashFlowMonth`/`DailyBalancePoint`/`IncomeSource`),
+`BureauSummary`/`BureauFacility`, `DocumentItem`, `Decision` (with
+`policyChecks[]`, `dbr` breakdown, `reasons[]` with direction/impact/evidence,
+`verifications[]`, `exposureMatches[]`, `counterOffers[]`,
+`excludedAttributes[]`, `scoreBand` with real cutoffs, `modelVersion`/
+`policyVersion`, `explanation {en, ur, source}`), `ChecklistItem`,
+`AuditEvent`. Components should only ever read these shapes — never a raw
+`ScoringResponse`/`ConsentView`.
+
+**`lib/adapters/scoring.ts` + `lib/adapters/consents.ts` (new).** Map real
+backend responses into the view models above. **Honesty boundary drawn
+explicitly in code comments, not glossed over:** a live `ScoringResponse`
+carries a score, risk segment, flags and an explanation — nothing about bank
+accounts, bureau facilities, documents, consents or an audit trail, because
+those fields don't exist anywhere in the backend's response. The adapter
+computes what it honestly can from real fields (`policyChecks`: DBR/LTV vs
+`lib/policy.ts`'s real hard-stop constants; `reasons`: every flag through
+`lib/labels.ts`) and leaves `verifications`/`exposureMatches`/`counterOffers`
+empty rather than fabricating plausible-looking rows to make a live case
+"look" as complete as a mock one. `consentViewToRecord` has no such gap —
+consent is real and already working, so this one is a straightforward,
+complete mapping.
+
+**`lib/mock/` (new): 12 CaseDetail fixtures**, covering every scenario brief
+§10 named (clean approve, refer for DBR with counter-offers, decline for
+eCIB overdue, undisclosed credit card, loan stacking, degraded bureau,
+self-employed, corporate salary-deduction, balance transfer) plus three more
+for segment/recommendation coverage (thin-file-but-approved, HNW large
+ticket, existing-relationship fast-track). All 12 pass through every
+recommendation type and all four segments (tested — see below). Structure:
+- `identities.ts` — synthetic CNIC/phone generation in the **same reserved,
+  never-issuable ranges** `mock/generate_master_population.py` already
+  established (CNIC region 999xx, mobile prefix 039x) — this is the exact
+  convention the GitHub takedown incident earlier in this project's history
+  made mandatory, not a new choice.
+- `rng.ts`, `generators.ts` — deterministic seeded generation (mulberry32,
+  same technique as the Python population generator) for the "boring" bulk
+  data (24-month bureau payment-history strips, 6-month cash-flow series,
+  90-day daily balances) so fixtures render identically every time without
+  hand-typing hundreds of data points.
+- `caseFactory.ts` — composable builders (`standardChecklist`,
+  `standardDocuments`, `standardAudit`, `computeCounterOffers`,
+  `consentRecord`) shared across all 12 fixtures, so each case definition in
+  `cases.ts` only specifies what's actually distinctive about its story.
+- `cases.ts` — the 12 fixtures themselves, plus `MOCK_CASE_SUMMARIES`
+  (derived, not hand-duplicated) and `getMockCaseById`.
+
+**The Ahmed Raza / APP-2026-00481 case reproduces the brief's own worked
+example** in §7.4 (name, segment, requested Rs 1,000,000/36mo/Floating,
+recommendation Refer, DBR 45.5%, assignee Aisha K.) as closely as arithmetic
+consistency allows. Its counter-offer amounts (~Rs 604k/805k/1,000,000 at
+36/48/60 months) are **not** the brief's "Rs 785,000" — that figure implies a
+fee/markup formula this codebase doesn't have (see Phase 1's open question
+#2). The case's inline comment explains the substitution; every number in it
+is real arithmetic from stated net income and obligations, not a copied
+figure with no derivation.
+
+**`lib/dataSource.ts` (new).** The `NEXT_PUBLIC_DATA_SOURCE=mock|live` switch
+from brief §10 — but its module comment is explicit about what it can't
+close: **there is no backend endpoint that lists applications or persists a
+case at all** (`ApplicationTable.tsx`'s own pre-redesign comment already said
+this: "no backend Cases table exists"). So the Queue list and a case's
+applicant/bank/bureau/document/audit data are always mock, regardless of this
+switch. What it actually controls: whether the Decision tab's scoring comes
+from calling real `executeScoring` (via the scoring adapter, car_loan only)
+or from the case's mock `Decision`.
+
+**`hooks/useCases.ts` (new).** TanStack Query hooks: `useCaseList`,
+`useCaseDetail(id)`, and per-tab selector hooks (`useCaseBankData`,
+`useCaseBureau`, `useCaseDocuments`, `useCaseDecision`, `useCaseAudit`) that
+read from the same cached detail query but expose each tab's slice under its
+own query key (`caseKeys.tab(id, tabName)`) — one fetch per case, but a
+distinct cache entry per tab, so Phase 4's case workspace can invalidate one
+tab without refetching the whole case.
+
+### Tests added (brief's "add tests for new logic")
+
+`lib/policy.test.ts` (score-band boundaries, fee estimation),
+`lib/labels.test.ts` (flag severity — including an explicit regression test
+for the "every flag renders green" bug this dictionary fixes — reason/segment
+fallback), `lib/adapters/scoring.test.ts` (recommendation mapping, real
+policy-check derivation, flag→reason conversion), `lib/mock/cases.test.ts`
+(12 fixtures, unique IDs, **every CNIC in the reserved region** — enforced as
+a hard test assertion, not just a convention — recommendation/segment
+coverage, summary/detail consistency).
+
+### What was verified before calling Phase 2 done
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — 14 test files / 61 tests pass (8 new files/40 new tests
+  this phase).
+- `npx next build` — succeeds; bundle sizes unchanged from Phase 1 (expected
+  — nothing in the data layer is consumed by any page yet; that starts in
+  Phase 3).
+
+## Phases 3–8
+
+Not started. Will log here the same way as Phases 1–2 as each one completes.
