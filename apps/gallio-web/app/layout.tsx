@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Inter, JetBrains_Mono, Noto_Nastaliq_Urdu } from 'next/font/google';
 import { AppShell } from '@/components/AppShell';
+import { Toaster } from '@/components/ui/sonner';
 
 // ABL hackathon redesign: Inter for the clean product UI (matches the Taktile/
 // Alloy-style reference — see REDESIGN_NOTES.md), weights 400/500/600 only.
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <QueryClientProvider client={queryClient}>
           {isLoginRoute ? children : <AppShell>{children}</AppShell>}
+          <Toaster position="bottom-right" />
         </QueryClientProvider>
       </body>
     </html>

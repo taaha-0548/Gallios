@@ -274,3 +274,22 @@ export const SEGMENT_LABELS: Record<string, string> = {
 export function getSegmentLabel(segment: string): string {
   return SEGMENT_LABELS[segment] ?? humanize(segment);
 }
+
+// Audit event type -> plain-language verb phrase (brief §7.4 Audit tab).
+export const AUDIT_EVENT_LABELS: Record<string, string> = {
+  application_created: 'created the application',
+  consent_requested: 'requested consent',
+  consent_granted: 'granted consent',
+  consent_revoked: 'revoked consent',
+  consent_denied: 'denied consent',
+  data_fetched: 'fetched data',
+  cnic_revealed: 'revealed the CNIC',
+  model_run: 'ran the credit model',
+  recommendation_produced: 'produced a recommendation',
+  analyst_decision: 'recorded a decision',
+  export: 'exported data',
+};
+
+export function getAuditEventLabel(type: string): string {
+  return AUDIT_EVENT_LABELS[type] ?? humanize(type);
+}

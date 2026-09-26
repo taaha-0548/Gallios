@@ -487,6 +487,54 @@ loading state actually shows skeletons instead of data.
 - Still not done: an actual visual screenshot review (Claude-in-Chrome still
   wasn't connected this session).
 
-## Phases 4–8
+## Phase 4 — Case workspace (done)
 
-Not started. Will log here the same way as Phases 1–3 as each one completes.
+**New primitives:** `components/ui/tabs.tsx` (Radix Tabs, underline style —
+also needed by Phase 5's inspector sub-tabs), `CnicDisplay.tsx` (mask/reveal,
+reveal fires an audit event via a caller-supplied callback — never shows the
+full CNIC on mount), `DescriptionList.tsx` (missing values always render "Not
+provided" in tertiary text, never "N/A" — brief §1 flags "N/A" explicitly),
+`Timeline.tsx`, `Figure.tsx` (a lighter label/value pair than `KpiTile`,
+which brief §5.2 reserves for Home/Reports only), `DecisionBanner.tsx`
+(compact variant for Overview now; full variant is Phase 5's Decision-tab
+element #1), `CashFlowChart.tsx` + `DailyBalanceChart.tsx` (brief §6.2 #1/#2).
+
+**`components/case/`:** `CaseHeader` (sticky, gains a shadow via an
+IntersectionObserver sentinel rather than a scroll listener — AppShell's
+scroll container isn't exposed via ref/context, so this avoids touching that
+component), `CaseChecklistRail` (240px, clicking an item switches tabs),
+`OverviewTab`, `ApplicationTab`, `BankDataTab`, `BureauTab`, `DocumentsTab`,
+`AuditTab`, and `DecisionTabPlaceholder` (the real Decision tab is Phase 5 —
+depends on the flow-canvas/inspector infrastructure built there first; this
+shows the real compact `DecisionBanner` plus what's coming, same pattern as
+Phase 1's `/flow`/`/analytics`/`/consents` placeholders).
+
+**`app/applications/[id]/page.tsx` fully rebuilt** on `useCaseDetail(id)` —
+closes the transitional gap Phase 3 documented (CNIC-keyed old page vs.
+Application-ID-keyed new Queue). Reveal-CNIC and Reassign are both
+demo-local-only, mutating the query cache directly (same pattern as the
+Queue's "Assign to me") since there's no backend for either. A `Toaster`
+(sonner) is now mounted in `app/layout.tsx` — it existed as a shadcn
+primitive but nothing rendered it, so `AuditTab`'s "PDF export isn't
+available" toast would have silently done nothing.
+
+**Honesty boundary on `ApplicationTab`:** this codebase still doesn't have
+ABL's real Personal Finance form (Phase 1's open question #1, unresolved).
+Rather than inventing one, the tab shows every group the data model can
+actually back (Applicant, Financing request, Income, excluded-attributes
+list) and has an explicit on-screen notice — not just a code comment — naming
+which brief-specified sections (Residence, Employment, detailed exposure,
+References, Repayment mode, ABL relationship) aren't modelled yet and why.
+
+### What was verified
+
+`npx tsc --noEmit` clean; `npx vitest run` — 15 files / 71 tests pass, no
+regressions. Did not re-run `npx next build` or start the dev server this
+phase (usage-limit constrained) — recommend running both before treating
+this phase as fully verified, on top of the still-outstanding visual
+screenshot review noted in every prior phase.
+
+## Phases 5–8
+
+Not started (Phase 5: flow canvas + inspector + the real Decision tab).
+Will log here the same way as Phases 1–4 as each one completes.
