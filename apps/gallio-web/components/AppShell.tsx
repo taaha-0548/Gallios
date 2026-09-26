@@ -93,9 +93,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="flex flex-1">
-        <aside className="flex w-14 shrink-0 flex-col items-center border-r border-border bg-surface py-3">
-          <nav className="flex flex-col items-center gap-1">
+      <div className="relative flex flex-1">
+        {/* Fixed-width spacer reserves the collapsed rail's space in the flex
+            layout so `main` never reflows — the actual rail below is
+            absolutely positioned on top of it and only its width changes on
+            hover (brief-compliant collapsed state, expands to show full
+            labels without shifting page content). */}
+        <div className="w-14 shrink-0" />
+        <aside className="group/rail absolute inset-y-0 left-0 z-20 flex w-14 flex-col items-center overflow-hidden border-r border-border bg-surface py-3 transition-[width] duration-150 ease-out hover:w-52 hover:items-stretch hover:px-3 hover:shadow-float">
+          <nav className="flex w-full flex-col items-center gap-1 group-hover/rail:items-stretch">
             {RAIL_ITEMS.map(({ href, label, icon: Icon }) => {
               const active = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
               return (
@@ -103,13 +109,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={href}
                   href={href}
                   aria-label={label}
-                  title={label}
                   className={cn(
-                    'flex h-9 w-9 items-center justify-center rounded-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                    'flex h-9 w-9 shrink-0 items-center overflow-hidden rounded-md transition-colors group-hover/rail:w-full group-hover/rail:px-2.5',
                     active ? 'bg-accent-subtle text-accent' : 'text-text-tertiary hover:bg-surface-muted hover:text-text',
                   )}
                 >
-                  <Icon size={16} strokeWidth={1.75} />
+                  {/* Icon lives in its own fixed 36px slot so its position never
+                      depends on the label's width — letting flexbox center
+                      icon+label as one unit (the original approach) clipped
+                      the icon itself out of view once the label's full-width
+                      nowrap text overflowed the collapsed 36px row. */}
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+                    <Icon size={16} strokeWidth={1.75} />
+                  </span>
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap text-body-strong font-medium opacity-0 transition-all duration-150 group-hover/rail:ml-1 group-hover/rail:max-w-[160px] group-hover/rail:opacity-100">
+                    {label}
+                  </span>
                 </Link>
               );
             })}
@@ -120,13 +135,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <DropdownMenuTrigger asChild>
                 <button
                   aria-label="Account menu"
-                  className="mt-auto flex h-9 w-9 items-center justify-center rounded-full bg-accent-subtle text-caption font-semibold text-accent hover:opacity-90"
+                  className="mt-auto flex h-9 w-9 shrink-0 items-center self-center overflow-hidden rounded-full transition-colors hover:opacity-90 group-hover/rail:w-full group-hover/rail:self-stretch group-hover/rail:rounded-md"
                 >
-                  {session.staff.displayName
-                    .split(' ')
-                    .map((p) => p[0])
-                    .join('')
-                    .slice(0, 2)}
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-caption font-semibold text-accent">
+                    {session.staff.displayName
+                      .split(' ')
+                      .map((p) => p[0])
+                      .join('')
+                      .slice(0, 2)}
+                  </span>
+                  <span className="max-w-0 overflow-hidden whitespace-nowrap text-body-strong font-medium text-text opacity-0 transition-all duration-150 group-hover/rail:ml-1 group-hover/rail:max-w-[160px] group-hover/rail:opacity-100">
+                    {session.staff.displayName}
+                  </span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" side="right" className="w-[190px]">

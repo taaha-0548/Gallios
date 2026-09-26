@@ -174,7 +174,7 @@ export default function QueuePage() {
               key={o.key}
               onClick={() => setAgeKey(o.key)}
               className={cn(
-                'rounded-md border px-2.5 py-1.5 text-caption font-medium transition-colors',
+                'h-6 rounded-md border px-2 text-caption font-medium transition-colors',
                 ageKey === o.key ? 'border-accent bg-accent-subtle text-accent-text' : 'border-border text-text-tertiary hover:text-text',
               )}
             >
@@ -236,7 +236,7 @@ function FilterChip({
       <button
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-caption font-medium transition-colors',
+          'flex h-6 items-center gap-1.5 rounded-md border px-2 text-caption font-medium transition-colors',
           count > 0 ? 'border-accent bg-accent-subtle text-accent-text' : 'border-border text-text-tertiary hover:text-text',
         )}
       >

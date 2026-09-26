@@ -101,6 +101,8 @@ body {
   background-color: var(--canvas);
   color: var(--text);
   font-family: var(--font-family);
+  font-size: 12px;
+  line-height: 17px;
   font-feature-settings: "cv11", "ss01";
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;

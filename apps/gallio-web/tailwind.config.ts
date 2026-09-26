@@ -103,12 +103,15 @@ const config: Config = {
       // "-strong" is a size+leading pair only — Tailwind's fontSize theme can't
       // carry font-weight, so pair text-body-strong with font-medium explicitly.
       fontSize: {
-        caption: ['12px', { lineHeight: '16px' }],
-        body: ['14px', { lineHeight: '20px' }],
-        'body-strong': ['14px', { lineHeight: '20px' }],
-        'title-sm': ['16px', { lineHeight: '24px' }],
-        title: ['20px', { lineHeight: '28px' }],
-        figure: ['32px', { lineHeight: '40px', letterSpacing: '-0.02em' }],
+        // Shrunk two notches app-wide from the brief's original 12/14/14/16/20/32
+        // scale after live review found it reading too large for a dense
+        // banking-style table density (user feedback, post-Phase-8).
+        caption: ['10px', { lineHeight: '14px' }],
+        body: ['12px', { lineHeight: '17px' }],
+        'body-strong': ['12px', { lineHeight: '17px' }],
+        'title-sm': ['13px', { lineHeight: '19px' }],
+        title: ['16px', { lineHeight: '22px' }],
+        figure: ['26px', { lineHeight: '32px', letterSpacing: '-0.02em' }],
         // The pre-redesign scale's micro/md/display/display-sm aliases had zero
         // remaining consumers by Phase 8 (every screen rebuilt) and were removed.
       },
