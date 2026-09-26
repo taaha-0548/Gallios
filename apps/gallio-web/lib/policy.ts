@@ -85,3 +85,63 @@ export function estimateNetDisbursement(amountPKR: number): {
   const fed = Math.round(processingFee * PLACEHOLDER_FED_RATE);
   return { processingFee, fed, netDisbursement: amountPKR - processingFee - fed };
 }
+
+// ── Policy versions (brief §6/§7.7 champion/challenger) ──
+//
+// v1.3 is this file's real, current values above. v1.4 is a clearly-labeled
+// illustrative "what if" challenger for the Analytics panel's comparison —
+// NOT a real ABL policy proposal, since this codebase has no second real
+// policy config to compare against. It changes exactly one parameter (the
+// medium-risk score cutoff, lowered from 560 to 520 — a more lenient
+// auto-approval threshold), a plausible, common real-world policy-tuning
+// scenario, so the comparison has one clear, explainable cause rather than
+// an arbitrary bundle of unrelated changes.
+export interface PolicyVersion {
+  key: string;
+  label: string;
+  status: 'published' | 'draft';
+  publishedAt?: string;
+  publishedBy?: string;
+  scoreCutoffLowRisk: number;
+  scoreCutoffMediumRisk: number;
+  dbrGuidanceLimit: number;
+}
+
+export const POLICY_V1_3: PolicyVersion = {
+  key: 'v1.3',
+  label: 'v1.3 (Current)',
+  status: 'published',
+  publishedAt: '2026-09-20T10:00:00+05:00',
+  publishedBy: 'Aisha K.',
+  scoreCutoffLowRisk: SCORE_CUTOFF_LOW_RISK,
+  scoreCutoffMediumRisk: SCORE_CUTOFF_MEDIUM_RISK,
+  dbrGuidanceLimit: SBP_DBR_GUIDANCE_LIMIT,
+};
+
+export const POLICY_V1_4: PolicyVersion = {
+  key: 'v1.4',
+  label: 'v1.4 (Proposed)',
+  status: 'draft',
+  scoreCutoffLowRisk: SCORE_CUTOFF_LOW_RISK,
+  scoreCutoffMediumRisk: 520,
+  dbrGuidanceLimit: SBP_DBR_GUIDANCE_LIMIT,
+};
+
+export const POLICY_VERSIONS: PolicyVersion[] = [POLICY_V1_3, POLICY_V1_4];
+
+export function recommendationForPolicy(score: number, policy: PolicyVersion): 'approve' | 'refer' | 'decline' {
+  if (score >= policy.scoreCutoffLowRisk) return 'approve';
+  if (score >= policy.scoreCutoffMediumRisk) return 'refer';
+  return 'decline';
+}
+
+// Tenure options for the intake flow's Financing request step (brief §7.5).
+// The 36-month cap for new-to-bank applicants is an illustrative, plausible
+// policy (first-time customers get a shorter maximum tenure until there's a
+// track record) — not a real ABL rule, since this codebase doesn't have
+// ABL's real schedule of charges/policy document (see REDESIGN_NOTES.md).
+export const TENURE_OPTIONS_MONTHS = [12, 24, 36, 48, 60];
+
+export function maxTenureForSegment(segment: string): number {
+  return segment === 'new_to_bank' ? 36 : 60;
+}

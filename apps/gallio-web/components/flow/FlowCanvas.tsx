@@ -78,7 +78,16 @@ export function FlowCanvas({
           zoomActivationKeyCode={['Meta', 'Control']}
           minZoom={0.3}
           maxZoom={1.5}
-          defaultEdgeOptions={{ type: 'smoothstep', style: { stroke: 'var(--line)', strokeWidth: 1 } }}
+          defaultEdgeOptions={{
+            type: 'smoothstep',
+            style: { stroke: 'var(--line)', strokeWidth: 1 },
+            // Branch labels as white rounded pills (brief §5.4), not React
+            // Flow's plain default label text.
+            labelBgPadding: [8, 4],
+            labelBgBorderRadius: 999,
+            labelBgStyle: { fill: 'var(--surface)', stroke: 'var(--border)', strokeWidth: 1 },
+            labelStyle: { fill: 'var(--text)', fontSize: 12, fontWeight: 500 },
+          }}
         >
           <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="var(--canvas-dots)" />
           <FloatingControls />

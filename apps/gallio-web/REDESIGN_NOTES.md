@@ -624,10 +624,94 @@ particular set of components than curl would have been anyway (see Phase 3's
 note on curl's limits with client-rendered pages), but an actual visual
 review is still owed.
 
-## Phases 6–8
+## Phase 6 — Policy flow, Analytics panel, intake flow (done)
 
-Not started. Phase 6: policy flow page (`/flow`, full aggregate canvas with
-traffic percentages) + Analytics panel (§7.7), then the 9-step intake flow
-(blocked on the real ABL form for full fidelity — see Phase 1's open
-questions, still unresolved). Will log here the same way as Phases 1–5 as
-each one completes.
+**`lib/policy.ts` extended** with a real champion/challenger mechanism: v1.3
+(this file's existing real values) vs. a clearly-labeled **illustrative**
+v1.4 challenger that changes exactly one parameter (medium-risk score cutoff
+560 → 520, a plausible "more lenient auto-approval" policy tuning scenario)
+— not a real ABL proposal, since there's no second real policy config to
+compare against. `lib/mock/backtest.ts` runs both versions' cutoffs over
+every mock case with a real score — **real computation over real (if few)
+fixtures**, not fabricated comparison numbers. Every UI surface using this
+says "Backtest on 12 synthetic applications" — the actual count — rather
+than borrowing the brief's illustrative "1,100".
+
+**`components/AnalyticsPanel.tsx`** (brief §7.7): comparison metric cards
+(Approval rate, Median debt burden, Auto-decision rate — **not** the
+brief's fourth example metric, "Expected loss": this codebase has no
+default/loss data anywhere to honestly back that number, so it's omitted
+rather than invented), an outcome-mix stacked bar per policy version, and a
+debt-burden distribution small-multiple (two histograms, one per policy,
+since the same 12 cases' outcomes genuinely differ once you change which
+score cutoff applies — a real, not simulated, difference). Used both as
+`/analytics`'s full page and as a togglable 420px panel on `/flow`.
+
+**`app/flow/page.tsx`** rebuilt: the aggregate policy canvas
+(`lib/flow/buildPolicyFlowGraph.ts`, reusing Phase 5's `FlowCanvas`/
+`FlowNode`/`InspectorPanel` infrastructure against a different data source,
+as planned), a version-pill switcher (draft/published dot), branch edges
+labelled with real backtest percentages ("Approve 66.7%" etc., not
+hardcoded). Branch labels are white rounded pills via React Flow's own
+`labelBgStyle`/`labelBgBorderRadius` options — no custom edge component
+needed for this. **Scoping note:** the brief says the Analytics panel "can
+be toggled from the icon rail" — this page has its own toggle button
+instead, since making the persistent AppShell rail page-aware would mean
+threading page-specific state up through a component Phase 1 deliberately
+kept decoupled from page content. Same interaction, clearer owner.
+
+**`app/new/page.tsx` fully rebuilt as the 9-step intake flow** (brief §7.5):
+left progress rail (error/done/current state per step), sticky right
+Summary card, autosave every 10s + on step change (to `sessionStorage` —
+there's no backend endpoint to autosave a draft application to; same "no
+backend Cases table" boundary `lib/dataSource.ts` already names), validate-
+on-blur with inline fix-it copy, live non-blocking consistency-check
+Callouts (age vs. DOB, gross−deductions net-income sanity, rent-declared-
+when-rented), tenure options gated by segment with a real disabled-reason
+tooltip, and a Review step with per-step Edit links + the two required
+declarations.
+
+**Honesty boundary, stated plainly this time (not just in a comment):**
+`lib/intake/types.ts`'s module comment says outright that this form's field
+names and groupings are a generic, reasonable personal-loan structure, **not**
+ABL's real Personal Finance form (§1-§21) — that document still doesn't
+exist in this codebase (open since Phase 1). What's real regardless of that
+gap: every mechanic the brief actually asks for — validation, autosave, the
+consistency checks, the tenure/policy gating.
+
+**The consent step (`StepConsent`) is not mocked** — it wires into the real,
+already-working `lib/consents.ts`/`hooks/useConsent.ts` (`useCreateConsent`,
+`useConsent`), the same API the pre-redesign `ConnectionsPanel` used. Every
+other step's data has nowhere real to go (no backend endpoint), but this one
+genuinely calls the real consent-creation API when a bank is selected.
+
+### Tests added
+
+`lib/mock/backtest.test.ts` — counts every real decided case and only those,
+v1.4's looser cutoff never approves fewer cases than v1.3, no
+divide-by-zero. `lib/intake/validation.test.ts` (12 tests) — every
+validation rule and consistency check. `app/new/page.test.tsx` — a render
+test (curl can't verify a client-state wizard like this at all, same
+limitation Phase 3 first documented): step 1 renders with real Urdu
+sub-labels, "Continue" is genuinely blocked until required fields validate,
+tenure options beyond the segment's max are actually disabled in the DOM.
+
+### What was verified
+
+`npx tsc --noEmit` clean. `npx vitest run` — 20 files / 98 tests pass (4 new
+files / 18 new tests this phase). `npx next build` succeeds — `/flow` (288kB)
+and `/analytics` (211kB) now carry their real first-load cost (React Flow,
+Recharts respectively); `/new` grew to 13.8kB for the full 9-step wizard.
+Font-size baseline dropped 69 → 63 (net improvement, no new violations).
+Did not do a dev-server/curl smoke pass or the outstanding visual screenshot
+review this phase either — same reasoning as Phase 5: the new render tests
+are stronger verification for these specific components than curl would
+give, but an actual visual review is still owed across every phase.
+
+## Phases 7–8
+
+Not started. Phase 7: polish (empty/error/degraded states, keyboard nav,
+reduced motion, contrast re-audit, responsive breakpoints at 1280/1024/768).
+Phase 8: remove `ScoringPlayground.tsx`/`RiskDashboard.tsx` (now fully
+superseded by the case workspace) and a final dead-code sweep. Will log here
+the same way as Phases 1–6 as each one completes.
