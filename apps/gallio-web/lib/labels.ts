@@ -260,3 +260,17 @@ export function getReasonLabel(code: string): string {
 export function getRiskSegmentLabel(segment: string): string {
   return RISK_SEGMENT_LABELS[segment] ?? humanize(segment);
 }
+
+// Customer segment (brief §7.3 filter chips) — distinct from the model's
+// risk segment above; same word, different concept, so kept as separate
+// dictionaries rather than one that would conflate them.
+export const SEGMENT_LABELS: Record<string, string> = {
+  corporate: 'Corporate',
+  cross_sell: 'Cross-sell',
+  new_to_bank: 'New-to-bank',
+  hnw: 'HNW',
+};
+
+export function getSegmentLabel(segment: string): string {
+  return SEGMENT_LABELS[segment] ?? humanize(segment);
+}

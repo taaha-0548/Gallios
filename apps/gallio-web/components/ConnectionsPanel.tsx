@@ -312,8 +312,7 @@ export function ConnectionsPanel({
                   </div>
                   {/* No consent flow exists for non-banking domains (partner-attested, not
                       consent-gated) — this is a neutral placeholder tone, not a fabricated
-                      "connected" status, consistent with how not-yet-available states read
-                      elsewhere (e.g. ApplicationTable's consent column). */}
+                      "connected" status. */}
                   <StatusPill tone="neutral" label="Attested" />
                 </Row>
               );

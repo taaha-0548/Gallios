@@ -21,6 +21,7 @@ import type { CaseDetail, CaseSummary } from '@/lib/types/case';
 import { SBP_DBR_GUIDANCE_LIMIT } from '@/lib/policy';
 import { maskCnic, maskPhone, makeCnic, makePhone } from './identities';
 import { generateCashFlow, generateDailyBalance, facility } from './generators';
+import { MOCK_NOW } from './now';
 import {
   FAIRNESS_EXCLUDED_ATTRIBUTES,
   RECOMMENDATION_SUMMARY,
@@ -1209,7 +1210,7 @@ export const MOCK_CASES: CaseDetail[] = [
 
 function ageDaysSince(iso: string): number {
   const created = new Date(iso).getTime();
-  const now = new Date('2026-09-26T16:00:00+05:00').getTime();
+  const now = MOCK_NOW.getTime();
   return Math.max(0, Math.round((now - created) / (1000 * 60 * 60 * 24)));
 }
 

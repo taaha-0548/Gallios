@@ -368,6 +368,125 @@ coverage, summary/detail consistency).
   — nothing in the data layer is consumed by any page yet; that starts in
   Phase 3).
 
-## Phases 3–8
+## Phase 3 — Queue and Home (done)
 
-Not started. Will log here the same way as Phases 1–2 as each one completes.
+**New shared primitives:**
+- `components/StatusBadge.tsx` — brief §5.1's 24px/6px-radius/tinted+bordered
+  badge, distinct from the older `StatusPill` (fully-rounded Stripe-style dot
+  pill), which stays on screens not yet rebuilt.
+- `components/DecisionBadge.tsx` — the fixed Approve/Approve-with-changes/
+  Refer/Decline/Pending → tone+icon mapping from §5.1.
+- `components/KpiTile.tsx` — label/value/delta/sparkline, used only on Home.
+- `components/charts/ChartCard.tsx` + `ChartTooltip.tsx` — every chart's
+  shared wrapper (title, subtitle, legend, "View as table" toggle backed by
+  the existing shadcn `Table` primitive — not a second TanStack Table
+  instance, which would be overkill for a small accessible-fallback table)
+  and shared tooltip styling.
+- `components/charts/DecisionsPerDayChart.tsx`, `QueueAgeingChart.tsx` — the
+  two Home charts (brief §6.2 #7), Recharts, status colours only, horizontal
+  dashed gridlines only, per §6.1's rules.
+- `components/DataTable.tsx` — the generic reusable table shell on
+  `@tanstack/react-table` (brief §5.2): sticky-ish header, sortable columns,
+  pagination (25/page, "Showing N–M of T"), loading skeleton, empty-state
+  slot, keyboard nav (↑/↓ moves focus, Enter opens), optional row selection.
+  Filtering/search/saved-views are page-specific and live in the caller's own
+  toolbar, not this component.
+
+**`lib/mock/reports.ts` (new) + `lib/mock/now.ts` (new).** Aggregates the 12
+case fixtures into Home's KPIs and chart data. Queue ageing is **real,
+computed directly** from the 12 fixtures' actual ages (not padded — small
+honest dataset). The 30-day "decisions per day" trend can't be filled from
+only 12 cases, so days without a real decided case get a small seeded filler
+count — the module comment is explicit that this is filler, never blended
+silently with the 12 named cases' real dates. `now.ts` holds a single fixed
+"now" (`2026-09-26`) that every age/KPI calculation in `cases.ts` and
+`reports.ts` shares, so Home's displayed date and its KPI numbers can never
+drift out of sync with each other.
+
+**`components/QueueTable.tsx`** — the Queue's column definitions (brief
+§7.3: Application/Applicant/Segment/Amount/Tenure/Recommendation/Checklist
+progress bar/Age with >3-day warning colour/Assigned with an "Assign to me"
+hover action) on top of `DataTable`.
+
+**`app/page.tsx`** — was a bare redirect to `/applications`; now the real
+Home dashboard (brief §7.2): greeting + date, 4 KpiTiles, a "Needs your
+attention" mini-list (top 5 of the signed-in analyst's open cases, oldest
+first), the two Home charts.
+
+**`app/applications/page.tsx`** — fully rebuilt as the Queue (brief §7.3):
+saved-view tabs (Assigned to me / Unassigned / Referred / All), a search box
++ filter chips (Recommendation, Segment, Age) + "Clear filters", the default
+sort (Refer first, then oldest first) applied before any column is manually
+sorted, bulk-select → "Assign to me". **Assignment is demo-local-only** — it
+mutates the TanStack Query cache directly (`queryClient.setQueryData`), not
+a real backend write, because no backend endpoint for this exists (see
+`lib/dataSource.ts`'s module comment from Phase 2). A page reload reverts it.
+
+**Removed, not deferred to Phase 8:** `components/ApplicationTable.tsx` and
+its test. Phase 8's plan listed removing this as a final-cleanup item, but
+once `app/applications/page.tsx` stopped importing it, it was immediately
+100% dead code with no reason to sit unreferenced for four more phases —
+confirmed via grep that nothing else imported it (two other files mentioned
+it only in comments, which were updated). Phase 8 now only has
+`ScoringPlayground.tsx`/`RiskDashboard.tsx` left to remove, once Phase 4/5
+supersede those.
+
+**Font-size baseline** (`pnpm --filter gallio-web check:font-sizes`,
+tracked since Phase 1): **80**, down from 104 — `ApplicationTable.tsx`'s
+removal accounted for the drop; none of this phase's new components
+introduced a new arbitrary `text-[Npx]` class (confirmed by re-running the
+script after, not assumed).
+
+### A known transitional gap (closed by Phase 4)
+
+The Queue table's row click, and Home's "needs your attention" list, both
+navigate to `/applications/{case.id}` (e.g. `/applications/APP-2026-00481`)
+— the new Application-ID-keyed scheme. The **case detail page itself hasn't
+been rebuilt yet** (`app/applications/[id]/page.tsx` is Phase 4) and still
+expects its route param to be a CNIC, which it passes to a real
+`executeScoring` call. Clicking through from the new Queue today lands on
+that old page with a customer ID that isn't a CNIC, and scoring will predictably
+fail. This is a deliberate, documented transitional state — not a bug to
+patch around — since Phase 4 replaces that page's entire premise (CNIC-keyed
+→ Application-ID-keyed, `useCaseDetail(id)` instead of a live-only fetch)
+anyway; a compatibility shim now would just be thrown away in Phase 4.
+
+### Tests added
+
+`lib/labels.test.ts` gained `SEGMENT_LABELS`/`getSegmentLabel` coverage.
+`lib/mock/reports.test.ts` (new): queue-ageing bucket totals match the real
+open-case count, only the >5-day bucket is flagged as a warning, 30-day
+decisions-per-day window and per-case counting. `components/QueueTable.test.tsx`
+(new) — a jsdom render test, deliberately added because **curl against the
+dev server cannot verify this kind of page at all**: it never executes
+client JS, so every data-driven page only ever shows its pre-hydration
+loading skeleton over curl (confirmed — see "What was verified" below).
+Asserts real applicant names/IDs render, CNICs are never unmasked, row clicks
+fire with the right case, the unassigned hover action appears, and the
+loading state actually shows skeletons instead of data.
+
+### What was verified before calling Phase 3 done
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — 15 test files / 71 tests pass (2 new files / 12 new
+  tests this phase).
+- `npx next build` — succeeds. `/` grew to 110kB first-load JS (Recharts is a
+  real cost — expected, this is the first page to use it) and `/applications`
+  to 18kB (TanStack Table + the new Queue UI).
+- Curl against the dev server for `/` and `/applications`: both return
+  HTTP 200 and the static shell (nav labels, saved-view tabs, filter chip
+  labels, chart titles) is present in the server-rendered HTML. **Curl
+  cannot verify the actual table rows** for either page — every fetch shows
+  only the pre-hydration loading skeleton, because curl never runs the
+  client-side query that resolves the mock data. This is a real, structural
+  limitation discovered this phase (not encountered in Phases 1-2, which had
+  no async client data), documented here rather than silently reported as
+  "verified" when it wasn't. `components/QueueTable.test.tsx` is what
+  actually closes this gap, by rendering the real component tree in jsdom
+  instead of asking curl to execute JavaScript it can't.
+- Still not done: an actual visual screenshot review (Claude-in-Chrome still
+  wasn't connected this session).
+
+## Phases 4–8
+
+Not started. Will log here the same way as Phases 1–3 as each one completes.
