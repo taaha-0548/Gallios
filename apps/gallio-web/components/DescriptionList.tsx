@@ -14,7 +14,7 @@ export interface DescriptionItem {
 
 export function DescriptionList({ items, className }: { items: DescriptionItem[]; className?: string }) {
   return (
-    <dl className={cn('grid grid-cols-2 gap-x-6 gap-y-3', className)}>
+    <dl className={cn('grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2', className)}>
       {items.map((item) => (
         <div key={item.label} className="flex flex-col gap-0.5">
           <dt className="text-caption text-text-secondary">{item.label}</dt>

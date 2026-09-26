@@ -4,11 +4,12 @@
 // outside development — Next.js has no route-level "dev only" flag, so this
 // is the standard way to keep a route out of what a production build serves.
 import { notFound } from 'next/navigation';
-import { Building2, CheckCircle2, Clock, UserRoundSearch, XCircle, Inbox } from 'lucide-react';
+import { Building2, CheckCircle2, Clock, Inbox, MinusCircle, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Panel, Group, Row } from '@/components/Surface';
-import { StatusPill } from '@/components/StatusPill';
+import { StatusBadge } from '@/components/StatusBadge';
+import { DecisionBadge } from '@/components/DecisionBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader, PageContainer } from '@/components/PageHeader';
 
@@ -105,30 +106,23 @@ export default function ComponentGalleryPage() {
         </div>
       </Group>
 
-      <Group title="Status pills">
+      <Group title="Status badges">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill tone="granted" label="Approved" />
-          <StatusPill tone="pending" label="Refer to analyst" />
-          <StatusPill tone="denied" label="Declined" />
-          <StatusPill tone="expired" label="Not applicable" />
-          <StatusPill tone="revoked" label="Pending" />
+          <StatusBadge tone="success" icon={CheckCircle2} label="Pass" />
+          <StatusBadge tone="warning" icon={XCircle} label="Within tolerance" />
+          <StatusBadge tone="danger" icon={XCircle} label="Fail" />
+          <StatusBadge tone="info" icon={Clock} label="Pending" />
+          <StatusBadge tone="neutral" icon={MinusCircle} label="Not applicable" />
         </div>
       </Group>
 
-      <Group title="Decision badges (target mapping — DecisionBadge not yet built, Phase 4)">
-        <div className="flex flex-wrap items-center gap-3 text-caption text-text-tertiary">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-bg px-2.5 py-1 text-caption font-medium text-success">
-            <CheckCircle2 size={12} /> Approve
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning-bg px-2.5 py-1 text-caption font-medium text-warning">
-            <UserRoundSearch size={12} /> Refer
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-danger-bg px-2.5 py-1 text-caption font-medium text-danger">
-            <XCircle size={12} /> Decline
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-info/30 bg-info-bg px-2.5 py-1 text-caption font-medium text-info">
-            <Clock size={12} /> Pending
-          </span>
+      <Group title="Decision badges">
+        <div className="flex flex-wrap items-center gap-2">
+          <DecisionBadge recommendation="approve" />
+          <DecisionBadge recommendation="approve_with_changes" />
+          <DecisionBadge recommendation="refer" />
+          <DecisionBadge recommendation="decline" />
+          <DecisionBadge recommendation="refer" pending />
         </div>
       </Group>
 

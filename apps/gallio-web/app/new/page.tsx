@@ -122,7 +122,7 @@ export default function NewApplicationPage() {
         actions={lastSaved ? <span className="text-caption text-text-tertiary">Saved {lastSaved}</span> : undefined}
       />
 
-      <div className="flex items-start gap-6">
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
         <IntakeProgressRail
           steps={STEPS}
           currentStep={currentStep}

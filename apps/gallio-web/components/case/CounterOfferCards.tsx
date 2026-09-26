@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 export function CounterOfferCards({ offers, onUseOffer }: { offers: CounterOffer[]; onUseOffer?: (offer: CounterOffer) => void }) {
   if (offers.length === 0) return null;
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {offers.map((offer) => (
         <Panel key={offer.id} className={cn('flex flex-col gap-2 p-4', offer.recommended && 'border-accent')}>
           {offer.recommended && <span className="w-fit rounded-full bg-accent-subtle px-2 py-0.5 text-caption font-medium text-accent-text">Recommended</span>}

@@ -708,10 +708,112 @@ review this phase either — same reasoning as Phase 5: the new render tests
 are stronger verification for these specific components than curl would
 give, but an actual visual review is still owed across every phase.
 
-## Phases 7–8
+## Phase 7 — Polish (done)
 
-Not started. Phase 7: polish (empty/error/degraded states, keyboard nav,
-reduced motion, contrast re-audit, responsive breakpoints at 1280/1024/768).
-Phase 8: remove `ScoringPlayground.tsx`/`RiskDashboard.tsx` (now fully
-superseded by the case workspace) and a final dead-code sweep. Will log here
-the same way as Phases 1–6 as each one completes.
+**Keyboard/focus:** found a real bug, not just a checklist item — every
+intake-flow input (`components/intake/fields.tsx`), the two `<select>`s in
+`AnalystActionPanel`/`AuditTab`, `ui/textarea.tsx`, and the pre-existing
+login inputs did `focus:outline-none` paired with only a border-colour
+change, which is a materially weaker signal than a visible ring and
+borderline-insufficient for WCAG 2.4.7. Added `focus-visible:ring-2
+focus-visible:ring-accent/30` alongside the existing border change,
+everywhere this pattern occurred. Also fixed a second, latent bug while in
+there: `NumberField`'s wrapper `<div>` had `focus:border-accent` classes
+that could never fire, because the div itself is never focused — only the
+`<input>` inside it is. Changed to `focus-within:`.
+
+**Reduced motion:** `globals.css`'s Phase-1 `prefers-reduced-motion` block
+catches every CSS transition for free, but can't reach `@xyflow/react`'s
+JS-driven, duration-based pan/zoom (`fitView`/`zoomIn`/`zoomOut` take a
+`{ duration }` option, not a CSS transition). New
+`lib/usePrefersReducedMotion.ts` hook, wired into `FlowCanvas` to zero out
+every zoom/fit duration when the user prefers reduced motion.
+
+**Responsive (brief's named 1280/1024/768 breakpoints — Tailwind's
+`xl`/`lg`/`md` map onto these exactly, no custom breakpoints needed):**
+- `CaseChecklistRail` now renders two versions gated by CSS (`hidden
+  lg:flex` sidebar / `lg:hidden` dropdown via a native `<details>`, which is
+  keyboard-accessible by default) — the brief's one explicitly-named
+  responsive requirement.
+- Found and fixed a real overflow bug: the intake flow's three-column layout
+  (progress rail + 720px form + summary card) had no responsive handling at
+  all and would have overflowed horizontally well before 1024px. Now stacks
+  below `lg`.
+- Added `md:`/`sm:` grid-column reductions to the highest-traffic dense
+  grids that had none (Home's KPI row and chart row, `OverviewTab`/
+  `BureauTab`'s key-figure grids, `CounterOfferCards`, `DescriptionList`,
+  Settings). **Not exhaustive** — `AnalyticsPanel`'s internal 2-column
+  layouts were deliberately left alone: it's used as a fixed 420px panel in
+  one context and a wider full page in another, and what it needs is
+  container-based responsiveness, not viewport-based, which is a bigger
+  change than this pass's scope.
+
+**Contrast re-audit:** checked every category-tile ink/tint pair (all pass,
+4.5–8.3:1) and the chart-specific colours introduced since Phase 1's
+original audit. One pair fails on paper (white text on the light-indigo
+`#C7D2FE` "money out" bar fill, 1.49:1) — checked every real usage of that
+colour and confirmed it's never actually paired with light/white text
+anywhere in the UI (legend dots and bar fills only; labels live on
+white/surface backgrounds nearby), so this isn't a live defect, just a
+combination that happens not to occur.
+
+**Fixed a genuinely out-of-scope-but-named defect:** the sign-in screen was
+never assigned a phase number in brief §12, but §1 explicitly names it as
+wrong ("split-screen login with a dot-grid background and a marketing
+slogan") and §7.1 gives an exact replacement spec. Left unfixed, it would
+have been the one screen in the whole redesign still visibly contradicting
+the brief's own list of problems. Rebuilt to spec: centred 400px card,
+canvas background, no marketing panel/slogan/pattern, error via `Callout`
+with the brief's exact copy.
+
+**Dead-code sweep pulled forward from Phase 8** (same reasoning as Phase 3's
+early removal of `ApplicationTable.tsx`): once the case workspace stopped
+importing them back in Phase 4, `ScoringPlayground.tsx`, `RiskDashboard.tsx`,
+`ConnectionsPanel.tsx` (+ its test), `RevokeConsentDialog.tsx` (+ its test —
+orphaned the moment `ConnectionsPanel` was deleted, since that was its only
+consumer), `lib/carLoanForm.ts` (only `ScoringPlayground` used it), and
+`components/StatusPill.tsx` (fully superseded by `StatusBadge`/
+`DecisionBadge` since Phase 3) were all confirmed via grep to have zero
+remaining real imports and removed outright, rather than left for a Phase 8
+that would have found the same thing. Fixed the two stale code comments in
+`Spinner.tsx`/`GallioMark.tsx` that referenced the deleted files. Updated
+`/dev/components` to demo the real `StatusBadge`/`DecisionBadge` instead of
+`StatusPill` and a hand-rolled placeholder that predated `DecisionBadge`
+actually being built.
+
+**Font-size baseline (tracked since Phase 1) reached zero.** Was 63 after
+Phase 6; dropped to 10 once the dead legacy components above (which
+accounted for most of the remaining arbitrary classes) were removed, then to
+0 after finishing the last two files that had never been touched since
+Phase 1's initial chrome-only wrap (`settings/page.tsx`, plus one button
+variant and the now-deleted `StatusPill.tsx`). `check-arbitrary-font-sizes.mjs`
+now reports "No arbitrary text-[Npx] classes found" — the acceptance
+checklist's "no text-[Npx] classes remain (grep returns nothing)" item is
+satisfied for real, not just tracked as an improving baseline.
+
+### What was verified
+
+`npx tsc --noEmit` clean throughout (re-verified after every change in this
+phase, given how many files it touched). `npx vitest run` — 18 files / 92
+tests pass (test count dropped from 98 by exactly 6 — the two removed test
+files' own test counts, `ConnectionsPanel.test.tsx` and
+`RevokeConsentDialog.test.tsx` — confirming the removal didn't silently drop
+coverage of anything still real). `npx next build` succeeds.
+
+One note on tooling: partway through this phase, a stale VS Code TypeScript-
+server diagnostic surfaced claiming the real case-workspace page still
+imported the just-deleted components. Direct verification (reading the file
+straight off disk, and a fresh non-cached `tsc --noEmit`) confirmed this was
+an editor cache lagging behind the file-system changes, not a real error —
+worth knowing if this happens again: trust a fresh compiler run over a
+possibly-stale editor diagnostic when the two disagree.
+
+## Phase 8
+
+Not started. What's left after this phase's pulled-forward cleanup: a final
+verification pass (this phase already did most of what Phase 8 §12 asked
+for — dead-code removal, "dark tokens" is the legacy Tailwind alias layer
+Phase 1 deliberately kept for now-nonexistent unrebuilt screens, so that
+alias layer itself could arguably be retired too, though nothing currently
+depends on it being removed rather than just unused) and the still-
+outstanding visual screenshot review, owed since Phase 1.

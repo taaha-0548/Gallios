@@ -12,6 +12,24 @@ class ResizeObserverPolyfill {
 }
 global.ResizeObserver = ResizeObserverPolyfill;
 
+// jsdom also has no window.matchMedia — usePrefersReducedMotion (Phase 7)
+// calls it to respect prefers-reduced-motion for the flow canvas's
+// duration-based pan/zoom. Same standard-fix rationale as ResizeObserver
+// above: found by running the existing DecisionTab render test and watching
+// it fail with "window.matchMedia is not a function" after adding the hook.
+window.matchMedia =
+  window.matchMedia ||
+  ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }));
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({

@@ -1,6 +1,6 @@
 // apps/gallio-web/components/GallioMark.tsx
-// A small custom geometric mark for the three brand-critical spots (sidebar,
-// login, RiskDashboard empty state) — deliberately distinct from the generic
+// A small custom geometric mark for the brand-critical spots (the app shell
+// and the sign-in screen) — deliberately distinct from the generic
 // lucide-react set used everywhere else. A notched badge (cut top-right
 // corner) with an inner checkmark stroke: "verified" without borrowing
 // lucide's ShieldCheck silhouette.

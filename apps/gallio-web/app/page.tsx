@@ -57,7 +57,7 @@ export default function HomePage() {
         <p className="mt-0.5 text-body text-text-tertiary">{format(MOCK_NOW, 'd MMM yyyy')}</p>
       </header>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <KpiTile label="Awaiting your review" value={String(kpis.awaitingReview)} />
         <KpiTile label="Decided today" value={String(kpis.decidedToday)} />
         <KpiTile label="Median time to decision" value={`${kpis.medianDaysToDecision}d`} />
@@ -96,7 +96,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DecisionsPerDayChart />
         <QueueAgeingChart />
       </div>

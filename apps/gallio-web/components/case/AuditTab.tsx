@@ -21,7 +21,7 @@ export function AuditTab({ caseDetail }: { caseDetail: CaseDetail }) {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as AuditEventType | 'all')}
-          className="rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-body text-text focus:border-accent focus:outline-none"
+          className="rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-body text-text focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
         >
           <option value="all">All event types</option>
           {types.map((t) => (

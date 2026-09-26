@@ -56,7 +56,7 @@ export function OverviewTab({ caseDetail }: { caseDetail: CaseDetail }) {
         </div>
       </Group>
 
-      <Group title="Key figures" className="grid grid-cols-4 gap-4">
+      <Group title="Key figures" className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Figure label="Net income (verified)" value={`Rs ${decision.dbr.netIncomePKR.toLocaleString()}`} />
         <Figure label="Debt burden" value={`${(decision.dbr.dbrRatio * 100).toFixed(1)}%`} />
         <Figure label="Existing exposure" value={`Rs ${(caseDetail.bureau?.totalOutstandingPKR ?? 0).toLocaleString()}`} />

@@ -23,7 +23,7 @@ export function IntakeProgressRail({
   onSelectStep: (step: number) => void;
 }) {
   return (
-    <nav className="flex w-56 shrink-0 flex-col gap-0.5">
+    <nav className="flex w-full shrink-0 flex-col gap-0.5 lg:w-56">
       {steps.map((s) => {
         const hasError = stepsWithErrors.has(s.step);
         const done = completedSteps.has(s.step) && !hasError;

@@ -26,7 +26,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       {!session && (
-        <div className="flex items-center justify-center gap-2 py-24 text-[12.5px] text-muted">
+        <div className="flex items-center justify-center gap-2 py-24 text-body text-text-tertiary">
           <Spinner size={16} />
           Loading...
         </div>
@@ -36,7 +36,7 @@ export default function SettingsPage() {
         <div className="flex max-w-3xl flex-col gap-6">
           <Group>
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[18px] font-semibold text-accent">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-title-sm font-semibold text-accent-text">
                 {session.staff.displayName
                   .split(' ')
                   .map((p) => p[0])
@@ -44,40 +44,37 @@ export default function SettingsPage() {
                   .slice(0, 2)}
               </div>
               <div>
-                {/* Focal point of this page — "who am I" — sized up from the
-                    rest of the page's 12-15px range. */}
-                <div className="text-display-sm font-semibold text-foreground">
-                  {session.staff.displayName}
-                </div>
-                <div className="mt-1 text-[12.5px] text-muted">{ROLE_LABEL[session.staff.role]}</div>
+                {/* Focal point of this page — "who am I" — sized up from the rest of the page. */}
+                <div className="text-title font-semibold text-text">{session.staff.displayName}</div>
+                <div className="mt-1 text-body text-text-tertiary">{ROLE_LABEL[session.staff.role]}</div>
               </div>
             </div>
           </Group>
 
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Group title="Session">
-              <dl className="flex flex-col gap-3 text-[12.5px]">
+              <dl className="flex flex-col gap-3 text-body">
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted">Staff ID</dt>
-                  <dd className="font-mono text-foreground">{session.staff.id}</dd>
+                  <dt className="text-text-tertiary">Staff ID</dt>
+                  <dd className="font-mono text-text">{session.staff.id}</dd>
                 </div>
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted">Role</dt>
-                  <dd className="font-mono text-foreground">{session.staff.role}</dd>
+                  <dt className="text-text-tertiary">Role</dt>
+                  <dd className="font-mono text-text">{session.staff.role}</dd>
                 </div>
               </dl>
-              <p className="text-[11px] text-muted">
+              <p className="text-caption text-text-tertiary">
                 Your session stays active until you sign out or close this browser tab.
               </p>
             </Group>
 
             <Group title="Workspace">
-              <p className="text-[12.5px] text-muted">Underwriting products available in this portal:</p>
+              <p className="text-body text-text-tertiary">Underwriting products available in this portal:</p>
               <div>
                 {Object.values(USE_CASE_REQUIREMENTS).map((product) => (
                   <Row key={product.title}>
-                    <span className="text-[12.5px] text-foreground">{product.title}</span>
-                    <span className="font-mono text-[11px] text-muted">{product.domains.length} domains</span>
+                    <span className="text-body text-text">{product.title}</span>
+                    <span className="font-mono text-caption text-text-tertiary">{product.domains.length} domains</span>
                   </Row>
                 ))}
               </div>

@@ -12,22 +12,25 @@ import { Maximize2, Minus, Plus } from 'lucide-react';
 import { FlowNode } from './FlowNode';
 import { layoutFlow } from '@/lib/flow/layout';
 import type { FlowNodeData } from '@/lib/flow/types';
+import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 
 const nodeTypes = { flowNode: FlowNode };
 
 function FloatingControls() {
   const { zoomIn, zoomOut, fitView, getZoom } = useReactFlow();
   const [zoom, setZoom] = useState(100);
+  const reducedMotion = usePrefersReducedMotion();
+  const duration = reducedMotion ? 0 : 200;
 
   return (
     <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-surface px-1.5 py-1 shadow-float">
-      <button onClick={() => fitView({ duration: 200 })} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted" title="Fit view">
+      <button onClick={() => fitView({ duration })} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted" title="Fit view">
         <Maximize2 size={13} strokeWidth={1.75} />
       </button>
       <button
         onClick={() => {
-          zoomOut({ duration: 150 });
-          setTimeout(() => setZoom(Math.round(getZoom() * 100)), 160);
+          zoomOut({ duration });
+          setTimeout(() => setZoom(Math.round(getZoom() * 100)), duration + 10);
         }}
         className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted"
         title="Zoom out"
@@ -37,8 +40,8 @@ function FloatingControls() {
       <span className="w-9 text-center text-caption tabular-nums text-text-tertiary">{zoom}%</span>
       <button
         onClick={() => {
-          zoomIn({ duration: 150 });
-          setTimeout(() => setZoom(Math.round(getZoom() * 100)), 160);
+          zoomIn({ duration });
+          setTimeout(() => setZoom(Math.round(getZoom() * 100)), duration + 10);
         }}
         className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted"
         title="Zoom in"
@@ -61,6 +64,7 @@ export function FlowCanvas({
   height?: number | string;
 }) {
   const laidOutNodes = useMemo(() => layoutFlow(rawNodes, edges), [rawNodes, edges]);
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <div style={{ height }} className="relative overflow-hidden rounded-lg border border-border bg-canvas">
@@ -71,6 +75,7 @@ export function FlowCanvas({
           nodeTypes={nodeTypes}
           onNodeClick={(_, node) => onNodeClick?.(node.id)}
           fitView
+          fitViewOptions={{ duration: reducedMotion ? 0 : 200 }}
           proOptions={{ hideAttribution: true }}
           panOnDrag
           zoomOnScroll={false}

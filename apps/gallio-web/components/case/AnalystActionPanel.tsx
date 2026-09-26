@@ -121,7 +121,7 @@ export function AnalystActionPanel({
           <select
             value={overrideReason}
             onChange={(e) => setOverrideReason(e.target.value)}
-            className="rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-body text-text focus:border-accent focus:outline-none"
+            className="rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-body text-text focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
           >
             <option value="">Select an override reason</option>
             {OVERRIDE_REASONS.map((r) => (

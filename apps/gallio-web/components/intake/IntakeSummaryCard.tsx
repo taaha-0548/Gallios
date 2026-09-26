@@ -8,7 +8,7 @@ export function IntakeSummaryCard({ form, completenessPct }: { form: IntakeFormS
   const estimatedInstalment = form.tenureMonths > 0 ? Math.round(form.requestedAmountPKR / form.tenureMonths) : 0;
 
   return (
-    <Panel className="sticky top-4 flex w-72 shrink-0 flex-col gap-3 p-4">
+    <Panel className="flex w-full shrink-0 flex-col gap-3 p-4 lg:sticky lg:top-4 lg:w-72">
       <h3 className="text-title-sm font-semibold text-text">Summary</h3>
       <div className="flex flex-col gap-2 text-body">
         <div className="flex justify-between">

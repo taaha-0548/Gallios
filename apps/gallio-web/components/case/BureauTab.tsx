@@ -45,7 +45,7 @@ export function BureauTab({ caseDetail }: { caseDetail: CaseDetail }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <Group className="grid grid-cols-4 gap-4">
+      <Group className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Figure label="Open facilities" value={String(bureau.openFacilitiesCount)} />
         <Figure label="Total outstanding" value={`Rs ${bureau.totalOutstandingPKR.toLocaleString()}`} />
         <Figure label="Worst delinquency (24m)" value={bureau.worstDelinquency24m} />

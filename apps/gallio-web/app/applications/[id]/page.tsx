@@ -159,7 +159,7 @@ export default function CaseWorkspacePage() {
         onReassign={handleReassign}
         primaryAction={{ label: 'Review decision', onClick: () => setActiveTab('decision') }}
       />
-      <div className="flex flex-1">
+      <div className="flex flex-1 flex-col lg:flex-row">
         <CaseChecklistRail items={caseDetail.checklist} activeTab={activeTab} onSelectTab={setActiveTab} />
         <div className="flex-1 p-6">
           <Tabs value={activeTab} onValueChange={setActiveTab}>

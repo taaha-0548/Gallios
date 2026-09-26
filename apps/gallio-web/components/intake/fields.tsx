@@ -36,7 +36,7 @@ export function FieldWrapper({
 }
 
 const inputClass =
-  'h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-text placeholder:text-text-tertiary focus:border-accent focus:outline-none';
+  'h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-text placeholder:text-text-tertiary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30';
 const errorInputClass = 'border-danger focus:border-danger';
 
 export function TextField({
@@ -91,7 +91,11 @@ export function NumberField({
 }) {
   return (
     <FieldWrapper label={label} urdu={urdu} error={error}>
-      <div className={`flex items-center gap-1.5 px-3 ${inputClass.replace('px-3 ', '')} ${error ? errorInputClass : ''}`}>
+      {/* focus-within, not focus: the div itself is never focused, only the
+          input inside it is — focus: here would silently never trigger. */}
+      <div
+        className={`flex h-10 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 ${error ? errorInputClass : ''}`}
+      >
         {prefix && <span className="shrink-0 text-caption text-text-tertiary">{prefix}</span>}
         <input
           type="number"

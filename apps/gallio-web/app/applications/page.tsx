@@ -143,13 +143,16 @@ export default function QueuePage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 focus-within:border-accent">
+        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
           <Search size={14} strokeWidth={1.75} className="shrink-0 text-text-tertiary" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name, application ID, or last digit of CNIC..."
             className="w-full bg-transparent text-body text-text placeholder:text-text-tertiary focus:outline-none"
+            // The parent wrapper already gets a visible border-accent + ring via
+            // its own focus-within: classes below — this input's outline-none
+            // just prevents a second, redundant browser-default ring on top.
           />
         </div>
 
