@@ -3,11 +3,14 @@
 // Timeline events.
 import { DecisionBanner } from '@/components/DecisionBanner';
 import { Timeline } from '@/components/Timeline';
+import { Callout } from '@/components/Callout';
 import { Group, Panel } from '@/components/Surface';
 import { EmptyState } from '@/components/EmptyState';
 import { Figure } from '@/components/Figure';
-import { CheckCircle2, XCircle, FileClock } from 'lucide-react';
+import { CheckCircle2, XCircle, FileClock, AlertTriangle } from 'lucide-react';
 import type { CaseDetail } from '@/lib/types/case';
+
+const DOMAIN_NAME: Record<string, string> = { bureau: 'DataCheck Bureau', banking: 'the bank', fbr: 'FBR', wallet: 'the wallet provider' };
 
 export function OverviewTab({ caseDetail }: { caseDetail: CaseDetail }) {
   const { decision } = caseDetail;
@@ -26,6 +29,16 @@ export function OverviewTab({ caseDetail }: { caseDetail: CaseDetail }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {caseDetail.degradedDomains.map((domain) => (
+        <Callout
+          key={domain}
+          tone="warning"
+          icon={AlertTriangle}
+          title={`${DOMAIN_NAME[domain] ?? domain} report unavailable`}
+          description="The system referred this case instead of deciding automatically."
+        />
+      ))}
+
       <DecisionBanner decision={decision} compact />
 
       <Group title="Top reasons">

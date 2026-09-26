@@ -534,7 +534,100 @@ phase (usage-limit constrained) — recommend running both before treating
 this phase as fully verified, on top of the still-outstanding visual
 screenshot review noted in every prior phase.
 
-## Phases 5–8
+## Phase 5 — Flow canvas, inspector, and the real Decision tab (done)
 
-Not started (Phase 5: flow canvas + inspector + the real Decision tab).
-Will log here the same way as Phases 1–4 as each one completes.
+**Flow canvas infrastructure (`lib/flow/`, `components/flow/`):**
+- `lib/flow/types.ts` — shared `FlowNodeData`/`FlowEdgeData` shapes, written
+  generically enough that Phase 6's aggregate policy flow can reuse the same
+  node/edge vocabulary against a different data source.
+- `lib/flow/layout.ts` — dagre top-to-bottom auto-layout, 80px vertical gap
+  (brief §5.4), nodes fixed at the brief's 240×56.
+- `components/flow/FlowNode.tsx` — the brief's exact node anatomy: category
+  tile, type label + title, optional result line, status dot, selected/
+  off-path styling.
+- `components/flow/FlowCanvas.tsx` — `@xyflow/react` wrapper: dot-grid
+  background, a custom floating zoom/fit-view pill (not React Flow's default
+  controls box, which doesn't match the brief's pill), `zoomOnScroll={false}`
+  + `zoomActivationKeyCode` so scroll doesn't hijack the page (brief: "zoom
+  with ctrl/cmd + scroll" specifically, not plain scroll).
+- `components/flow/InspectorPanel.tsx` — 480px right panel, Result/Inspect
+  data/Explanation/Comments tabs (new `components/ui/tabs.tsx`, Radix Tabs).
+  **Comments is an honest empty state**, not a fake thread system — there is
+  no backend or data model for per-node comments, so it says so rather than
+  fabricating a working-looking feature.
+- `lib/flow/buildCaseFlowGraph.ts` — derives the case's own decision trace
+  (Application checks → one node per consented institution → Verification →
+  Policy checks → Affordability → Risk model → Recommendation) **entirely
+  from real `CaseDetail` fields** — every result line, status colour and
+  inspector field comes from the case's actual consents/verifications/
+  policyChecks/decision, not a template with placeholder numbers filled in.
+
+**`components/case/DecisionTrace.tsx`** — the embedded 360px canvas in the
+Decision tab; clicking a node scrolls to its matching section below (brief).
+"Open full flow" opens a larger canvas + `InspectorPanel` in a `Dialog` —
+the brief's dedicated full-screen `/flow` **policy** page (aggregate,
+traffic-percentage view across all cases) is Phase 6, not this; this dialog
+is the case's own trace at full size, a smaller, already-in-scope version of
+the same interaction.
+
+**Remaining Decision-tab components, brief §7.4 order:**
+`PolicyCheckTable`, `AffordabilityPanel` (+ `DbrBar`, `CounterOfferCards`),
+`ReasonList` (+ `ReasonContributionsChart`, a diverging bar chart),
+`VerificationTable` (+ `DeclaredVsVerifiedDotPlot`, + nested exposure
+reconciliation), `ScorePlacement` (replaces the old "/1000" gauge with real
+policy cutoffs), `ExplanationBlock` (EN/UR toggle, `lang="ur" dir="rtl"`,
+"Generated from the reasons above" / template-fallback copy per brief §7.4
+#8), `FairnessNote` (new shared `Callout` component, brief §5.2), and
+`AnalystActionPanel` (new `components/ui/radio-group.tsx` + `ui/textarea.tsx`
+primitives — neither existed yet). An action that differs from the system's
+recommendation requires an override reason + a ≥20-character comment;
+confirms via `Dialog`; on success, the case page mutates status/decidedAt/
+decidedBy/checklist and appends a real audit event — the same demo-local
+query-cache-mutation pattern as every other write in this redesign (no
+backend to write to).
+
+**`app/layout.tsx`** already had a `Toaster` mounted since Phase 4 — this
+phase is the first to actually rely on it firing (`AnalystActionPanel`'s
+"Approval recorded" etc., brief §8: "toasts use the same verb as the
+button").
+
+**Test-infra fix that unblocked rendering React Flow/Recharts in jsdom at
+all:** `vitest.setup.ts` gained a `ResizeObserver` polyfill. Both
+`@xyflow/react` and Recharts' `ResponsiveContainer` call it internally;
+jsdom doesn't implement it. This is the standard, documented fix for testing
+either library, not a workaround specific to this app — found by writing
+`DecisionTab.test.tsx` and watching it fail with `ResizeObserver is not
+defined` before the fix.
+
+### Tests added
+
+`lib/flow/buildCaseFlowGraph.test.ts` — one data-source node per real
+consent wired from the application node, the recommendation node's result
+matches the real decision, never throws on a case with no decision yet,
+every non-root node has an incoming edge (across all 12 fixtures), a real
+declined case's policy node is actually marked `danger`.
+`components/case/DecisionTab.test.tsx` — the thing that actually confirms
+the whole tab (React Flow canvas included) mounts without crashing for a
+real case; the analyst action panel appears only when no decision is
+recorded yet; counter-offer cards render exactly once per real counter-offer.
+
+### What was verified
+
+`npx tsc --noEmit` clean. `npx vitest run` — 17 files / 80 tests pass (2 new
+files / 9 new tests this phase, plus the ResizeObserver fix). `npx next
+build` succeeds — `/applications/[id]` grew to 345kB first-load JS (React
+Flow + dagre is a real cost, same category as Recharts' cost in Phase 3;
+expected for a graph-canvas library, not a regression to chase down). Did
+not do a dev-server/curl smoke pass or the outstanding visual screenshot
+review this phase — the jsdom render test is stronger verification for this
+particular set of components than curl would have been anyway (see Phase 3's
+note on curl's limits with client-rendered pages), but an actual visual
+review is still owed.
+
+## Phases 6–8
+
+Not started. Phase 6: policy flow page (`/flow`, full aggregate canvas with
+traffic percentages) + Analytics panel (§7.7), then the 9-step intake flow
+(blocked on the real ABL form for full fidelity — see Phase 1's open
+questions, still unresolved). Will log here the same way as Phases 1–5 as
+each one completes.

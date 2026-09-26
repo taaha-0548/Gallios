@@ -17,13 +17,14 @@ import { BankDataTab } from '@/components/case/BankDataTab';
 import { BureauTab } from '@/components/case/BureauTab';
 import { DocumentsTab } from '@/components/case/DocumentsTab';
 import { AuditTab } from '@/components/case/AuditTab';
-import { DecisionTabPlaceholder } from '@/components/case/DecisionTabPlaceholder';
+import { DecisionTab } from '@/components/case/DecisionTab';
+import type { AnalystAction } from '@/components/case/AnalystActionPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/EmptyState';
 import { Spinner } from '@/components/Spinner';
 import { useCaseDetail, caseKeys } from '@/hooks/useCases';
 import { getStaffSession, type StaffSession } from '@/lib/session';
-import type { AuditEvent, CaseDetail } from '@/lib/types/case';
+import type { AuditEvent, CaseDetail, CounterOffer } from '@/lib/types/case';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -57,6 +58,52 @@ export default function CaseWorkspacePage() {
           }
         : prev,
     );
+  }
+
+  function handleRecordDecision({
+    action,
+    offer,
+    overrideReason,
+    comment,
+  }: {
+    action: AnalystAction;
+    offer?: CounterOffer;
+    overrideReason?: string;
+    comment?: string;
+  }) {
+    if (!session || !caseDetail?.decision) return;
+    const now = new Date().toISOString();
+    const finalAmount = offer?.amountPKR ?? caseDetail.decision.recommendedAmountPKR;
+    const finalTenure = offer?.tenureMonths ?? caseDetail.decision.tenureMonths;
+
+    queryClient.setQueryData<CaseDetail>(caseKeys.detail(id), (prev) => {
+      if (!prev || !prev.decision) return prev;
+      return {
+        ...prev,
+        status: 'decided',
+        decision: {
+          ...prev.decision,
+          recommendedAmountPKR: finalAmount,
+          tenureMonths: finalTenure,
+          decidedAt: now,
+          decidedBy: session.staff.displayName,
+        },
+        checklist: prev.checklist.map((item) =>
+          item.key === 'analyst_decision' ? { ...item, state: 'done' as const } : item,
+        ),
+      };
+    });
+
+    appendAuditEvent({
+      type: 'analyst_decision',
+      actor: session.staff.displayName,
+      detail:
+        action === 'decline'
+          ? 'Application declined'
+          : action === 'refer'
+            ? 'Referred to credit committee'
+            : `Approved at Rs ${finalAmount.toLocaleString()} / ${finalTenure} months${overrideReason ? ` — override: ${overrideReason}` : ''}${comment ? ` — "${comment}"` : ''}`,
+    });
   }
 
   function handleReveal() {
@@ -139,7 +186,7 @@ export default function CaseWorkspacePage() {
               <DocumentsTab caseDetail={caseDetail} />
             </TabsContent>
             <TabsContent value="decision" className="pt-4">
-              <DecisionTabPlaceholder caseDetail={caseDetail} />
+              <DecisionTab caseDetail={caseDetail} onRecordDecision={handleRecordDecision} />
             </TabsContent>
             <TabsContent value="audit" className="pt-4">
               <AuditTab caseDetail={caseDetail} />
