@@ -7,6 +7,7 @@ import { Zap, Car, Home, Briefcase, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Panel, Group } from '@/components/Surface';
 import { USE_CASE_REQUIREMENTS, DOMAIN_CONFIGS } from '@/lib/registry';
+import { PageHeader, PageContainer } from '@/components/PageHeader';
 
 const USE_CASE_ICON: Record<string, React.ElementType> = {
   bnpl: Zap,
@@ -29,11 +30,8 @@ export default function NewCasePage() {
   const selected = USE_CASE_REQUIREMENTS[useCase];
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="border-b border-border pb-3.5">
-        <h1 className="text-display-sm font-semibold">New application</h1>
-        <p className="mt-0.5 text-micro text-muted">Enter the customer identity and pick a product</p>
-      </header>
+    <PageContainer>
+      <PageHeader title="New application" subtitle="Enter the customer identity and pick a product" />
 
       <Panel asChild>
         <form onSubmit={handleSubmit} className="flex w-full max-w-lg flex-col gap-5 p-6">
@@ -98,6 +96,6 @@ export default function NewCasePage() {
         </Button>
       </form>
       </Panel>
-    </div>
+    </PageContainer>
   );
 }

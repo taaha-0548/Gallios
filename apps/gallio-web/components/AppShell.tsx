@@ -3,7 +3,20 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, FilePlus, Settings, ChevronsUpDown, LogOut } from 'lucide-react';
+import {
+  Home,
+  ListChecks,
+  FilePlus,
+  Workflow,
+  BarChart3,
+  ShieldCheck,
+  Settings,
+  ChevronsUpDown,
+  LogOut,
+  Search,
+  MessageSquare,
+  History,
+} from 'lucide-react';
 import { getStaffSession, clearStaffSession, type StaffSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GallioMark } from '@/components/GallioMark';
@@ -16,10 +29,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-const NAV_ITEMS = [
-  { href: '/applications', label: 'Applications', icon: LayoutDashboard },
-  { href: '/new', label: 'New Application', icon: FilePlus },
-  { href: '/settings', label: 'Settings', icon: Settings },
+// Icon rail — brief §4. Home and Queue both currently resolve through
+// /applications (the root `/` redirects there until Phase 3 builds a real
+// Home dashboard — see REDESIGN_NOTES.md "Screens not yet migrated"), so
+// they're kept as two distinct entries now rather than merged, since their
+// destinations diverge as soon as Home exists.
+const RAIL_ITEMS = [
+  { href: '/', label: 'Home', icon: Home },
+  { href: '/applications', label: 'Queue', icon: ListChecks },
+  { href: '/new', label: 'New application', icon: FilePlus },
+  { href: '/flow', label: 'Decision flow', icon: Workflow },
+  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/consents', label: 'Consents', icon: ShieldCheck },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -40,70 +61,95 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="flex w-[208px] flex-col border-r border-border bg-surface/40 p-3">
-        {/* Mark and wordmark share a baseline directly — no icon-in-a-box
-            container, the default lockup every logo generator produces. */}
-        <div className="flex items-baseline gap-1.5 px-1 pb-7">
+    <div className="flex min-h-screen flex-col bg-canvas text-text">
+      {/* Top bar — brief §4. Only the product mark and the three chrome icon
+          buttons live here for now; the per-page breadcrumb, version pill,
+          status chip and primary action in the brief's mock belong to
+          bespoke page headers (PageHeader for list pages, CaseHeader for the
+          case workspace) built in later phases, not this persistent shell.
+          Search/comments/history are inert placeholders (no behavior wired
+          yet) — see REDESIGN_NOTES.md. */}
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
+        <div className="flex items-baseline gap-1.5">
           <GallioMark size={15} className="translate-y-[1.5px] text-accent" />
-          <span className="text-[13.5px] font-semibold tracking-[0.12em]">GALLIO</span>
+          <span className="text-body-strong font-semibold tracking-wide">Gallios</span>
         </div>
-        <div className="mb-2 px-2.5 text-[10px] font-medium uppercase tracking-wide text-muted/70">
-          Workspace
+        <div className="flex items-center gap-1">
+          {[
+            { icon: Search, label: 'Search' },
+            { icon: MessageSquare, label: 'Comments' },
+            { icon: History, label: 'History' },
+          ].map(({ icon: Icon, label }) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={label}
+              title={label}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-surface-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Icon size={16} strokeWidth={1.75} />
+            </button>
+          ))}
         </div>
-        <nav className="flex flex-col gap-0.5">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  'flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-[12.5px] transition-colors',
-                  active ? 'text-foreground' : 'text-muted hover:text-foreground',
-                )}
-              >
-                <span className={cn('h-[3px] w-[3px] shrink-0 rounded-full', active ? 'bg-accent' : 'bg-transparent')} />
-                <Icon size={15} className={active ? 'text-accent' : undefined} />
-                <span className={active ? 'font-medium' : undefined}>{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-        {session && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="mt-auto flex items-center gap-2 rounded border-t border-border pt-3 text-left hover:opacity-90">
-                <div className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-accent/15 text-[10px] font-semibold text-accent">
+      </header>
+
+      <div className="flex flex-1">
+        <aside className="flex w-14 shrink-0 flex-col items-center border-r border-border bg-surface py-3">
+          <nav className="flex flex-col items-center gap-1">
+            {RAIL_ITEMS.map(({ href, label, icon: Icon }) => {
+              const active = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-label={label}
+                  title={label}
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                    active ? 'bg-accent-subtle text-accent' : 'text-text-tertiary hover:bg-surface-muted hover:text-text',
+                  )}
+                >
+                  <Icon size={16} strokeWidth={1.75} />
+                </Link>
+              );
+            })}
+          </nav>
+
+          {session && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  aria-label="Account menu"
+                  className="mt-auto flex h-9 w-9 items-center justify-center rounded-full bg-accent-subtle text-caption font-semibold text-accent hover:opacity-90"
+                >
                   {session.staff.displayName
                     .split(' ')
                     .map((p) => p[0])
                     .join('')
                     .slice(0, 2)}
-                </div>
-                <span className="flex-1 text-[11.5px] text-foreground">{session.staff.displayName}</span>
-                <ChevronsUpDown size={13} className="text-muted" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="top" className="w-[190px]">
-              <DropdownMenuLabel className="font-normal">
-                <div className="text-[12px] font-medium text-foreground">{session.staff.displayName}</div>
-                <div className="mt-0.5 font-mono text-[10.5px] text-muted">{session.staff.role}</div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => router.push('/settings')}>
-                <Settings size={14} />
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={handleLogout}>
-                <LogOut size={14} />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </aside>
-      <main className="flex-1 overflow-auto p-5">{children}</main>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" side="right" className="w-[190px]">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="text-body-strong text-text">{session.staff.displayName}</div>
+                  <div className="mt-0.5 text-caption text-text-tertiary">{session.staff.role}</div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => router.push('/settings')}>
+                  <Settings size={14} strokeWidth={1.75} />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={handleLogout}>
+                  <LogOut size={14} strokeWidth={1.75} />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </aside>
+
+        <main className="flex-1 overflow-auto">{children}</main>
+      </div>
     </div>
   );
 }

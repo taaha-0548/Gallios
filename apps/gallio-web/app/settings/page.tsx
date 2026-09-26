@@ -6,6 +6,7 @@ import { getStaffSession, type StaffSession } from '@/lib/session';
 import { USE_CASE_REQUIREMENTS } from '@/lib/registry';
 import { Group, Row } from '@/components/Surface';
 import { Spinner } from '@/components/Spinner';
+import { PageHeader, PageContainer } from '@/components/PageHeader';
 
 const ROLE_LABEL: Record<StaffSession['staff']['role'], string> = {
   underwriter: 'Underwriter',
@@ -21,10 +22,8 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="border-b border-border pb-3.5">
-        <h1 className="text-[17px] font-bold">Settings</h1>
-      </header>
+    <PageContainer>
+      <PageHeader title="Settings" />
 
       {!session && (
         <div className="flex items-center justify-center gap-2 py-24 text-[12.5px] text-muted">
@@ -86,6 +85,6 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

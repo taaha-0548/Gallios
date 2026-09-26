@@ -3,52 +3,92 @@
 @tailwind utilities;
 
 :root {
-  /* Dark navy family — a deliberate step away from flat near-black, giving
-     bg/surface real hue in common rather than reading as generic gray-on-black. */
-  --bg: #0A0F1C;
-  --surface: #131B2E;
-  --surface-raised: #1B2540;
-  --border: #2A3552;
-  --accent: #2EC4B6;
-  --text: #EEF2FA;
-  --text-muted: #8C97B8;
+  /* ── Light theme — clean white product UI (Taktile/Alloy/Provenir family) ──
+     One accent (indigo) for interaction, pastel category tiles for node/data
+     type, status colors for state only. Never mix these three roles. See
+     REDESIGN_NOTES.md §"Design tokens" for the source brief and rationale. */
+  --canvas: #F8F9FB;         /* app background */
+  --canvas-dots: #E4E7EC;    /* flow-canvas dot grid only */
+  --surface: #FFFFFF;        /* cards, tables, panels, flow nodes */
+  --surface-muted: #F3F4F6;  /* table header, read-only fields, inset areas */
+  --border: #E5E7EB;         /* card borders, dividers, table lines */
+  --border-strong: #D1D5DB;  /* input borders */
+  --line: #C9CED6;           /* flow connectors */
+
+  --text: #111827;           /* primary text, big figures */
+  --text-secondary: #4B5563; /* labels, secondary text */
+  --text-tertiary: #6B7280;  /* helper text, captions, axis labels */
+
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-subtle: #EEF2FF;
+  --accent-text: #4338CA;
 
   /* Status tokens encode state and nothing else — never alias one of these to
      --accent (brand identity) or vice versa. A control's color should never
      accidentally double as a status signal, and a status pill should never
      accidentally look like a brand/CTA element. Keep them distinct going forward. */
-  --status-pending: #E6B800;
-  --status-granted: #22C55E;
-  --status-denied: #F85149;
-  --status-expired: #8B949E;
-  --status-revoked: #79C0FF;
+  --success: #15803D;
+  --success-bg: #ECFDF3;
+  --warning: #B45309;
+  --warning-bg: #FFFBEB;
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --info: #1D4ED8;
+  --info-bg: #EFF6FF;
+  --neutral: #4B5563;
+  --neutral-bg: #F3F4F6;
 
-  /* Elevation — a soft outer shadow (grounding) plus a subtle inset top
-     highlight (simulated edge light), used instead of flat border+fill on
-     cards/panels. -raised is for dialogs/popovers/dropdowns. */
-  --elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --elevation-md: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Category tiles — pastel icon tiles on flow nodes and data-source rows.
+     Tint = background, ink = icon/text color drawn on that tint. */
+  --category-data-tint: #E0ECFF;
+  --category-data-ink: #1D4ED8;
+  --category-calc-tint: #FCE7F3;
+  --category-calc-ink: #BE185D;
+  --category-split-tint: #EDE9FE;
+  --category-split-ink: #6D28D9;
+  --category-model-tint: #FEF3C7;
+  --category-model-ink: #B45309;
+  --category-check-tint: #DCFCE7;
+  --category-check-ink: #15803D;
+  --category-manual-tint: #E5E7EB;
+  --category-manual-ink: #374151;
 
-  --font-family: var(--font-public-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Elevation — cards/panels/flow nodes get a hairline border and (nodes only)
+     a very soft shadow; popovers/dropdowns/dialogs/floating canvas controls
+     get a slightly stronger one. Nothing gets both a shadow *and* heavy
+     border — see section 3.3 of the brief. */
+  --elevation-node: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --elevation-float: 0 4px 16px rgba(16, 24, 40, 0.08);
+
+  --font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'SF Mono', Consolas, monospace;
+  --font-urdu: var(--font-noto-nastaliq-urdu), serif;
 
   /* shadcn/ui primitive alias layer — maps the semantic tokens the generated
-     components/ui/* files expect onto the Vault & Verify palette above.
-     No new colors: --primary/--destructive reuse --accent/--status-denied,
-     and their "-foreground" pairs reuse --bg, which has better contrast
-     against both saturated colors than white or --text does. */
+     components/ui/* files expect onto the palette above. This is the seam
+     that let the redesign re-theme every shadcn primitive (Button, Badge,
+     Dialog, DropdownMenu, Sheet, Sonner, Table) by changing values here only
+     — no component file needed a rewrite for color. */
   --primary: var(--accent);
-  --primary-foreground: var(--bg);
+  --primary-foreground: #FFFFFF;
   --secondary: var(--surface);
   --secondary-foreground: var(--text);
-  --destructive: var(--status-denied);
-  --destructive-foreground: var(--bg);
-  --popover: var(--surface-raised);
+  --destructive: var(--danger);
+  --destructive-foreground: #FFFFFF;
+  --popover: var(--surface);
   --popover-foreground: var(--text);
-  --muted-foreground: var(--text-muted);
+  --muted-foreground: var(--text-tertiary);
   --accent-foreground: var(--text);
   --ring: var(--accent);
-  --input: var(--border);
-  --radius: 10px;
+  --input: var(--border-strong);
+
+  /* Radius scale. Buttons/inputs/badges use the 8px base (--radius, exposed as
+     Tailwind's DEFAULT/md); cards/panels/flow nodes use the 10px --radius-panel
+     (exposed as Tailwind's lg). Pills (branch labels, version pill, status
+     chip) use rounded-full, which needs no token. */
+  --radius: 8px;
+  --radius-panel: 10px;
 }
 
 * {
@@ -58,22 +98,42 @@
 }
 
 body {
-  background-color: var(--bg);
+  background-color: var(--canvas);
   color: var(--text);
   font-family: var(--font-family);
+  font-feature-settings: "cv11", "ss01";
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Scrollbars */
+/* Tabular figures everywhere a number appears, per the brief's typography
+   rule — applied globally rather than per-component so a stray <span> of
+   digits never silently reverts to proportional figures. */
+body, input, select, textarea {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Respect reduced-motion globally — components should not need their own
+   media query for this; Tailwind's `transition-*` utilities and any
+   component-level animation both fall under this. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: var(--canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--border-strong);
   border-radius: 4px;
 }

@@ -25,7 +25,7 @@ export function Panel({
   asChild?: boolean;
 }) {
   const Comp = asChild ? Slot.Root : 'div';
-  return <Comp className={cn('rounded border border-border bg-surface shadow-panel', className)}>{children}</Comp>;
+  return <Comp className={cn('rounded-lg border border-border bg-surface', className)}>{children}</Comp>;
 }
 
 // Plain group — no border, no fill. For informational groupings: a label
@@ -42,7 +42,7 @@ export function Group({
 }) {
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      {title && <h2 className="text-micro font-medium uppercase tracking-wide text-muted">{title}</h2>}
+      {title && <h2 className="text-caption font-medium text-text-secondary">{title}</h2>}
       {children}
     </div>
   );

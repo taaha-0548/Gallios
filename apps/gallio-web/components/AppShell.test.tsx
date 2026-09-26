@@ -3,6 +3,10 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { AppShell } from './AppShell';
 import { setStaffSession, clearStaffSession } from '@/lib/session';
 
+// The shell moved from a labelled sidebar to an icon rail (brief §4) — nav
+// items are icon buttons identified by aria-label/title, not visible text,
+// and the signed-in staff member is an avatar-initials button rather than
+// a visible name (the full name only appears inside its dropdown menu).
 describe('AppShell', () => {
   beforeEach(() => {
     clearStaffSession();
@@ -12,16 +16,18 @@ describe('AppShell', () => {
     });
   });
 
-  it('renders the three nav items', () => {
+  it('renders every icon-rail item', () => {
     render(<AppShell><div>content</div></AppShell>);
-    expect(screen.getByText('Applications')).toBeInTheDocument();
-    expect(screen.getByText('New Application')).toBeInTheDocument();
-    expect(screen.getByText('Settings')).toBeInTheDocument();
+    for (const label of ['Home', 'Queue', 'New application', 'Decision flow', 'Analytics', 'Consents']) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
   });
 
-  it('renders the logged-in staff display name', () => {
+  it('renders the signed-in staff member as an initials avatar', () => {
     render(<AppShell><div>content</div></AppShell>);
-    expect(screen.getByText('Aisha K.')).toBeInTheDocument();
+    const trigger = screen.getByLabelText('Account menu');
+    expect(trigger).toBeInTheDocument();
+    expect(trigger).toHaveTextContent('AK');
   });
 
   it('renders its children', () => {

@@ -3,7 +3,13 @@
 
 import { useRouter } from 'next/navigation';
 import ApplicationTable, { type LoanApplication } from '@/components/ApplicationTable';
+import { PageHeader, PageContainer } from '@/components/PageHeader';
 
+// This becomes the Queue screen in Phase 3 (brief §7.3: saved-view tabs,
+// filter chips, the new DataTable columns). For now it's wrapped in the new
+// page chrome so it isn't edge-to-edge under the repainted AppShell, but the
+// table below it is still the pre-redesign ApplicationTable with its
+// hardcoded sample rows — see REDESIGN_NOTES.md "Screens not yet migrated".
 export default function ApplicationsPage() {
   const router = useRouter();
 
@@ -12,18 +18,13 @@ export default function ApplicationsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-center justify-between border-b border-border pb-3.5">
-        <div>
-          <h1 className="text-[17px] font-bold">Applications</h1>
-          <p className="mt-0.5 text-[10.5px] text-muted">Credit underwriting cases and consent status</p>
-        </div>
-      </header>
+    <PageContainer>
+      <PageHeader title="Applications" subtitle="Credit underwriting cases and consent status" />
       <ApplicationTable
         partnerToken=""
         onNewApplication={() => router.push('/new')}
         onSelectApplication={handleSelectApplication}
       />
-    </div>
+    </PageContainer>
   );
 }

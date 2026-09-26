@@ -116,7 +116,9 @@ export default function CasePage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    // Full width, not the 1440px content column — this is a workspace page
+    // (brief §4), not a list page. Padding matches PageContainer's 24px.
+    <div className="flex flex-col gap-5 p-6">
       <div>
         <button
           onClick={() => router.push('/applications')}

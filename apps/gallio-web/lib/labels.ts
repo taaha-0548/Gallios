@@ -1,0 +1,262 @@
+// apps/gallio-web/lib/labels.ts
+//
+// Single source of truth for turning backend codes into plain-language UI
+// text (brief §9 — "Replace every raw code with a label through one
+// dictionary"). Never inline a raw `flags[i]`, `riskSegment` or `reason`
+// value in a component; always go through getFlagMeta / getRiskSegmentLabel
+// / getReasonLabel below.
+//
+// Every code in FLAG_LABELS and REASON_LABELS was taken from the actual
+// values apps/ai-core/app/scoring/*.py emits (bnpl_agent.py, car_loan_agent.py,
+// home_loan_agent.py, sme_lending_agent.py) — grep the four agents for
+// `flags.append(`, `_declined(`, and `"reason":` if this needs extending for
+// a fifth agent later. Do not invent plausible-looking codes; only add an
+// entry once you've confirmed the backend actually emits it.
+
+export type FlagSeverity = 'hard_stop' | 'warning' | 'info';
+
+export interface FlagMeta {
+  label: string;
+  severity: FlagSeverity;
+  explanation: string;
+}
+
+// riskSegment → the recommendation shown to the analyst (brief §9).
+export const RISK_SEGMENT_LABELS: Record<string, string> = {
+  low_risk: 'Approve',
+  medium_risk: 'Refer to analyst',
+  high_risk: 'Decline',
+  declined: 'Decline',
+};
+
+// Every flag string the four scoring agents can emit. `severity` drives the
+// StatusBadge/icon a flag renders with — this is what fixes the "every flag
+// renders green" bug (the old code detected severity by checking for an
+// uppercase "HARD_STOP"/"DEGRADE" substring; every real flag is lowercase
+// snake_case, so that check silently never matched anything).
+export const FLAG_LABELS: Record<string, FlagMeta> = {
+  // ── Hard stops — accompany an automatic decline; the case never reaches
+  // the model for a recommendation. ──
+  high_dti_hard_stop: {
+    label: 'Debt burden above the policy limit',
+    severity: 'hard_stop',
+    explanation: 'The debt burden ratio is at or above the hard policy limit for this product.',
+  },
+  delinquency_90d: {
+    label: '90-day delinquency on record',
+    severity: 'hard_stop',
+    explanation: 'The credit bureau reports a delinquency of 90 days or more within the lookback window.',
+  },
+  active_default: {
+    label: 'Active default on record',
+    severity: 'hard_stop',
+    explanation: 'The credit bureau reports at least one facility currently in default.',
+  },
+  ltv_too_high: {
+    label: 'Loan-to-value exceeds the policy limit',
+    severity: 'hard_stop',
+    explanation: 'The requested amount against the declared asset value is above the maximum allowed loan-to-value.',
+  },
+  banking_degraded: {
+    label: 'Bank data unavailable — required for this product',
+    severity: 'hard_stop',
+    explanation: 'Banking data is mandatory for this product and could not be retrieved.',
+  },
+  missing_critical_domain: {
+    label: 'A required data source is unavailable',
+    severity: 'hard_stop',
+    explanation: 'A data source this product cannot proceed without could not be retrieved.',
+  },
+  negative_operating_cashflow: {
+    label: 'Negative operating cash flow',
+    severity: 'hard_stop',
+    explanation: 'The business is reporting negative operating cash flow for the period reviewed.',
+  },
+  high_de_ratio: {
+    label: 'Debt-to-equity exceeds the policy threshold',
+    severity: 'hard_stop',
+    explanation: 'The business debt-to-equity ratio is above the maximum allowed for this product.',
+  },
+
+  // ── Warnings — lower the score or route to manual review, not an
+  // automatic decline on their own. ──
+  elevated_dti: {
+    label: 'Debt burden close to the limit',
+    severity: 'warning',
+    explanation: 'The debt burden ratio is approaching, but has not crossed, the hard policy limit.',
+  },
+  high_dti: {
+    label: 'Debt burden higher than typical',
+    severity: 'warning',
+    explanation: 'The debt burden ratio is higher than the range typically approved for this product.',
+  },
+  income_fbr_banking_mismatch: {
+    label: 'Tax-declared income differs from bank income',
+    severity: 'warning',
+    explanation: 'Income declared to FBR and income implied by verified bank credits differ materially.',
+  },
+  fbr_non_compliant: {
+    label: 'Not an active tax filer',
+    severity: 'warning',
+    explanation: 'FBR records show the applicant or business is not an active taxpayer.',
+  },
+  recent_30d_delinquency: {
+    label: 'Late payment in the last 30 days',
+    severity: 'warning',
+    explanation: 'The credit bureau reports a payment more than 30 days late within the last month.',
+  },
+  high_bureau_utilization: {
+    label: 'High utilization of existing credit lines',
+    severity: 'warning',
+    explanation: "The applicant's existing credit facilities are utilized close to their limits.",
+  },
+  high_director_bureau_utilization: {
+    label: "Director's existing credit lines highly utilized",
+    severity: 'warning',
+    explanation: "A director's personal credit facilities are utilized close to their limits.",
+  },
+  high_ltv: {
+    label: 'Loan-to-value is high',
+    severity: 'warning',
+    explanation: 'The requested amount against the declared asset value is high, though within policy.',
+  },
+  elevated_business_debt_burden: {
+    label: 'Business debt burden is elevated',
+    severity: 'warning',
+    explanation: "The business's existing debt service relative to income is elevated.",
+  },
+  high_ar_overdue_concentration: {
+    label: 'High concentration of overdue receivables',
+    severity: 'warning',
+    explanation: 'A large share of accounts receivable is overdue.',
+  },
+  low_asset_coverage: {
+    label: 'Low asset coverage of liabilities',
+    severity: 'warning',
+    explanation: "The business's assets provide limited coverage of its liabilities.",
+  },
+  low_net_profit_margin: {
+    label: 'Net profit margin is low',
+    severity: 'warning',
+    explanation: 'The business is operating on a thin net profit margin.',
+  },
+  short_business_banking_history: {
+    label: 'Limited banking history for this business',
+    severity: 'warning',
+    explanation: 'The business account history available is shorter than preferred for this product.',
+  },
+  short_employment_tenure: {
+    label: 'Limited employment tenure',
+    severity: 'warning',
+    explanation: "The applicant's current employment tenure is shorter than preferred for this product.",
+  },
+  low_telco_tenure: {
+    label: 'Limited mobile network tenure',
+    severity: 'warning',
+    explanation: "The applicant's mobile connection is newer than preferred for this product.",
+  },
+  no_salary_credit_detected: {
+    label: 'No recurring salary credit detected',
+    severity: 'warning',
+    explanation: 'No regular, recurring salary-like credit was found in the bank data reviewed.',
+  },
+  thin_credit_file: {
+    label: 'Limited credit bureau history',
+    severity: 'warning',
+    explanation: 'The credit bureau has limited history on this applicant.',
+  },
+  recommend_manual_review: {
+    label: 'System recommends manual review',
+    severity: 'warning',
+    explanation: 'The model recommends this case be reviewed by an analyst rather than auto-decided.',
+  },
+  recommend_manual_review_partial_data: {
+    label: 'System recommends manual review — partial data available',
+    severity: 'warning',
+    explanation: 'Some required data sources were unavailable, so the model recommends manual review.',
+  },
+  bureau_data_unavailable: {
+    label: 'Bureau report unavailable',
+    severity: 'warning',
+    explanation: 'The credit bureau report could not be retrieved for this application.',
+  },
+
+  // ── Info — a data-availability note, not on its own concerning. ──
+  declared_income_below_bank_estimate: {
+    label: 'Declared income lower than bank records',
+    severity: 'info',
+    explanation: "The applicant's declared income is lower than the income implied by verified bank credits.",
+  },
+  ecommerce_data_unavailable: {
+    label: 'E-commerce data unavailable',
+    severity: 'info',
+    explanation: 'E-commerce merchant data could not be retrieved; not required for the recommendation reached.',
+  },
+  fbr_data_unavailable: {
+    label: 'Tax data unavailable',
+    severity: 'info',
+    explanation: 'FBR tax data could not be retrieved; not required for the recommendation reached.',
+  },
+  telco_data_unavailable: {
+    label: 'Telco data unavailable',
+    severity: 'info',
+    explanation: 'Mobile network data could not be retrieved; not required for the recommendation reached.',
+  },
+  wallet_data_unavailable: {
+    label: 'Wallet data unavailable',
+    severity: 'info',
+    explanation: 'Digital wallet data could not be retrieved; not required for the recommendation reached.',
+  },
+  investment_data_unavailable: {
+    label: 'Investment data unavailable',
+    severity: 'info',
+    explanation: 'Investment account data could not be retrieved; not required for the recommendation reached.',
+  },
+};
+
+// The top-level `reason` field on a scoring response — distinct from the
+// `flags[]` array above. `model_assessment` means a recommendation was
+// reached normally; every other value is the specific policy rule that
+// produced an automatic decline before the model ran.
+export const REASON_LABELS: Record<string, string> = {
+  model_assessment: 'Assessed by credit model',
+  dbr_exceeds_hard_limit: 'Debt burden exceeds the policy limit',
+  bureau_90d_delinquency: '90-day delinquency on bureau record',
+  active_default_present: 'Active default on record',
+  ltv_exceeds_policy: 'Loan-to-value exceeds the policy limit',
+  banking_data_unavailable: 'Bank data unavailable — required for this product',
+  fbr_data_unavailable: 'Tax data unavailable — required for this product',
+  director_credit_active_default: 'Director has an active default on record',
+  sme_fbr_non_compliant: 'Business is not an active tax filer',
+  negative_operating_cash_flow: 'Negative operating cash flow',
+  debt_to_equity_exceeds_threshold: 'Debt-to-equity exceeds the policy threshold',
+};
+
+function humanize(code: string): string {
+  return code.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+
+/**
+ * Looks up a flag's display metadata. An unrecognised code (a new flag the
+ * backend started emitting that this dictionary hasn't been told about yet)
+ * falls back to a humanised label at "info" severity rather than crashing or
+ * showing the raw code, and logs a console warning in development so it gets
+ * added here instead of silently staying unmapped.
+ */
+export function getFlagMeta(code: string): FlagMeta {
+  const meta = FLAG_LABELS[code];
+  if (meta) return meta;
+  if (process.env.NODE_ENV !== 'production') {
+    // eslint-disable-next-line no-console
+    console.warn(`[lib/labels] Unknown flag code "${code}" — add it to FLAG_LABELS in lib/labels.ts.`);
+  }
+  return { label: humanize(code), severity: 'info', explanation: '' };
+}
+
+export function getReasonLabel(code: string): string {
+  return REASON_LABELS[code] ?? humanize(code);
+}
+
+export function getRiskSegmentLabel(segment: string): string {
+  return RISK_SEGMENT_LABELS[segment] ?? humanize(segment);
+}
