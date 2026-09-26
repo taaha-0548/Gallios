@@ -36,16 +36,16 @@ export function AffordabilityPanel({
           {ROWS.map((r) => (
             <TableRow key={r.key}>
               <TableCell className="text-text-secondary">{r.label}</TableCell>
-              <TableCell className="text-right font-mono tabular-nums text-text">Rs {(dbr[r.key] as number).toLocaleString()}</TableCell>
+              <TableCell className="text-right tabular-nums text-text">Rs {(dbr[r.key] as number).toLocaleString()}</TableCell>
             </TableRow>
           ))}
           <TableRow>
             <TableCell className="font-medium text-text">Total obligations</TableCell>
-            <TableCell className="text-right font-mono tabular-nums font-medium text-text">Rs {total.toLocaleString()}</TableCell>
+            <TableCell className="text-right tabular-nums font-medium text-text">Rs {total.toLocaleString()}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium text-text">Debt burden</TableCell>
-            <TableCell className="text-right font-mono tabular-nums font-medium text-text">{(dbr.dbrRatio * 100).toFixed(1)}%</TableCell>
+            <TableCell className="text-right tabular-nums font-medium text-text">{(dbr.dbrRatio * 100).toFixed(1)}%</TableCell>
           </TableRow>
         </TableBody>
       </Table>

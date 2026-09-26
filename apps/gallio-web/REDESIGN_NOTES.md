@@ -808,12 +808,118 @@ an editor cache lagging behind the file-system changes, not a real error —
 worth knowing if this happens again: trust a fresh compiler run over a
 possibly-stale editor diagnostic when the two disagree.
 
-## Phase 8
+## Phase 8 — Final sweep (done)
 
-Not started. What's left after this phase's pulled-forward cleanup: a final
-verification pass (this phase already did most of what Phase 8 §12 asked
-for — dead-code removal, "dark tokens" is the legacy Tailwind alias layer
-Phase 1 deliberately kept for now-nonexistent unrebuilt screens, so that
-alias layer itself could arguably be retired too, though nothing currently
-depends on it being removed rather than just unused) and the still-
-outstanding visual screenshot review, owed since Phase 1.
+**"Dark tokens" (brief §12's Phase 8 item) retired for real.** Verified via
+grep that Phase 1's transitional `status.*` Tailwind colour keys and the
+deprecated `micro`/`md`/`display`/`display-sm` fontSize aliases had zero
+remaining consumers now that every screen is rebuilt, and removed them from
+`tailwind.config.ts`. `background`/`foreground`/`muted` and `shadow-raised`
+turned out to be a different case on inspection — not legacy debt at all,
+but permanent plumbing every shadcn-generated primitive (`button.tsx`,
+`badge.tsx`, `table.tsx`, `alert-dialog.tsx`, etc.) genuinely depends on;
+the tailwind.config.ts comments now say so accurately instead of calling
+them "legacy, delete when unused" (they'll never reach zero consumers while
+those files exist unmodified). `boxShadow.panel` (truly unused) was removed.
+
+**Confirmed-dead shadcn primitives removed**, the same grep-first discipline
+as every other removal in this redesign: `components/ui/form.tsx` (its only
+purpose was pairing with `react-hook-form`, which the intake flow doesn't
+use — it built its own plain validation instead, see Phase 6),
+`components/ui/label.tsx` (every label in this redesign is a plain
+`<label>` with Tailwind classes, never this primitive), and
+`components/ui/alert-dialog.tsx` (orphaned in Phase 7 once
+`RevokeConsentDialog.tsx`, its only consumer, was removed — missed at the
+time, caught now by re-checking every remaining `ui/*.tsx` file's consumer
+count, not just the ones already known to be at zero).
+
+**A real, widespread correctness bug found and fixed:** re-reading the
+brief's own explicit rule ("data references... never for amounts, dates,
+CNICs or IDs in tables — those are the sans body font with tabular-nums")
+against the actual code turned up `font-mono` applied to exactly the things
+it's not supposed to touch — Rs amounts throughout every table and chart
+tooltip, CNICs (`CnicDisplay.tsx`, of all places), application IDs
+(`CaseHeader.tsx`, `QueueTable.tsx`), tenure months, staff IDs — across 17
+files. The reliable tell that separated a real violation from the
+legitimate use (data-reference field paths like `bank.salary_credits_6m`,
+the Audit tab's model input hash) turned out to be exact: every violation
+paired `font-mono` with `tabular-nums` (a numeric-figure tell); every
+legitimate use never did. Fixed all 17 files; `tabular-nums` alone was kept
+(redundant with the global `body { font-variant-numeric: tabular-nums }`
+rule from Phase 1, but harmless). Added
+`tooling/checkMonoUsage.test.ts` so this specific regression — font-mono
+paired with tabular-nums anywhere in `app/`/`components/` — fails the test
+suite if it ever comes back.
+
+**Left alone, noted rather than silently decided either way:**
+`react-hook-form`, `zod` and `@hookform/resolvers` in `package.json` are now
+fully unused (their only consumer, `ui/form.tsx`, is gone) — but they
+predate this redesign (brief §11 lists them as "already present", not
+something this work added), and removing project dependencies plus
+regenerating the lockfile felt like a bigger, less obviously in-scope
+decision for a redesign-focused final sweep than removing a component file.
+Flagging it as available cleanup, not doing it unasked.
+
+### What was verified
+
+`npx tsc --noEmit` clean. `npx vitest run` — 19 files / 93 tests pass (1 new
+file/test this phase — the mono-usage regression guard). `npx next build`
+succeeds, bundle sizes unchanged (removing unused Tailwind theme entries and
+dead component files doesn't move the needle on bundles that never included
+them). Ran the full verification sequence (tsc → vitest → build) after each
+of the three sub-steps in this phase (token cleanup, primitive removal, the
+font-mono fix), not just once at the end, given how many files the last one
+touched.
+
+---
+
+## Final status, for the visual review pass
+
+Everything above (Phases 1–8) is committed, one commit per phase, on the
+`abl-hackathon` branch. Every phase's own "What was verified" section is the
+honest record of what automated checks actually confirmed — worth reading
+if something looks off during your review, since it'll often already say
+whether that page/component was deeply tested or just type-checked.
+
+**What's genuinely done and demo-ready:** Home, Queue (filters/saved
+views/bulk-assign), the full case workspace (header, checklist rail, all 7
+tabs including the real Decision tab with the flow-canvas trace), the
+aggregate policy flow + Analytics panel with a real champion/challenger
+backtest, the 9-step intake flow, sign-in. 93 automated tests cover the
+logic and rendering of all of it; nothing has had an actual human look at
+it on screen yet.
+
+**Known, deliberately-flagged gaps — not surprises, all documented inline
+where they occur:**
+1. **ABL's real Personal Finance application form was never provided.**
+   `ApplicationTab` and the intake flow's field groupings are a generic,
+   reasonable personal-loan structure, not ABL's real §1–§21 sections — both
+   say so on-screen, not just in a code comment. This is the one gap that
+   would need real input (the actual form document) to close, not more of
+   my own engineering time.
+2. **The real ABL schedule of charges (processing fee %, FED treatment)
+   doesn't exist in this codebase either** — `lib/policy.ts`'s
+   `PLACEHOLDER_PROCESSING_FEE_RATE`/`PLACEHOLDER_FED_RATE` are clearly
+   labelled placeholders. Every "net disbursement" figure in the app is
+   internally consistent arithmetic, not a real ABL number.
+3. **`/consents` is still Phase 1's placeholder** — no phase in the brief's
+   §12 list ever explicitly claimed the standalone consents table (brief
+   §7.6), and I never pulled it forward the way I did for login. The
+   underlying data (`lib/consents.ts`, `hooks/useConsent.ts`) is real and
+   already used elsewhere (the intake flow's consent step); only the
+   standalone list view is missing.
+4. **The champion/challenger backtest runs over 12 synthetic cases, not the
+   brief's illustrative "1,100"** — every surface using it says 12 plainly.
+   "Expected loss" (one of the brief's four example comparison metrics) is
+   omitted outright rather than invented — no default/loss data exists
+   anywhere in this codebase to honestly back that number.
+5. **Responsive polish covers the brief's one explicitly-named requirement
+   (checklist rail → dropdown below 1024px) plus the highest-traffic grids**
+   — not an exhaustive pass. `AnalyticsPanel`'s internal 2-column layouts
+   need container-based responsiveness (it's used as both a fixed 420px
+   panel and a wide page) that this pass didn't build.
+6. **No screenshot has been taken of any of this.** Every "verified" claim
+   in every phase's notes is tsc/vitest/build/curl — real, but not the same
+   as a human looking at spacing, alignment and whether it actually reads
+   as the Taktile/Alloy-style product the brief describes. This is the
+   first thing worth doing.

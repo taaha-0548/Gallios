@@ -56,11 +56,11 @@ export default function SettingsPage() {
               <dl className="flex flex-col gap-3 text-body">
                 <div className="flex items-center justify-between">
                   <dt className="text-text-tertiary">Staff ID</dt>
-                  <dd className="font-mono text-text">{session.staff.id}</dd>
+                  <dd className="text-text">{session.staff.id}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-text-tertiary">Role</dt>
-                  <dd className="font-mono text-text">{session.staff.role}</dd>
+                  <dd className="text-text">{session.staff.role}</dd>
                 </div>
               </dl>
               <p className="text-caption text-text-tertiary">
@@ -74,7 +74,7 @@ export default function SettingsPage() {
                 {Object.values(USE_CASE_REQUIREMENTS).map((product) => (
                   <Row key={product.title}>
                     <span className="text-body text-text">{product.title}</span>
-                    <span className="font-mono text-caption text-text-tertiary">{product.domains.length} domains</span>
+                    <span className="text-caption text-text-tertiary">{product.domains.length} domains</span>
                   </Row>
                 ))}
               </div>

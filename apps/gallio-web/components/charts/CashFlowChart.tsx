@@ -25,14 +25,14 @@ function CashFlowTooltip({ active, payload, label }: { active?: boolean; payload
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#4F46E5' }} />
             Money in
           </span>
-          <span className="font-mono tabular-nums text-text">Rs {point.moneyInPKR.toLocaleString()}</span>
+          <span className="tabular-nums text-text">Rs {point.moneyInPKR.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-text-secondary">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#C7D2FE' }} />
             Money out
           </span>
-          <span className="font-mono tabular-nums text-text">Rs {point.moneyOutPKR.toLocaleString()}</span>
+          <span className="tabular-nums text-text">Rs {point.moneyOutPKR.toLocaleString()}</span>
         </div>
         {point.salaryCredit && (
           <div className="mt-1 border-t border-border pt-1 text-text-secondary">

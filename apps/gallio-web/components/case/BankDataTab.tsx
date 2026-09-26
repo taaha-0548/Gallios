@@ -45,9 +45,9 @@ export function BankDataTab({ caseDetail }: { caseDetail: CaseDetail }) {
               <TableRow key={acc.institutionName}>
                 <TableCell className="font-medium text-text">{acc.institutionName}</TableCell>
                 <TableCell>{acc.accountType}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{acc.monthsOfHistory}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">Rs {acc.avgBalancePKR.toLocaleString()}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">Rs {acc.avgMonthlyInflowPKR.toLocaleString()}</TableCell>
+                <TableCell className="text-right tabular-nums">{acc.monthsOfHistory}</TableCell>
+                <TableCell className="text-right tabular-nums">Rs {acc.avgBalancePKR.toLocaleString()}</TableCell>
+                <TableCell className="text-right tabular-nums">Rs {acc.avgMonthlyInflowPKR.toLocaleString()}</TableCell>
                 <TableCell>
                   {acc.salaryDetected ? (
                     <CheckCircle2 size={15} className="text-success" />
@@ -81,7 +81,7 @@ export function BankDataTab({ caseDetail }: { caseDetail: CaseDetail }) {
               <TableRow key={src.source}>
                 <TableCell className="font-medium text-text">{src.source}</TableCell>
                 <TableCell>{src.frequency}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">Rs {src.avgAmountPKR.toLocaleString()}</TableCell>
+                <TableCell className="text-right tabular-nums">Rs {src.avgAmountPKR.toLocaleString()}</TableCell>
                 <TableCell>{src.lastReceivedAt}</TableCell>
               </TableRow>
             ))}

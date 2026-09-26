@@ -70,7 +70,7 @@ export function ChartCard({
             {tableRows.map((row, i) => (
               <TableRow key={i}>
                 {row.map((cell, j) => (
-                  <TableCell key={j} className={j > 0 ? 'text-right font-mono tabular-nums' : ''}>
+                  <TableCell key={j} className={j > 0 ? 'text-right tabular-nums' : ''}>
                     {cell}
                   </TableCell>
                 ))}

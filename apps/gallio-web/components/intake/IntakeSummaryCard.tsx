@@ -13,15 +13,15 @@ export function IntakeSummaryCard({ form, completenessPct }: { form: IntakeFormS
       <div className="flex flex-col gap-2 text-body">
         <div className="flex justify-between">
           <span className="text-text-secondary">Amount</span>
-          <span className="font-mono tabular-nums text-text">Rs {form.requestedAmountPKR.toLocaleString()}</span>
+          <span className="tabular-nums text-text">Rs {form.requestedAmountPKR.toLocaleString()}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-text-secondary">Tenure</span>
-          <span className="font-mono tabular-nums text-text">{form.tenureMonths} months</span>
+          <span className="tabular-nums text-text">{form.tenureMonths} months</span>
         </div>
         <div className="flex justify-between">
           <span className="text-text-secondary">Est. instalment</span>
-          <span className="font-mono tabular-nums text-text">Rs {estimatedInstalment.toLocaleString()}/mo</span>
+          <span className="tabular-nums text-text">Rs {estimatedInstalment.toLocaleString()}/mo</span>
         </div>
       </div>
       <div className="mt-1 flex flex-col gap-1.5">

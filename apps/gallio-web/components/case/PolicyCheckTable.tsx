@@ -29,8 +29,8 @@ export function PolicyCheckTable({ rows }: { rows: PolicyCheckRow[] }) {
             <TableRow key={row.rule}>
               <TableCell className="text-text">{row.rule}</TableCell>
               <TableCell className="text-text-tertiary">{row.source}</TableCell>
-              <TableCell className="font-mono tabular-nums">{row.applicantValue}</TableCell>
-              <TableCell className="font-mono tabular-nums">{row.limit}</TableCell>
+              <TableCell className="tabular-nums">{row.applicantValue}</TableCell>
+              <TableCell className="tabular-nums">{row.limit}</TableCell>
               <TableCell>
                 <StatusBadge tone={meta.tone} icon={meta.icon} label={meta.label} />
               </TableCell>

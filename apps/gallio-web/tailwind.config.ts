@@ -45,24 +45,21 @@ const config: Config = {
           manual: { tint: 'var(--category-manual-tint)', ink: 'var(--category-manual-ink)' },
         },
 
-        // ── Legacy keys — kept only so screens not yet rebuilt in this redesign
-        // (tracked in REDESIGN_NOTES.md "Screens not yet migrated") keep resolving
-        // to *a* real color instead of breaking outright. Every one of these maps
-        // onto the same light-theme tokens above. Delete a legacy key only once
-        // grep finds zero remaining consumers of it. Do not use these in new code
-        // — use the canonical keys above instead.
+        // `background`/`foreground`/`muted` started in Phase 1 as a transitional
+        // shim for screens not yet rebuilt, but every screen has been rebuilt as
+        // of Phase 7 — what's left using them now (confirmed by grep, Phase 8)
+        // is the shadcn-generated primitives themselves (button.tsx bg-background,
+        // badge.tsx/table.tsx/sheet.tsx text-foreground, every ui/*.tsx's
+        // bg-muted/text-muted-foreground hover states). These three keys are
+        // therefore permanent baseline plumbing, not legacy debt — do not remove
+        // them without also editing every components/ui/*.tsx consumer.
+        // `status.*` (the other half of Phase 1's transitional shim) had zero
+        // remaining consumers by Phase 8 and was removed outright.
         background: 'var(--canvas)',
         foreground: 'var(--text)',
         muted: {
           DEFAULT: 'var(--text-tertiary)',
           foreground: 'var(--muted-foreground)',
-        },
-        status: {
-          pending: 'var(--warning)',
-          granted: 'var(--success)',
-          denied: 'var(--danger)',
-          expired: 'var(--neutral)',
-          revoked: 'var(--info)',
         },
 
         // shadcn/ui generated-primitive alias layer (button, badge, dialog,
@@ -112,13 +109,8 @@ const config: Config = {
         'title-sm': ['16px', { lineHeight: '24px' }],
         title: ['20px', { lineHeight: '28px' }],
         figure: ['32px', { lineHeight: '40px', letterSpacing: '-0.02em' }],
-
-        // Deprecated aliases from the pre-redesign scale — kept only for screens
-        // not yet rebuilt (see REDESIGN_NOTES.md). Do not use in new code.
-        micro: ['12px', { lineHeight: '16px' }],
-        md: ['14px', { lineHeight: '20px' }],
-        'display-sm': ['16px', { lineHeight: '24px' }],
-        display: ['32px', { lineHeight: '40px', letterSpacing: '-0.02em' }],
+        // The pre-redesign scale's micro/md/display/display-sm aliases had zero
+        // remaining consumers by Phase 8 (every screen rebuilt) and were removed.
       },
       borderRadius: {
         // Buttons/inputs/badges use the 8px base; cards/panels/flow nodes use
@@ -136,8 +128,12 @@ const config: Config = {
         // Neither is a heavy drop shadow — see brief §3.3.
         node: 'var(--elevation-node)',
         float: 'var(--elevation-float)',
-        // Deprecated aliases — see borderRadius note above.
-        panel: 'none',
+        // `raised` is the same value as `float` under an older name — kept
+        // because every shadcn-generated primitive (alert-dialog, dialog,
+        // dropdown-menu) uses shadow-raised directly; not legacy debt, same
+        // status as background/foreground/muted above. `panel` (the old
+        // "no shadow, just a border" alias) had zero remaining consumers by
+        // Phase 8 and was removed.
         raised: 'var(--elevation-float)',
       },
     },

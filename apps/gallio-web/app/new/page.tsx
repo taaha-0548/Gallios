@@ -279,7 +279,7 @@ function FieldReadOnly({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1">
       <label className="text-body-strong font-medium text-text">{label}</label>
-      <div className="flex h-10 items-center rounded-md border border-border bg-surface-muted px-3 font-mono text-body text-text">{value}</div>
+      <div className="flex h-10 items-center rounded-md border border-border bg-surface-muted px-3 text-body text-text">{value}</div>
     </div>
   );
 }

@@ -102,7 +102,7 @@ export function NumberField({
           value={value || ''}
           onChange={(e) => onChange(Number(e.target.value) || 0)}
           onBlur={onBlur}
-          className="w-full min-w-0 bg-transparent font-mono text-body text-text focus:outline-none"
+          className="w-full min-w-0 bg-transparent text-body text-text focus:outline-none"
         />
       </div>
     </FieldWrapper>

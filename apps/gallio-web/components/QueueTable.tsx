@@ -63,7 +63,7 @@ export function buildQueueColumns(onAssignToMe: (id: string) => void): ColumnDef
       header: 'Application',
       cell: ({ row }) => (
         <div>
-          <div className="font-mono text-body-strong font-medium text-text">{row.original.id}</div>
+          <div className="text-body-strong font-medium text-text">{row.original.id}</div>
           <div className="text-caption text-text-tertiary">{row.original.product}</div>
         </div>
       ),
@@ -74,7 +74,7 @@ export function buildQueueColumns(onAssignToMe: (id: string) => void): ColumnDef
       cell: ({ row }) => (
         <div>
           <div className="text-body-strong font-medium text-text">{row.original.applicantName}</div>
-          <div className="font-mono text-caption text-text-tertiary">{row.original.cnicMasked}</div>
+          <div className="text-caption text-text-tertiary">{row.original.cnicMasked}</div>
         </div>
       ),
     },
@@ -87,13 +87,13 @@ export function buildQueueColumns(onAssignToMe: (id: string) => void): ColumnDef
       accessorKey: 'amountPKR',
       header: () => <span className="block text-right">Amount</span>,
       cell: ({ row }) => (
-        <span className="block text-right font-mono tabular-nums text-text">Rs {row.original.amountPKR.toLocaleString()}</span>
+        <span className="block text-right tabular-nums text-text">Rs {row.original.amountPKR.toLocaleString()}</span>
       ),
     },
     {
       accessorKey: 'tenureMonths',
       header: () => <span className="block text-right">Tenure</span>,
-      cell: ({ row }) => <span className="block text-right font-mono tabular-nums text-text">{row.original.tenureMonths}mo</span>,
+      cell: ({ row }) => <span className="block text-right tabular-nums text-text">{row.original.tenureMonths}mo</span>,
     },
     {
       accessorKey: 'recommendation',
@@ -109,7 +109,7 @@ export function buildQueueColumns(onAssignToMe: (id: string) => void): ColumnDef
         const pct = total > 0 ? (done / total) * 100 : 0;
         return (
           <div className="flex items-center gap-2">
-            <span className="w-10 shrink-0 font-mono text-caption tabular-nums text-text-secondary">
+            <span className="w-10 shrink-0 text-caption tabular-nums text-text-secondary">
               {done}/{total}
             </span>
             <div className="h-1 w-14 overflow-hidden rounded-full bg-surface-muted">

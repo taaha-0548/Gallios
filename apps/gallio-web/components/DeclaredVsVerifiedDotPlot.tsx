@@ -31,7 +31,7 @@ export function DeclaredVsVerifiedDotPlot({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 text-right font-mono text-caption tabular-nums text-text-tertiary">
+      <span className="w-24 shrink-0 text-right text-caption tabular-nums text-text-tertiary">
         {declared.toLocaleString()}
       </span>
       <div className="relative h-4 flex-1">
@@ -48,7 +48,7 @@ export function DeclaredVsVerifiedDotPlot({
           title="Verified"
         />
       </div>
-      <span className={cn('w-24 shrink-0 font-mono text-caption tabular-nums', className)}>{verified.toLocaleString()}</span>
+      <span className={cn('w-24 shrink-0 text-caption tabular-nums', className)}>{verified.toLocaleString()}</span>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export function ChartTooltip({ active, payload, label }: TooltipProps<number, st
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
               {entry.name}
             </span>
-            <span className="font-mono tabular-nums text-text">{entry.value}</span>
+            <span className="tabular-nums text-text">{entry.value}</span>
           </div>
         ))}
       </div>

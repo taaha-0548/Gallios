@@ -70,7 +70,7 @@ export function VerificationTable({ rows, exposureMatches }: { rows: Verificatio
                   {m.bureauLenderName ?? '—'}
                   {!m.matched && ' (Not declared)'}
                 </span>
-                <span className="font-mono tabular-nums text-text">Rs {m.amountPKR.toLocaleString()}</span>
+                <span className="tabular-nums text-text">Rs {m.amountPKR.toLocaleString()}</span>
               </div>
             ))}
           </div>

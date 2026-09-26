@@ -20,7 +20,7 @@ export function CnicDisplay({
   const [revealed, setRevealed] = useState(false);
 
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-body text-text-secondary">
+    <span className="inline-flex items-center gap-1.5 text-body text-text-secondary">
       {revealed ? full : masked}
       <button
         type="button"

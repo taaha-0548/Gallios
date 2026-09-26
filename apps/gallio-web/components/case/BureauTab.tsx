@@ -72,9 +72,9 @@ export function BureauTab({ caseDetail }: { caseDetail: CaseDetail }) {
                 <TableCell className="font-medium text-text">{f.lenderName}</TableCell>
                 <TableCell>{f.type}</TableCell>
                 <TableCell>{f.secured ? 'Yes' : 'No'}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{f.limitPKR ? `Rs ${f.limitPKR.toLocaleString()}` : '—'}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">Rs {f.outstandingPKR.toLocaleString()}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-right tabular-nums">{f.limitPKR ? `Rs ${f.limitPKR.toLocaleString()}` : '—'}</TableCell>
+                <TableCell className="text-right tabular-nums">Rs {f.outstandingPKR.toLocaleString()}</TableCell>
+                <TableCell className="text-right tabular-nums">
                   {f.monthlyInstalmentPKR ? `Rs ${f.monthlyInstalmentPKR.toLocaleString()}` : '—'}
                 </TableCell>
                 <TableCell className="capitalize">{f.status}</TableCell>

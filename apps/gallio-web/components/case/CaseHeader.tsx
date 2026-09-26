@@ -58,7 +58,7 @@ export function CaseHeader({
             <span>·</span>
             <span>{getSegmentLabel(caseDetail.segment)}</span>
             <span>·</span>
-            <span className="font-mono">{caseDetail.id}</span>
+            <span>{caseDetail.id}</span>
             <span>·</span>
             <span>Rs {caseDetail.amountPKR.toLocaleString()}</span>
             <span>·</span>
