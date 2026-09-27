@@ -94,9 +94,15 @@ def predict_risk_and_score(
     # 4. Predict P(default)
     p_default = float(clf.predict_proba(scaled_vector)[0, 1])
 
-    # 5. Convert P(default) to Score (300 - 900 Scale)
-    # Lower P(default) -> Higher Score
-    raw_score = 300.0 + (1.0 - p_default) * 600.0
+    # 5. Convert P(default) to Score (International Banking PDO Scorecard Alignment)
+    # Formula: Score = Offset + Factor * ln((1 - P(default)) / P(default))
+    # Parameters: PDO = 50 points, Base Score = 620 at 100:1 odds
+    p_bounded = float(np.clip(p_default, 0.0001, 0.9999))
+    good_bad_odds = (1.0 - p_bounded) / p_bounded
+    pdo_factor = 50.0 / np.log(2.0)
+    pdo_offset = 620.0 - pdo_factor * np.log(100.0)
+
+    raw_score = pdo_offset + pdo_factor * np.log(good_bad_odds)
     credit_score = round(max(300, min(900, raw_score)))
 
     # 6. Risk Segment Determination
