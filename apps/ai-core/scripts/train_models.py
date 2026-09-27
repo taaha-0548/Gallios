@@ -49,7 +49,6 @@ USE_CASE_FEATURES = {
     "car_loan": [
         "monthly_income",
         "dbr",
-        "dti",
         "car_ltv",
         "credit_utilization",
         "payment_success_rate",
@@ -58,8 +57,6 @@ USE_CASE_FEATURES = {
     "home_loan": [
         "monthly_income",
         "dbr",
-        "dti",
-        "home_ltv",
         "asset_coverage",
         "payment_success_rate",
         "credit_history_length",

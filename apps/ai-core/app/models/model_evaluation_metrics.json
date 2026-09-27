@@ -1,85 +1,85 @@
 {
   "bnpl": {
-    "train_roc_auc": 0.9947,
-    "val_roc_auc": 0.9838,
-    "test_roc_auc": 0.9965,
-    "test_pr_auc": 0.9992,
-    "test_f1": 0.9896,
-    "test_precision": 0.9958,
-    "test_recall": 0.9834,
-    "test_brier_score": 0.0159,
-    "test_ks_stat": 0.9834,
+    "train_roc_auc": 0.7157,
+    "val_roc_auc": 0.7468,
+    "test_roc_auc": 0.6583,
+    "test_pr_auc": 0.1952,
+    "test_f1": 0.0,
+    "test_precision": 0.0,
+    "test_recall": 0.0,
+    "test_brier_score": 0.0985,
+    "test_ks_stat": 0.3302,
     "confusion_matrix": [
       [
-        58,
-        1
+        266,
+        0
       ],
       [
-        4,
-        237
+        34,
+        0
       ]
     ]
   },
   "car_loan": {
-    "train_roc_auc": 0.995,
-    "val_roc_auc": 0.984,
-    "test_roc_auc": 0.9961,
-    "test_pr_auc": 0.9991,
-    "test_f1": 0.9916,
-    "test_precision": 1.0,
-    "test_recall": 0.9834,
-    "test_brier_score": 0.0153,
-    "test_ks_stat": 0.9876,
+    "train_roc_auc": 0.7167,
+    "val_roc_auc": 0.743,
+    "test_roc_auc": 0.6569,
+    "test_pr_auc": 0.1975,
+    "test_f1": 0.0,
+    "test_precision": 0.0,
+    "test_recall": 0.0,
+    "test_brier_score": 0.0984,
+    "test_ks_stat": 0.362,
     "confusion_matrix": [
       [
-        59,
+        266,
         0
       ],
       [
-        4,
-        237
+        34,
+        0
       ]
     ]
   },
   "home_loan": {
-    "train_roc_auc": 0.995,
-    "val_roc_auc": 0.9841,
-    "test_roc_auc": 0.9955,
-    "test_pr_auc": 0.999,
-    "test_f1": 0.9937,
-    "test_precision": 1.0,
-    "test_recall": 0.9876,
-    "test_brier_score": 0.0158,
-    "test_ks_stat": 0.9876,
+    "train_roc_auc": 0.7137,
+    "val_roc_auc": 0.7409,
+    "test_roc_auc": 0.6598,
+    "test_pr_auc": 0.1944,
+    "test_f1": 0.0,
+    "test_precision": 0.0,
+    "test_recall": 0.0,
+    "test_brier_score": 0.0992,
+    "test_ks_stat": 0.3145,
     "confusion_matrix": [
       [
-        59,
-        0
+        264,
+        2
       ],
       [
-        3,
-        238
+        34,
+        0
       ]
     ]
   },
   "sme_lending": {
-    "train_roc_auc": 0.995,
-    "val_roc_auc": 0.9838,
-    "test_roc_auc": 0.9954,
-    "test_pr_auc": 0.999,
-    "test_f1": 0.9937,
-    "test_precision": 1.0,
-    "test_recall": 0.9876,
-    "test_brier_score": 0.017,
-    "test_ks_stat": 0.9876,
+    "train_roc_auc": 0.7137,
+    "val_roc_auc": 0.7409,
+    "test_roc_auc": 0.6597,
+    "test_pr_auc": 0.1943,
+    "test_f1": 0.0,
+    "test_precision": 0.0,
+    "test_recall": 0.0,
+    "test_brier_score": 0.0992,
+    "test_ks_stat": 0.312,
     "confusion_matrix": [
       [
-        59,
-        0
+        264,
+        2
       ],
       [
-        3,
-        238
+        34,
+        0
       ]
     ]
   }

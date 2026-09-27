@@ -81,7 +81,18 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     p_default = ml_res["defaultProbability"]
     risk_segment = ml_res["riskSegment"]
 
-    business_health_score = round((1.0 - p_default) * 100)
+    # 3. Operational Business Health Index (0 - 100)
+    # Measures operational health independently from repayment credit risk
+    de_ratio_val = _safe_div(liabilities, equity) if equity > 0 else 1.5
+    de_health = max(0.0, min(1.0, 1.0 - (de_ratio_val / 3.0)))
+    margin = _safe_div(fin.get("netProfit", 0), fin.get("totalRevenue", 1)) if fin.get("totalRevenue") else 0.10
+    margin_health = max(0.0, min(1.0, margin / 0.20))
+    cashflow_health = 1.0 if op_cashflow > 0 else 0.0
+    fbr_health = 1.0 if fbr_compliant else 0.50
+
+    business_health_score = round(
+        (0.35 * de_health + 0.25 * margin_health + 0.25 * cashflow_health + 0.15 * fbr_health) * 100
+    )
 
     flags.extend(ml_res["riskIncreasingFactors"])
 

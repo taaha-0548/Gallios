@@ -17,9 +17,16 @@ import statsmodels.api as sm
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 
+def _clean_numeric(series: pd.Series) -> pd.Series:
+    return pd.to_numeric(
+        series.astype(str).str.replace("$", "", regex=False).str.replace(",", "", regex=False),
+        errors="coerce"
+    ).fillna(0.0)
+
+
 def calculate_iv_woe(df: pd.DataFrame, feature: str, target: str, bins=10):
     try:
-        s = pd.to_numeric(df[feature], errors="coerce").fillna(0)
+        s = _clean_numeric(df[feature])
         if s.nunique() <= 2:
             binned = s
         else:
@@ -77,7 +84,7 @@ def run_feature_analysis(csv_path: str):
 
     print("Computing feature statistics, univariate Logit models, and Information Value...")
     for feat in candidate_features:
-        series = pd.to_numeric(df[feat], errors="coerce").fillna(0.0)
+        series = _clean_numeric(df[feat])
         missing_pct = float(df[feat].isna().mean() * 100)
         mean_val = float(series.mean())
         std_val = float(series.std())
@@ -119,8 +126,8 @@ def run_feature_analysis(csv_path: str):
         })
 
     print("Computing Variance Inflation Factor (VIF)...")
-    X_matrix = df[candidate_features].apply(pd.to_numeric, errors="coerce").fillna(0.0)
-    X_scaled = (X_matrix - X_matrix.mean()) / (X_matrix.std() + 1e-6)
+    cleaned_df = pd.DataFrame({f: _clean_numeric(df[f]) for f in candidate_features})
+    X_scaled = (cleaned_df - cleaned_df.mean()) / (cleaned_df.std() + 1e-6)
     X_scaled = sm.add_constant(X_scaled)
 
     vif_data = []

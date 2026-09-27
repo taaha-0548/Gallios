@@ -2,7 +2,7 @@
 Per Use-Case Multicollinearity (VIF) Analysis Script
 =====================================================
 Calculates Variance Inflation Factor (VIF) for each of the 4 use-case feature sets
-to ensure no severe multicollinearity exists within any specific model feature set.
+using the exact shared feature mappings from train_models.py.
 """
 
 import os
@@ -11,39 +11,7 @@ import pandas as pd
 import statsmodels.api as sm
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
-USE_CASE_FEATURES = {
-    "bnpl": [
-        "monthly_income",
-        "dbr",
-        "credit_utilization",
-        "payment_success_rate",
-        "cash_flow_stability",
-    ],
-    "car_loan": [
-        "monthly_income",
-        "dbr",
-        "car_ltv",
-        "credit_utilization",
-        "payment_success_rate",
-        "credit_history_length",
-    ],
-    "home_loan": [
-        "monthly_income",
-        "dbr",
-        "asset_coverage",
-        "payment_success_rate",
-        "credit_history_length",
-    ],
-    "sme_lending": [
-        "monthly_income",
-        "dbr",
-        "de_ratio",
-        "profit_margin",
-        "cash_flow_stability",
-        "payment_success_rate",
-        "credit_history_length",
-    ],
-}
+from train_models import USE_CASE_FEATURES
 
 
 def calculate_usecase_vif(csv_path: str):

@@ -2,33 +2,33 @@
   "bnpl": [
     {
       "feature": "monthly_income",
-      "vif": 1.07
+      "vif": 1.03
     },
     {
       "feature": "dbr",
-      "vif": 2.45
+      "vif": 2.46
     },
     {
       "feature": "credit_utilization",
-      "vif": 2.57
+      "vif": 2.53
     },
     {
       "feature": "payment_success_rate",
-      "vif": 1.36
+      "vif": 9.11
     },
     {
       "feature": "cash_flow_stability",
-      "vif": 1.46
+      "vif": 9.2
     }
   ],
   "car_loan": [
     {
       "feature": "monthly_income",
-      "vif": 1.0
+      "vif": 1.01
     },
     {
       "feature": "dbr",
-      "vif": 2.45
+      "vif": 2.46
     },
     {
       "feature": "car_ltv",
@@ -36,51 +36,47 @@
     },
     {
       "feature": "credit_utilization",
-      "vif": 2.54
+      "vif": 2.53
     },
     {
       "feature": "payment_success_rate",
-      "vif": 1.32
+      "vif": 1.39
     },
     {
       "feature": "credit_history_length",
-      "vif": 1.27
+      "vif": 1.35
     }
   ],
   "home_loan": [
     {
       "feature": "monthly_income",
-      "vif": 1.07
+      "vif": 1.03
     },
     {
       "feature": "dbr",
-      "vif": 1.05
+      "vif": 1.03
     },
     {
       "feature": "asset_coverage",
-      "vif": 1.42
+      "vif": 9.53
     },
     {
       "feature": "payment_success_rate",
-      "vif": 1.54
+      "vif": 9.12
     },
     {
       "feature": "credit_history_length",
-      "vif": 1.28
+      "vif": 1.4
     }
   ],
   "sme_lending": [
     {
       "feature": "monthly_income",
-      "vif": 1.08
+      "vif": 1.04
     },
     {
       "feature": "dbr",
-      "vif": 1128.26
-    },
-    {
-      "feature": "de_ratio",
-      "vif": 1126.6
+      "vif": 1.03
     },
     {
       "feature": "profit_margin",
@@ -88,15 +84,15 @@
     },
     {
       "feature": "cash_flow_stability",
-      "vif": 1.46
+      "vif": 9.55
     },
     {
       "feature": "payment_success_rate",
-      "vif": 1.57
+      "vif": 9.13
     },
     {
       "feature": "credit_history_length",
-      "vif": 1.28
+      "vif": 1.4
     }
   ]
 }
