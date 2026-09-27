@@ -1,0 +1,197 @@
+{
+  "bnpl": {
+    "intercept": 6.8548,
+    "features": [
+      {
+        "feature": "monthly_income",
+        "coefficient": 0.0802,
+        "odds_ratio": 1.0835,
+        "p_value": 0.5041,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "dbr",
+        "coefficient": 6.2258,
+        "odds_ratio": 505.6248,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "credit_utilization",
+        "coefficient": 0.5119,
+        "odds_ratio": 1.6685,
+        "p_value": 0.9482,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "payment_success_rate",
+        "coefficient": 0.3529,
+        "odds_ratio": 1.4232,
+        "p_value": 0.1147,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "cash_flow_stability",
+        "coefficient": 0.0161,
+        "odds_ratio": 1.0162,
+        "p_value": 0.9224,
+        "risk_direction": "Risk-Increasing"
+      }
+    ]
+  },
+  "car_loan": {
+    "intercept": 8.0284,
+    "features": [
+      {
+        "feature": "monthly_income",
+        "coefficient": 0.0878,
+        "odds_ratio": 1.0918,
+        "p_value": 0.43,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "dbr",
+        "coefficient": 3.7332,
+        "odds_ratio": 41.8133,
+        "p_value": 0.9433,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "dti",
+        "coefficient": 3.7416,
+        "odds_ratio": 42.1654,
+        "p_value": 0.71,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "car_ltv",
+        "coefficient": -0.0,
+        "odds_ratio": 1.0,
+        "p_value": 1.0,
+        "risk_direction": "Risk-Reducing"
+      },
+      {
+        "feature": "credit_utilization",
+        "coefficient": 0.3369,
+        "odds_ratio": 1.4006,
+        "p_value": 0.9583,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "payment_success_rate",
+        "coefficient": 0.3488,
+        "odds_ratio": 1.4174,
+        "p_value": 0.1122,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "credit_history_length",
+        "coefficient": -0.0702,
+        "odds_ratio": 0.9322,
+        "p_value": 0.7977,
+        "risk_direction": "Risk-Reducing"
+      }
+    ]
+  },
+  "home_loan": {
+    "intercept": 8.2837,
+    "features": [
+      {
+        "feature": "monthly_income",
+        "coefficient": 0.0656,
+        "odds_ratio": 1.0678,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "dbr",
+        "coefficient": 3.9618,
+        "odds_ratio": 52.552,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "dti",
+        "coefficient": 3.9843,
+        "odds_ratio": 53.7478,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "home_ltv",
+        "coefficient": 0.0,
+        "odds_ratio": 1.0,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Reducing"
+      },
+      {
+        "feature": "asset_coverage",
+        "coefficient": 0.063,
+        "odds_ratio": 1.065,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "payment_success_rate",
+        "coefficient": 0.3034,
+        "odds_ratio": 1.3544,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "credit_history_length",
+        "coefficient": -0.0754,
+        "odds_ratio": 0.9274,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Reducing"
+      }
+    ]
+  },
+  "sme_lending": {
+    "intercept": 7.1663,
+    "features": [
+      {
+        "feature": "monthly_income",
+        "coefficient": 0.0505,
+        "odds_ratio": 1.0518,
+        "p_value": 0.5133,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "dbr",
+        "coefficient": 6.8756,
+        "odds_ratio": 968.4003,
+        "p_value": 0.0,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "profit_margin",
+        "coefficient": -0.0,
+        "odds_ratio": 1.0,
+        "p_value": 1.0,
+        "risk_direction": "Risk-Reducing"
+      },
+      {
+        "feature": "cash_flow_stability",
+        "coefficient": 0.0736,
+        "odds_ratio": 1.0764,
+        "p_value": 0.9295,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "payment_success_rate",
+        "coefficient": 0.2856,
+        "odds_ratio": 1.3306,
+        "p_value": 0.1165,
+        "risk_direction": "Risk-Increasing"
+      },
+      {
+        "feature": "credit_history_length",
+        "coefficient": -0.0845,
+        "odds_ratio": 0.919,
+        "p_value": 0.7911,
+        "risk_direction": "Risk-Reducing"
+      }
+    ]
+  }
+}

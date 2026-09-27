@@ -1,0 +1,102 @@
+{
+  "bnpl": [
+    {
+      "feature": "monthly_income",
+      "vif": 1.07
+    },
+    {
+      "feature": "dbr",
+      "vif": 2.45
+    },
+    {
+      "feature": "credit_utilization",
+      "vif": 2.57
+    },
+    {
+      "feature": "payment_success_rate",
+      "vif": 1.36
+    },
+    {
+      "feature": "cash_flow_stability",
+      "vif": 1.46
+    }
+  ],
+  "car_loan": [
+    {
+      "feature": "monthly_income",
+      "vif": 1.0
+    },
+    {
+      "feature": "dbr",
+      "vif": 2.45
+    },
+    {
+      "feature": "car_ltv",
+      "vif": 1.0
+    },
+    {
+      "feature": "credit_utilization",
+      "vif": 2.54
+    },
+    {
+      "feature": "payment_success_rate",
+      "vif": 1.32
+    },
+    {
+      "feature": "credit_history_length",
+      "vif": 1.27
+    }
+  ],
+  "home_loan": [
+    {
+      "feature": "monthly_income",
+      "vif": 1.07
+    },
+    {
+      "feature": "dbr",
+      "vif": 1.05
+    },
+    {
+      "feature": "asset_coverage",
+      "vif": 1.42
+    },
+    {
+      "feature": "payment_success_rate",
+      "vif": 1.54
+    },
+    {
+      "feature": "credit_history_length",
+      "vif": 1.28
+    }
+  ],
+  "sme_lending": [
+    {
+      "feature": "monthly_income",
+      "vif": 1.08
+    },
+    {
+      "feature": "dbr",
+      "vif": 1128.26
+    },
+    {
+      "feature": "de_ratio",
+      "vif": 1126.6
+    },
+    {
+      "feature": "profit_margin",
+      "vif": 1.01
+    },
+    {
+      "feature": "cash_flow_stability",
+      "vif": 1.46
+    },
+    {
+      "feature": "payment_success_rate",
+      "vif": 1.57
+    },
+    {
+      "feature": "credit_history_length",
+      "vif": 1.28
+    }
+  ]
+}
