@@ -93,6 +93,13 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         (0.35 * de_health + 0.25 * margin_health + 0.25 * cashflow_health + 0.15 * fbr_health) * 100
     )
 
+    # 4. SME Dual-Score Risk Segmentation
+    # Evaluates riskSegment from the weaker of credit score and business health score per contract
+    if business_health_score < 40 and risk_segment != "declined":
+        risk_segment = "high_risk"
+    elif business_health_score < 60 and risk_segment == "low_risk":
+        risk_segment = "medium_risk"
+
     flags.extend(ml_res["riskIncreasingFactors"])
 
     # Domain Soft Flags

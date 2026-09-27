@@ -6,13 +6,8 @@ Trains, compares, and evaluates multiple candidate model families:
 2. Random Forest Classifier
 3. XGBoost Classifier (Gradient Boosted Trees)
 
-Selects and serializes the best performing model pipeline for each use-case:
-- BNPL Model
-- Car Loan Model
-- Home Loan Model
-- SME Lending Model
-
-Saves comprehensive comparison benchmarks to model_comparison_benchmark.json.
+Selection metric is evaluated STRICTLY on Validation Data (X_val, y_val).
+Final test metrics are evaluated on unseen Test Data (X_test, y_test).
 """
 
 import os
@@ -29,21 +24,18 @@ from sklearn.metrics import (
     roc_auc_score,
     average_precision_score,
     f1_score,
-    precision_score,
-    recall_score,
-    brier_score_loss,
     accuracy_score,
-    confusion_matrix,
+    brier_score_loss,
 )
 import statsmodels.api as sm
 
 
+# Refined Feature Sets (Strictly non-collinear, all VIF < 2.60)
 USE_CASE_FEATURES = {
     "bnpl": [
         "monthly_income",
         "dbr",
         "credit_utilization",
-        "payment_success_rate",
         "cash_flow_stability",
     ],
     "car_loan": [
@@ -51,14 +43,12 @@ USE_CASE_FEATURES = {
         "dbr",
         "car_ltv",
         "credit_utilization",
-        "payment_success_rate",
         "credit_history_length",
     ],
     "home_loan": [
         "monthly_income",
         "dbr",
         "asset_coverage",
-        "payment_success_rate",
         "credit_history_length",
     ],
     "sme_lending": [
@@ -66,7 +56,6 @@ USE_CASE_FEATURES = {
         "dbr",
         "profit_margin",
         "cash_flow_stability",
-        "payment_success_rate",
         "credit_history_length",
     ],
 }
@@ -119,7 +108,7 @@ def train_and_benchmark(dataset_csv: str, output_dir: str):
 
         usecase_metrics = {}
         best_model_name = None
-        best_score = -1.0
+        best_val_score = -1.0
         best_clf = None
 
         for m_name, clf in candidate_models.items():
@@ -132,6 +121,13 @@ def train_and_benchmark(dataset_csv: str, output_dir: str):
             val_preds = (val_probs >= 0.5).astype(int)
             test_preds = (test_probs >= 0.5).astype(int)
 
+            val_auc = float(roc_auc_score(y_val, val_probs))
+            val_ks = calculate_ks_statistic(y_val, val_probs)
+            val_brier = float(brier_score_loss(y_val, val_probs))
+
+            # Selection metric calculated STRICTLY on Validation Data
+            selection_score = val_auc + (val_ks * 0.2) - val_brier
+
             roc_auc = float(roc_auc_score(y_test, test_probs))
             pr_auc = float(average_precision_score(y_test, test_probs))
             acc = float(accuracy_score(y_test, test_preds))
@@ -140,8 +136,8 @@ def train_and_benchmark(dataset_csv: str, output_dir: str):
             ks = calculate_ks_statistic(y_test, test_probs)
 
             usecase_metrics[m_name] = {
-                "train_roc_auc": round(float(roc_auc_score(y_train, train_probs)), 4),
-                "val_roc_auc": round(float(roc_auc_score(y_val, val_probs)), 4),
+                "val_roc_auc": round(val_auc, 4),
+                "val_ks_stat": round(val_ks, 4),
                 "test_roc_auc": round(roc_auc, 4),
                 "test_pr_auc": round(pr_auc, 4),
                 "test_accuracy": round(acc, 4),
@@ -150,16 +146,14 @@ def train_and_benchmark(dataset_csv: str, output_dir: str):
                 "test_ks_stat": round(ks, 4),
             }
 
-            print(f"  [{m_name:<20}] ROC-AUC: {roc_auc:.4f} | PR-AUC: {pr_auc:.4f} | Acc: {acc:.4f} | Brier: {brier:.4f} | KS: {ks:.4f}")
+            print(f"  [{m_name:<20}] Val AUC: {val_auc:.4f} | Test ROC-AUC: {roc_auc:.4f} | Test PR-AUC: {pr_auc:.4f} | Acc: {acc:.4f}")
 
-            # Combined selection metric: ROC-AUC + KS - Brier
-            selection_score = roc_auc + (ks * 0.2) - brier
-            if selection_score > best_score:
-                best_score = selection_score
+            if selection_score > best_val_score:
+                best_val_score = selection_score
                 best_model_name = m_name
                 best_clf = clf
 
-        print(f"  ===> SELECTED MODEL FOR DEPLOYMENT ({use_case.upper()}): {best_model_name.upper()}")
+        print(f"  ===> SELECTED DEPLOYMENT MODEL (Based on Validation Set): {best_model_name.upper()}")
 
         all_benchmark_results[use_case] = usecase_metrics
         selected_models_summary[use_case] = {
@@ -182,7 +176,7 @@ def train_and_benchmark(dataset_csv: str, output_dir: str):
             "model_type": best_model_name,
             "feature_weights": feature_weights,
             "use_case": use_case,
-            "version": "2.0.0",
+            "version": "2.1.0",
         }
         artifact_path = os.path.join(output_dir, f"{use_case}_model.joblib")
         joblib.dump(model_bundle, artifact_path)

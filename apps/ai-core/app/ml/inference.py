@@ -113,15 +113,24 @@ def predict_risk_and_score(
     else:
         risk_segment = "high_risk"
 
-    # 7. Model-Based Feature Contributions
-    # Evaluates contribution based on model type (Tree Importances or Linear Coefficients)
-    if hasattr(clf, "feature_importances_"):
-        importances = clf.feature_importances_
-        contributions = (scaled_vector[0] - np.mean(scaled_vector[0])) * importances
-    elif feature_weights is not None:
-        coefs = np.array(feature_weights)
-        contributions = scaled_vector[0] * coefs
-    else:
+    # 7. Model-Based Signed Feature Contributions (TreeSHAP for Tree Models / Coefficients for Linear Models)
+    try:
+        if hasattr(clf, "feature_importances_"):
+            import shap
+            explainer = shap.TreeExplainer(clf)
+            shap_values = explainer.shap_values(scaled_vector)
+            if isinstance(shap_values, list) and len(shap_values) > 1:
+                contributions = np.array(shap_values[1][0])
+            elif isinstance(shap_values, list):
+                contributions = np.array(shap_values[0][0])
+            else:
+                contributions = np.array(shap_values[0])
+        elif feature_weights is not None:
+            coefs = np.array(feature_weights)
+            contributions = scaled_vector[0] * coefs
+        else:
+            contributions = scaled_vector[0]
+    except Exception:
         contributions = scaled_vector[0]
 
     risk_increasing = []

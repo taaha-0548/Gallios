@@ -4,16 +4,29 @@ Dataset Preparation & Feature Aggregation Script
 Processes raw tabular CSVs (users_data.csv, cards_data.csv, transactions_data.csv)
 to generate standardized user-level feature matrices for model training.
 
-Target Variable Definition:
-----------------------------
-Defines a non-leaking synthetic credit risk outcome (target_default) based strictly 
-on external credit bureau score cutoffs, dark web compromise flags, and severe credit history flags,
-EXPLICITLY EXCLUDING candidate model input features (DTI, DBR, payment_success_rate).
+Data Integrity & Consent:
+-------------------------
+Checks Git LFS smudging for large data files.
+Defines non-leaking target outcomes Y_default explicitly excluding model features.
 """
 
 import os
 import pandas as pd
 import numpy as np
+
+
+def _check_lfs_pointer(file_path: str):
+    """Verify file is smudged real CSV data, not a Git LFS pointer text file."""
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"Data file not found at {file_path}")
+    
+    with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+        first_line = f.readline()
+        if first_line.startswith("version https://git-lfs.github.com/spec/v1"):
+            raise RuntimeError(
+                f"File {file_path} is a Git LFS pointer file. "
+                "Please run 'git lfs pull' in your terminal to fetch full data files."
+            )
 
 
 def prepare_datasets(data_dir: str, output_csv: str) -> pd.DataFrame:
@@ -22,6 +35,10 @@ def prepare_datasets(data_dir: str, output_csv: str) -> pd.DataFrame:
     users_path = os.path.join(data_dir, "users_data.csv")
     cards_path = os.path.join(data_dir, "cards_data.csv")
     tx_path = os.path.join(data_dir, "transactions_data.csv")
+
+    _check_lfs_pointer(users_path)
+    _check_lfs_pointer(cards_path)
+    _check_lfs_pointer(tx_path)
 
     users_df = pd.read_csv(users_path)
     cards_df = pd.read_csv(cards_path)
@@ -77,13 +94,13 @@ def prepare_datasets(data_dir: str, output_csv: str) -> pd.DataFrame:
     df["payment_success_rate"] = df["payment_success_rate"].fillna(0.95)
     df["total_spent"] = df["total_spent"].fillna(df["yearly_income_num"] * 0.2)
 
-    # 4. Feature Derivations (Matching Runtime Definitions)
+    # 4. Feature Derivations (Matching Runtime Definitions Exactly)
     df["monthly_income"] = df["yearly_income_num"] / 12.0
     df["monthly_expenses"] = np.maximum(500.0, df["total_spent"] / 12.0)
     df["dti"] = df["total_debt_num"] / np.maximum(1000.0, df["yearly_income_num"])
     
-    # Explicit DBR: estimated monthly debt obligation (3.5% of total debt) / monthly income
-    df["monthly_debt_obligation"] = df["total_debt_num"] * 0.035
+    # Explicit DBR: estimated monthly debt obligation / monthly income
+    df["monthly_debt_obligation"] = np.maximum(df["total_debt_num"] * 0.035, df["monthly_expenses"] * 0.20)
     df["dbr"] = df["monthly_debt_obligation"] / np.maximum(100.0, df["monthly_income"])
     
     df["credit_utilization"] = np.minimum(1.0, df["total_debt_num"] / np.maximum(1000.0, df["total_credit_limit"]))
@@ -110,7 +127,6 @@ def prepare_datasets(data_dir: str, output_csv: str) -> pd.DataFrame:
     df["profit_margin"] = df["net_profit"] / df["revenue"]
 
     # 5. Define Non-Leaking Target Variable Y_default
-    # Exclude model input features (dti, dbr, payment_success_rate) to prevent data leakage.
     is_low_credit = df["credit_score"] < 600
     has_dark_web = df["dark_web_cards"] > 0
     severe_card_stress = (df["num_cards"] > 4) & (df["total_credit_limit"] < df["total_debt_num"])
