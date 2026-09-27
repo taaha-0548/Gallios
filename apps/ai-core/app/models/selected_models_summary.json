@@ -1,0 +1,54 @@
+{
+  "bnpl": {
+    "selected_model": "random_forest",
+    "metrics": {
+      "train_roc_auc": 0.8981,
+      "val_roc_auc": 0.7281,
+      "test_roc_auc": 0.6978,
+      "test_pr_auc": 0.1873,
+      "test_accuracy": 0.8867,
+      "test_f1": 0.0,
+      "test_brier_score": 0.0976,
+      "test_ks_stat": 0.3625
+    }
+  },
+  "car_loan": {
+    "selected_model": "xgboost",
+    "metrics": {
+      "train_roc_auc": 0.8665,
+      "val_roc_auc": 0.7214,
+      "test_roc_auc": 0.6692,
+      "test_pr_auc": 0.175,
+      "test_accuracy": 0.8867,
+      "test_f1": 0.0,
+      "test_brier_score": 0.1007,
+      "test_ks_stat": 0.3748
+    }
+  },
+  "home_loan": {
+    "selected_model": "logistic_regression",
+    "metrics": {
+      "train_roc_auc": 0.7137,
+      "val_roc_auc": 0.7409,
+      "test_roc_auc": 0.6598,
+      "test_pr_auc": 0.1944,
+      "test_accuracy": 0.88,
+      "test_f1": 0.0,
+      "test_brier_score": 0.0992,
+      "test_ks_stat": 0.3145
+    }
+  },
+  "sme_lending": {
+    "selected_model": "logistic_regression",
+    "metrics": {
+      "train_roc_auc": 0.7137,
+      "val_roc_auc": 0.7409,
+      "test_roc_auc": 0.6597,
+      "test_pr_auc": 0.1943,
+      "test_accuracy": 0.88,
+      "test_f1": 0.0,
+      "test_brier_score": 0.0992,
+      "test_ks_stat": 0.312
+    }
+  }
+}

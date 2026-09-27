@@ -95,7 +95,11 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("auto_loan_experience_detected")
 
     banking_insts = aggregated_data.get("banking", {}).get("institutions", [])
-    bank_f = banking_insts[0].get("features", {}) if banking_insts else {}
+    bank_f = {}
+    for inst in banking_insts:
+        if inst.get("holderStatus", {}).get("sharingAllowed"):
+            bank_f = inst.get("features", {})
+            break
     if bank_f.get("fixedDeposits"):
         flags.append("strong_liquid_collateral_reserve")
 

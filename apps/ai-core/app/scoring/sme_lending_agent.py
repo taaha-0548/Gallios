@@ -39,9 +39,8 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         return _declined("banking_data_unavailable", ["missing_critical_domain"])
 
     banking_rollup = aggregated_data.get("banking", {}).get("rollup", {})
-    banking_insts  = aggregated_data.get("banking", {}).get("institutions", [])
-    bank_f         = banking_insts[0].get("features", {}) if banking_insts else {}
-    accounts       = bank_f.get("accounts", [{}])
+    bank_f = _get_domain_features(aggregated_data, "banking")
+    accounts = bank_f.get("accounts", [{}])
     avg_monthly_inflow  = accounts[0].get("avgMonthlyInflow", 0) if accounts else 0
     monthly_debt_service= banking_rollup.get("monthlyDebtService", 0)
 

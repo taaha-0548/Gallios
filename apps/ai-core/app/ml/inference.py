@@ -1,7 +1,8 @@
 """
 ML Prediction & Scoring Inference Engine
 ===========================================
-Loads trained Logistic Regression model bundles and executes runtime risk scoring:
+Loads trained model bundles (XGBoost / Random Forest / Logistic Regression) 
+and executes runtime risk scoring:
 1. Extract derived financial entities from runtime aggregated_data
 2. Vectorize and scale features
 3. Compute P(default)
@@ -73,13 +74,13 @@ def predict_risk_and_score(
     - riskSegment (low_risk | medium_risk | high_risk)
     - riskIncreasingFactors list
     - riskReducingFactors list
-    - raw_entities dict
+    - entities dict
     """
     bundle = load_model_bundle(use_case)
     clf = bundle["model"]
     scaler = bundle["scaler"]
     feature_names = bundle["features"]
-    coefs = bundle["coefficients"]
+    feature_weights = bundle.get("feature_weights") or bundle.get("coefficients")
 
     # 1. Extract Financial Entities
     entities = extract_runtime_entities(aggregated_data, use_case)
@@ -106,9 +107,16 @@ def predict_risk_and_score(
     else:
         risk_segment = "high_risk"
 
-    # 7. Model-Based Feature Contributions (z_i * w_i)
-    # Contribution > 0 increases default risk; Contribution < 0 reduces default risk
-    contributions = scaled_vector[0] * coefs
+    # 7. Model-Based Feature Contributions
+    # Evaluates contribution based on model type (Tree Importances or Linear Coefficients)
+    if hasattr(clf, "feature_importances_"):
+        importances = clf.feature_importances_
+        contributions = (scaled_vector[0] - np.mean(scaled_vector[0])) * importances
+    elif feature_weights is not None:
+        coefs = np.array(feature_weights)
+        contributions = scaled_vector[0] * coefs
+    else:
+        contributions = scaled_vector[0]
 
     risk_increasing = []
     risk_reducing = []
@@ -127,4 +135,5 @@ def predict_risk_and_score(
         "riskIncreasingFactors": risk_increasing,
         "riskReducingFactors": risk_reducing,
         "entities": entities,
+        "modelType": bundle.get("model_type", "logistic_regression"),
     }

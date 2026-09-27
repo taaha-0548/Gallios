@@ -108,9 +108,10 @@ def run_bnpl_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
 
     # Shariah / Wallet domain flags
     for inst in aggregated_data.get("wallet", {}).get("institutions", []):
-        for w in inst.get("features", {}).get("wallets", []):
-            if w.get("p2pShare", 0) > 0.80:
-                flags.append("high_p2p_transfer_velocity")
+        if inst.get("holderStatus", {}).get("sharingAllowed"):
+            for w in inst.get("features", {}).get("wallets", []):
+                if w.get("p2pShare", 0) > 0.80:
+                    flags.append("high_p2p_transfer_velocity")
 
     if utilization > 0.70:
         flags.append("high_interest_riba_exposure")

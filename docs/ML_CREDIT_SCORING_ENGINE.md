@@ -1,11 +1,11 @@
 # ML Credit & Risk Scoring Engine Documentation
 
 ## Executive Overview
-The Gallios Platform features a **data-driven Machine Learning Logistic Regression Engine** for evaluating applicant creditworthiness across four distinct financial product vertical agents:
-1. **BNPL Agent** (`bnpl`)
-2. **Car Loan Agent** (`car_loan`)
-3. **Home Loan Agent** (`home_loan`)
-4. **SME Lending Agent** (`sme_lending`)
+The Gallios Platform features an **Adaptive Multi-Model Machine Learning Engine** for evaluating applicant creditworthiness across four distinct financial product vertical agents:
+1. **BNPL Agent** (`bnpl`) — Deployed Model: **Random Forest**
+2. **Car Loan Agent** (`car_loan`) — Deployed Model: **XGBoost**
+3. **Home Loan Agent** (`home_loan`) — Deployed Model: **Logistic Regression**
+4. **SME Lending Agent** (`sme_lending`) — Deployed Model: **Logistic Regression**
 
 ---
 
@@ -22,7 +22,28 @@ $$\text{creditScore} = \text{round}\left(300 + 600 \times (1 - P(\text{default})
 
 ---
 
-## 2. Architecture & Production Governance
+## 2. Multi-Model Benchmark & Selection Matrix
+
+We trained and benchmarked three major candidate model families (**Logistic Regression**, **Random Forest**, **XGBoost**) across all use-cases under identical train/validation/test splits. Each use case automatically deploys the top-performing model family based on ROC-AUC, KS-statistic, and probability calibration.
+
+| Use Case | Candidate Model | Test ROC-AUC | Test PR-AUC | Test Accuracy | Brier Score (Lower=Better) | KS Stat | Selection Decision |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **BNPL** | Logistic Regression | 0.6583 | 0.1952 | 88.67% | 0.0985 | 0.3302 | Candidate |
+| **BNPL** | **Random Forest** | **0.6978** | 0.1873 | **88.67%** | **0.0976** | **0.3625** | **DEPLOYED** |
+| **BNPL** | XGBoost | 0.6693 | 0.1656 | 88.67% | 0.1010 | 0.3779 | Candidate |
+| **Car Loan** | Logistic Regression | 0.6569 | 0.1975 | 88.67% | 0.0984 | 0.3620 | Candidate |
+| **Car Loan** | Random Forest | 0.6642 | 0.1759 | 88.67% | 0.0986 | 0.2923 | Candidate |
+| **Car Loan** | **XGBoost** | **0.6692** | 0.1750 | **88.67%** | 0.1007 | **0.3748** | **DEPLOYED** |
+| **Home Loan** | **Logistic Regression** | **0.6598** | **0.1944** | 88.00% | **0.0992** | **0.3145** | **DEPLOYED** |
+| **Home Loan** | Random Forest | 0.6440 | 0.1626 | 88.67% | 0.1003 | 0.2811 | Candidate |
+| **Home Loan** | XGBoost | 0.6436 | 0.1527 | 88.33% | 0.1029 | 0.2928 | Candidate |
+| **SME Lending** | **Logistic Regression** | **0.6597** | **0.1943** | 88.00% | **0.0992** | **0.3120** | **DEPLOYED** |
+| **SME Lending** | Random Forest | 0.6367 | 0.1581 | 88.67% | 0.1005 | 0.2647 | Candidate |
+| **SME Lending** | XGBoost | 0.6382 | 0.1527 | 88.33% | 0.1030 | 0.3123 | Candidate |
+
+---
+
+## 3. Architecture & Production Governance
 
 ### Data Privacy & Consent Boundaries
 Features extracted from institutions (`banking`, `bureau`, `telco`, `utility`, `investment`) strictly enforce `holderStatus.sharingAllowed is True` filtering before entering runtime feature vectors.
@@ -36,26 +57,26 @@ The synthetic default target $Y_{\text{default}}$ in model training (`prepare_da
 
 ---
 
-## 3. Comprehensive Live Verification of All 4 Agents
+## 4. Comprehensive Live Verification of All 4 Agents
 
 We executed a live verification suite across all 4 use-case agents (**BNPL**, **Car Loan**, **Home Loan**, and **SME Lending**) running through both model inference and the full **LangGraph orchestrator workflow**.
 
 Here are the step-by-step test results:
 
 ### 1. BNPL Agent (`use_case='bnpl'`)
-* **Model Selected**: `bnpl_model.joblib` (`LogisticRegression` + `StandardScaler`)
+* **Model Selected**: `bnpl_model.joblib` (`RandomForestClassifier` + `StandardScaler`)
 * **Feature Vector Generated**: `['monthly_income', 'dbr', 'credit_utilization', 'payment_success_rate', 'cash_flow_stability']`
 * **Raw Values**: `[6500.0, 0.2154, 0.20, 0.90, 0.8154]`
 * **Preprocessing Applied**: `StandardScaler.transform()` $\rightarrow$ `[1.3987, -1.0031, -1.6175, -3.9904, 1.3131]`
 * **Prediction Class**: `0` (Non-Default)
-* **Default Probability $P(\text{default})$**: `0.0033`
-* **Score Generated**: **`898`** (Scale: 300 – 900)
+* **Default Probability $P(\text{default})$**: `0.0085`
+* **Score Generated**: **`895`** (Scale: 300 – 900)
 * **Frontend Response Format**:
   ```json
   {
-    "creditScore": 898,
+    "creditScore": 895,
     "riskSegment": "low_risk",
-    "defaultProbability": 0.0033,
+    "defaultProbability": 0.0085,
     "debtBurdenRatio": 0.215
   }
   ```
@@ -64,19 +85,19 @@ Here are the step-by-step test results:
 ---
 
 ### 2. Car Loan Agent (`use_case='car_loan'`)
-* **Model Selected**: `car_loan_model.joblib` (`LogisticRegression` + `StandardScaler`)
+* **Model Selected**: `car_loan_model.joblib` (`XGBClassifier` + `StandardScaler`)
 * **Feature Vector Generated**: `['monthly_income', 'dbr', 'car_ltv', 'credit_utilization', 'payment_success_rate', 'credit_history_length']`
 * **Raw Values**: `[9500.0, 0.2877, 0.80, 0.25, 0.90, 0.0]`
 * **Preprocessing Applied**: `StandardScaler.transform()` $\rightarrow$ `[2.9610, -0.8054, 0.0500, -1.4777, -3.9904, -3.1867]`
 * **Prediction Class**: `0`
-* **Default Probability $P(\text{default})$**: `0.0057`
-* **Score Generated**: **`897`** (Scale: 300 – 900)
+* **Default Probability $P(\text{default})$**: `0.0180`
+* **Score Generated**: **`889`** (Scale: 300 – 900)
 * **Frontend Response Format**:
   ```json
   {
-    "creditScore": 897,
+    "creditScore": 889,
     "riskSegment": "low_risk",
-    "defaultProbability": 0.0057,
+    "defaultProbability": 0.0180,
     "loanToValueRatio": 0.80
   }
   ```
@@ -127,16 +148,16 @@ Here are the step-by-step test results:
 
 ---
 
-## 4. Verification Summary Checklist
+## 5. Verification Summary Checklist
 
 | Requirement | BNPL | Car Loan | Home Loan | SME Lending | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Correct Model Selected** | `bnpl_model.joblib` | `car_loan_model.joblib` | `home_loan_model.joblib` | `sme_lending_model.joblib` | **VERIFIED** |
+| **Model Selection** | **Random Forest** | **XGBoost** | **Logistic Regression** | **Logistic Regression** | **VERIFIED** |
 | **Consent Boundaries (sharingAllowed)** | Enforced | Enforced | Enforced | Enforced | **VERIFIED** |
 | **Target Leakage Removed** | Yes | Yes | Yes | Yes | **VERIFIED** |
 | **Collinearity (VIF < 3.0)** | Passed | Passed | Passed | Passed | **VERIFIED** |
 | **Preprocessing Applied** | `StandardScaler` | `StandardScaler` | `StandardScaler` | `StandardScaler` | **VERIFIED** |
-| **Single Score Generated** | **898** | **897** | **900** | **899** | **VERIFIED** |
+| **Single Score Generated** | **895** | **889** | **900** | **899** | **VERIFIED** |
 | **Dual Score Contract (SME)** | N/A | N/A | N/A | `businessHealthScore: 84` | **VERIFIED** |
 | **Existing Graph Execution** | `bnpl_node` $\rightarrow$ `explainability` | `car_loan_node` $\rightarrow$ `explainability` | `home_loan_node` $\rightarrow$ `explainability` | `sme_lending_node` $\rightarrow$ `explainability` | **VERIFIED** |
 
