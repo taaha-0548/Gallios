@@ -96,12 +96,12 @@ const config: Config = {
         input: 'var(--input)',
       },
       fontFamily: {
-        sans: ['var(--font-inter)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        sans: ['var(--font-ibm-plex-sans)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
         // Data references only (field paths, technical identifiers shown as data —
         // brief §3.2): `bank.salary_credits_6m`, model input hashes. Never for
         // amounts, dates, CNICs or IDs in tables — those are the sans body font
         // with tabular-nums (set globally in globals.css), not mono.
-        mono: ['var(--font-jetbrains-mono)', '"SF Mono"', 'Consolas', 'monospace'],
+        mono: ['var(--font-ibm-plex-mono)', '"SF Mono"', 'Consolas', 'monospace'],
         // Optional Urdu sub-label under intake fields and the Urdu explanation
         // toggle only — wrap content in <span lang="ur" dir="rtl"> (brief §3.2).
         urdu: ['var(--font-noto-nastaliq-urdu)', 'serif'],
@@ -113,17 +113,25 @@ const config: Config = {
       // "-strong" is a size+leading pair only — Tailwind's fontSize theme can't
       // carry font-weight, so pair text-body-strong with font-medium explicitly.
       fontSize: {
-        // Shrunk two notches app-wide from the brief's original 12/14/14/16/20/32
-        // scale after live review found it reading too large for a dense
-        // banking-style table density (user feedback, post-Phase-8).
-        caption: ['10px', { lineHeight: '14px' }],
-        body: ['12px', { lineHeight: '17px' }],
-        'body-strong': ['12px', { lineHeight: '17px' }],
-        'title-sm': ['13px', { lineHeight: '19px' }],
-        title: ['16px', { lineHeight: '22px' }],
-        figure: ['26px', { lineHeight: '32px', letterSpacing: '-0.02em' }],
-        // The pre-redesign scale's micro/md/display/display-sm aliases had zero
-        // remaining consumers by Phase 8 (every screen rebuilt) and were removed.
+        // Reverted 2026-09-28 to the brief's original 12/14/14/16/20/32 scale
+        // (the two-notch shrink from post-Phase-8 user feedback is superseded
+        // by the approved gallios-case-decision.html mockup, which matches
+        // these original sizes exactly). Two new tiers added because the
+        // mockup uses two sizes the original scale never had: the applicant
+        // name (22/30) and small KPI figures like "Rs 23,869" (18/24) — both
+        // sit between existing tiers rather than replacing them. A third new
+        // tier, 'section-subtitle' (13/18), covers the small muted line under
+        // every card's h3 ("Effect of each factor...", "Evaluated against
+        // policy v1.3...") — a size the original scale also never had.
+        caption: ['12px', { lineHeight: '16px' }],
+        'section-subtitle': ['13px', { lineHeight: '18px' }],
+        body: ['14px', { lineHeight: '20px' }],
+        'body-strong': ['14px', { lineHeight: '20px' }],
+        'title-sm': ['16px', { lineHeight: '24px' }],
+        title: ['20px', { lineHeight: '28px' }],
+        'title-lg': ['22px', { lineHeight: '30px' }],
+        'figure-sm': ['18px', { lineHeight: '24px' }],
+        figure: ['32px', { lineHeight: '40px', letterSpacing: '-0.02em' }],
       },
       borderRadius: {
         // Buttons/inputs/badges use the 8px base; cards/panels/flow nodes use

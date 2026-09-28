@@ -18,14 +18,18 @@
   --text: #111827;           /* primary text, big figures */
   --text-secondary: #4B5563; /* labels, secondary text */
   --text-tertiary: #6B7280;  /* helper text, captions, axis labels */
+  --text-quaternary: #9CA3AF; /* breadcrumb separators, untaken-path lines, muted labels */
 
-  /* Violet accent (Rationed Aurora Light system, adopted 2026-09-28) — swaps
-     the prior indigo; --accent-subtle/-text are derived tints, not from the
-     source system directly (it only specifies accent/accent-hover/accent-deep). */
-  --accent: #533AFD;
-  --accent-hover: #4C37E9;
-  --accent-subtle: #F1EEFF;
-  --accent-text: #2C2484;
+  /* Indigo accent — reverted 2026-09-28 back to the original Phase 1 value.
+     The "Rationed Aurora Light" violet swap (#533AFD) briefly lived here but
+     is superseded by the approved gallios-case-decision.html mockup, which
+     uses #4F46E5 throughout (its own inline logo mark, links, buttons,
+     radio accent-color, path-strip connector). See REDESIGN_NOTES.md "Case
+     decision screen rebuild — plan" for the full conflict writeup. */
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-subtle: #EEF2FF;
+  --accent-text: #4338CA;
 
   /* Status tokens encode state and nothing else — never alias one of these to
      --accent (brand identity) or vice versa. A control's color should never
@@ -66,8 +70,8 @@
      more diffused than a flat drop shadow, tuned for floating/dropdown chrome. */
   --elevation-float: 0 13.5px 27px -12.4px rgba(50, 50, 93, 0.12), 0 8.1px 16.2px -8.1px rgba(0, 0, 0, 0.05);
 
-  --font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), 'SF Mono', Consolas, monospace;
+  --font-family: var(--font-ibm-plex-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), 'SF Mono', Consolas, monospace;
   --font-urdu: var(--font-noto-nastaliq-urdu), serif;
 
   /* shadcn/ui primitive alias layer — maps the semantic tokens the generated
@@ -88,14 +92,13 @@
   --ring: var(--accent);
   --input: var(--border-strong);
 
-  /* Radius scale (tightened to the Rationed Aurora Light system's guardrail
-     of never rounding past 8px). Buttons/inputs/badges use the 4px base
-     (--radius, exposed as Tailwind's DEFAULT/md); cards/panels/flow nodes use
-     the 8px --radius-panel
+  /* Radius scale — reverted 2026-09-28 alongside the accent (see above).
+     Buttons/inputs/badges use the 8px base (--radius, exposed as Tailwind's
+     DEFAULT/md); cards/panels/flow nodes use the 10px --radius-panel
      (exposed as Tailwind's lg). Pills (branch labels, version pill, status
      chip) use rounded-full, which needs no token. */
-  --radius: 4px;
-  --radius-panel: 8px;
+  --radius: 8px;
+  --radius-panel: 10px;
 }
 
 * {

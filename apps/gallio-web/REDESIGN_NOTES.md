@@ -923,3 +923,153 @@ where they occur:**
    as a human looking at spacing, alignment and whether it actually reads
    as the Taktile/Alloy-style product the brief describes. This is the
    first thing worth doing.
+
+## Case decision screen rebuild — plan (2026-09-28, pre-implementation)
+
+Source: `c:\Users\Taaha\Downloads\gallios-case-decision.html`, a static
+mockup, screenshotted at 1440px to `docs/design-refs/ref-case-decision-gallios.png`
+via a one-off Playwright script (`scripts/screenshot-ref.mjs`, not part of
+the app or test suite). `docs/GALLIOS_UI_REDESIGN.md` does not exist in this
+repo (checked directly) — this file and the conventions already established
+in the codebase are the substitute source of truth for anything the mockup
+doesn't define, per the user's explicit fallback instruction.
+
+### Conflict 1 — token reversion (needs sign-off before touching code)
+
+This mockup's colours, radii and type sizes consistently match this app's
+**original Phase 1 tokens**, not the "Rationed Aurora Light" tokens adopted
+two work-sessions ago in this same conversation (violet accent, 4px/8px
+radius, a shrunk type scale). Specifically, the mockup uses:
+
+- **Accent `#4F46E5`** (indigo), not the current live `#533AFD` (violet).
+  The mockup's own inline SVG logo mark, its link colour, its radio
+  `accent-color`, its buttons and its path-strip connector line all use
+  `#4F46E5`/`#4338CA` throughout.
+- **Radius 8px (controls) / 10px (cards)**, not the current 4px/8px.
+- **Type scale 12/14/16/20/32**, not the current 10/12/13/16/26 — e.g. the
+  applicant name is 22px/30px (a size that doesn't exist in either scale —
+  new token needed either way), the outcome amount is exactly 32px/40px
+  tracking -0.02em (today's `figure` token, pre-shrink).
+- Status colours and all five category-tile tint/ink pairs (data, split,
+  calculation, model, and a "Verification" category that maps 1:1 onto the
+  existing `check` category's colours) already match the current tokens
+  exactly — no change needed there.
+
+**Recommendation: revert `--accent`/`--accent-hover`/`--accent-subtle`/
+`--accent-text`, `--radius`/`--radius-panel`, and the `fontSize` scale back
+to their pre-"Rationed Aurora Light" values**, and re-bake the Gallios logo's
+static assets (`public/brand/*.svg`) and `app/icon.svg` back to `#4F46E5`
+too, since this newly-approved mockup is a stronger source of truth than
+that earlier exploratory pass. `--elevation-float`'s softer two-layer shadow
+and the `0.3s cubic-bezier(0.25, 1, 0.5, 1)` motion curve aren't
+contradicted by anything in this mockup (it has no dropdown/popover to
+check against) — recommend leaving those two alone rather than reverting on
+no evidence either way.
+
+**I have not touched any of this yet — waiting for confirmation given it
+undoes real, explicitly-requested work from earlier in this session.**
+
+### Font swap (not a conflict — HTML and brief agree; noting the blast radius)
+
+Both the mockup's own `<link>` tag and the brief say IBM Plex Sans (UI) /
+IBM Plex Mono (data references and IDs). This replaces Inter/JetBrains Mono
+**app-wide** in `app/layout.tsx` — every existing screen changes font, not
+just the new Decision tab. The logo wordmark keeps Instrument Sans,
+untouched, per the brief's explicit carve-out.
+
+### Structural scope beyond "just the Decision tab"
+
+The mockup's top bar and tab row don't match the current case workspace:
+
+- **Top bar**: current `AppShell` header has only the logo + 3 chrome icon
+  buttons + avatar. The mockup adds a breadcrumb (Queue › APP-ID), a
+  "Policy v1.3" version pill, and a "Recommended 26 Sep, 14:02" status chip
+  — all between the logo and the chrome icons. This is page-specific
+  content (breadcrumb/pill/chip only make sense on a case page), so it
+  belongs in a new component the case page renders into the header area,
+  not a hardcoded change to the global `AppShell` — needs a small
+  `AppShell` extension point (a header-content slot) rather than duplicating
+  the whole header.
+- **Tabs**: current page has 7 tabs (Overview, Application, Bank data,
+  Bureau, Documents, Decision, Audit) driven by a 240px-wide left
+  `CaseChecklistRail`. The brief's own component list (§3.3) specifies
+  exactly 5 tabs — Application, Data and consents, Checks, Decision, Audit
+  — as plain top tabs, **no left rail** in the mockup at all. Since this is
+  the brief's own explicit component spec (not an HTML/brief disagreement),
+  treating it as intentional: "Bank data" + "Bureau" + "Documents" collapse
+  into "Data and consents", a new "Checks" tab likely takes the policy-rule
+  /verification content that doesn't already have a home, "Overview" goes
+  away (its content likely folds into the new Decision tab's OutcomeSection,
+  which is effectively the new overview).
+  **This means `CaseChecklistRail` goes away for this page and `CaseHeader`
+  gains the breadcrumb/pill/chip row** — bigger than "add a Decision tab,"
+  it's a case-workspace shell change. I'll build it, but flagging the size
+  now rather than have it be a surprise in the diff.
+
+### Type extensions needed in `lib/types/case.ts` / `lib/policy.ts`
+
+Most of what this screen needs already exists (`PolicyCheckRow`,
+`DbrBreakdown`, `CounterOffer`, `ReasonRow`, `Decision`, `AuditEvent`,
+`SBP_DBR_GUIDANCE_LIMIT` already equals the mockup's 40% line). Gaps:
+
+- `DbrBreakdown` models one scenario; the mockup needs two side by side (at
+  requested vs at recommended offer) with the same breakdown shape — add
+  `Decision.dbrAtRequested` / `Decision.dbrAtOffer` (both `DbrBreakdown`)
+  rather than changing the existing single-scenario shape's meaning.
+- No existing type represents the 5-node decision path strip. Reusing
+  `FlowNodeCategory`/`FlowNodeStatus` from `lib/flow/types.ts` (colours
+  already match 1:1) rather than inventing a parallel category enum — add
+  a small `DecisionPathNode { category: FlowNodeCategory; label: string;
+  title: string; resultLine: string; status: FlowNodeStatus }[]` on
+  `Decision`, plus `stoppedAtIndex?: number` for the early-stop (Decline)
+  fixture.
+  `CounterOffer` "fails policy" is **computed** (`resultingDbr >
+  SBP_DBR_GUIDANCE_LIMIT`, or a hard-stop breach), not a stored flag, per
+  the "no hardcoded content" rule.
+- New `StatusMarkShape = 'solid' | 'half' | 'ring' | 'dashed-ring'` type
+  (brief §3.4) — not status colour (already have `warning`/`success`/etc.),
+  but *shape*, since the greyscale check requires shape to carry meaning
+  independent of colour.
+
+### Component tree (implementation order = brief's own §3 order)
+
+1. `StatusMark` (`components/StatusMark.tsx`) — shape variants above.
+2. *(Logo skipped — already built, reusing `GalliosLogo`/`GalliosMark` as
+   instructed, not touching it.)*
+3. `AppShell` header-slot extension + `CaseTopBarMeta` (breadcrumb/pill/chip)
+   + `CaseTabs`.
+4. `OutcomeSection`.
+5. `DecisionPathStrip` + `PathNode` + `OutcomeFork` (SVG).
+6. `ReasonList` (+ diverging bar primitive).
+7. `AffordabilityPanel` → `DbrBars` + `OfferCards`.
+8. `PolicyRuleTable`.
+9. `RecordDecisionPanel`.
+10. `DeclaredVsVerified`, `DataSourceList`, `ProvenanceList`.
+11. Shared primitives used throughout: `SourceChip`, `Badge` (already
+    exists — reuse, don't rebuild), `FigureGroup`.
+
+Each takes typed props only, sourced from `CaseDetail`/`Decision` — no
+copy or numbers written into JSX.
+
+### Fixtures
+
+`lib/mock/cases/app-2026-00481.ts` (the Refer case, this mockup's exact
+content) + two more proving generality: a clean Approve case (full 5-node
+path, no early stop) and a Decline that stops at the Split/policy node (path
+strip greyed after that node, fork attached there instead of at Model).
+
+### Verification plan
+
+`tsc`, `vitest`, component tests (`StatusMark`, `DecisionPathStrip`
+including early-stop, `DbrBars` bar-width/limit-line math, `RecordDecisionPanel`
+override flow), then Playwright screenshots of all three fixtures at 1440px
+plus a greyscale pass on the reference case, diffed against
+`ref-case-decision-gallios.png` with every visible difference listed and
+explained here.
+
+### Commit plan
+
+One commit per numbered item in "Components to build," per the brief's own
+instruction — first commit is the token reversion + font swap (if
+approved), since every subsequent component depends on those tokens
+existing correctly.
