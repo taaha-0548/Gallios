@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { getStaffSession, clearStaffSession, type StaffSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
-import { GallioMark } from '@/components/GallioMark';
+import { GalliosLogo } from '@/components/brand/GalliosLogo';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,10 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Search/comments/history are inert placeholders (no behavior wired
           yet) — see REDESIGN_NOTES.md. */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
-        <div className="flex items-baseline gap-1.5">
-          <GallioMark size={15} className="translate-y-[1.5px] text-accent" />
-          <span className="text-body-strong font-semibold tracking-wide">Gallios</span>
-        </div>
+        <GalliosLogo size="sm" href="/" />
         <div className="flex items-center gap-1">
           {[
             { icon: Search, label: 'Search' },

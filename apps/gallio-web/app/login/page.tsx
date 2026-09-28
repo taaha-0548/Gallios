@@ -15,7 +15,7 @@ import { Callout } from '@/components/Callout';
 import { Panel } from '@/components/Surface';
 import { staffLogin } from '@/lib/staffAuth';
 import { setStaffSession } from '@/lib/session';
-import { GallioMark } from '@/components/GallioMark';
+import { GalliosLogo } from '@/components/brand/GalliosLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,12 +42,23 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
-      <Panel className="flex w-full max-w-[400px] flex-col gap-6 p-8">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas p-6">
+      {/* Rationed aurora wash (Rationed Aurora Light system) — the one
+          screen closer to a marketing moment than a dashboard. Kept small,
+          low-opacity and corner-anchored: the page stays majority canvas,
+          this is not the dot-grid marketing background brief §7.1 removed. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-1/4 left-1/2 h-[600px] w-[900px] -translate-x-1/2 opacity-[0.15]"
+        style={{
+          background:
+            'radial-gradient(closest-side, #533AFD, #7F81F3 25%, #C489FF 45%, #F9F6FF 75%, transparent 100%)',
+        }}
+      />
+      <Panel className="relative flex w-full max-w-[400px] flex-col gap-6 p-8">
         <div className="flex flex-col items-center gap-2 text-center">
-          <GallioMark size={28} className="text-accent" />
-          <h1 className="text-title font-semibold text-text">Gallios</h1>
-          <p className="text-body text-text-tertiary">Sign in with your staff account</p>
+          <GalliosLogo layout="horizontal" size="lg" />
+          <p className="mt-2 text-body text-text-tertiary">Sign in with your staff account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

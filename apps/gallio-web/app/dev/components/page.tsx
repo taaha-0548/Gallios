@@ -12,6 +12,17 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { DecisionBadge } from '@/components/DecisionBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader, PageContainer } from '@/components/PageHeader';
+import { GalliosMark } from '@/components/brand/GalliosMark';
+import { GalliosLogo } from '@/components/brand/GalliosLogo';
+import { SplitIcon } from '@/components/icons/SplitIcon';
+
+const MARK_SIZES = [128, 64, 48, 32, 24, 20, 16];
+const MARK_CONTEXTS: { name: string; className: string; wrapClassName?: string }[] = [
+  { name: 'Default (accent)', className: 'text-accent' },
+  { name: 'Monochrome', className: 'text-text' },
+  { name: 'Reversed', className: 'text-white', wrapClassName: 'bg-accent' },
+  { name: 'Tinted', className: 'text-accent', wrapClassName: 'bg-accent-subtle' },
+];
 
 const COLOR_SWATCHES: { name: string; className: string }[] = [
   { name: 'canvas', className: 'bg-canvas' },
@@ -47,6 +58,51 @@ export default function ComponentGalleryPage() {
   return (
     <PageContainer>
       <PageHeader title="Component gallery" subtitle="Dev-only review of the ABL redesign's foundation tokens and primitives — not shipped in production." />
+
+      <Group title="Brand">
+        <div className="flex flex-col gap-6">
+          <div>
+            <p className="mb-2 text-caption text-text-tertiary">Sizes (auto variant switching: full ≥48px, medium 24–40px, small ≤20px)</p>
+            <div className="flex flex-wrap items-end gap-4">
+              {MARK_SIZES.map((s) => (
+                <div key={s} className="flex flex-col items-center gap-1.5">
+                  <GalliosMark size={s} />
+                  <span className="font-mono text-caption text-text-tertiary">{s}px</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-caption text-text-tertiary">Colour contexts</p>
+            <div className="flex flex-wrap gap-3">
+              {MARK_CONTEXTS.map((c) => (
+                <div key={c.name} className="flex flex-col items-center gap-1.5">
+                  <div className={`flex h-16 w-16 items-center justify-center rounded-lg ${c.wrapClassName ?? 'bg-surface border border-border'}`}>
+                    <GalliosMark size={40} className={c.className} />
+                  </div>
+                  <span className="text-caption text-text-tertiary">{c.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-caption text-text-tertiary">Lockups</p>
+            <div className="flex flex-wrap items-center gap-8">
+              <GalliosLogo layout="horizontal" size="lg" />
+              <GalliosLogo layout="stacked" size="md" />
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-caption text-text-tertiary">Split node icon (fork-only, no arc)</p>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-category-split-tint">
+              <SplitIcon size={16} className="text-category-split-ink" />
+            </div>
+          </div>
+        </div>
+      </Group>
 
       <Group title="Color tokens">
         <div className="grid grid-cols-4 gap-3">

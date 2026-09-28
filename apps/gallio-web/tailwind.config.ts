@@ -5,6 +5,16 @@ const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Global motion curve from the Rationed Aurora Light system — governs
+      // every bare `transition-colors`/`transition-all` (no arbitrary
+      // duration/ease suffix) app-wide: button hovers, link color shifts,
+      // nav active-state changes.
+      transitionTimingFunction: {
+        DEFAULT: 'cubic-bezier(0.25, 1, 0.5, 1)',
+      },
+      transitionDuration: {
+        DEFAULT: '300ms',
+      },
       colors: {
         // ── Canonical light-theme tokens (brief §3.1) — use these in all new code. ──
         canvas: 'var(--canvas)',
