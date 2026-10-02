@@ -1,6 +1,7 @@
 // apps/gallio-web/lib/consents.ts
 import { getStaffSession } from './session';
 import { fetchJwtToken } from './api';
+import { isMockMode, mockCreateConsent, mockFindLatestConsent, mockGetConsent, mockRevokeConsent } from './mockBackend';
 
 export type ConsentStatus = 'pending' | 'granted' | 'denied' | 'expired' | 'revoked';
 
@@ -86,6 +87,7 @@ export async function createConsent(
     purpose: string;
   },
 ): Promise<{ consentId: string; status: ConsentStatus; authorizeUrl: string; expiresAt: string }> {
+  if (isMockMode()) return mockCreateConsent(input);
   const response = await fetchWithAuthRetry(
     `${PLATFORM_CORE_BASE_URL}/v1/consents`,
     { method: 'POST', body: JSON.stringify(input) },
@@ -96,6 +98,7 @@ export async function createConsent(
 }
 
 export async function getConsent(partnerToken: string, consentId: string): Promise<ConsentView> {
+  if (isMockMode()) return mockGetConsent(consentId);
   const response = await fetchWithAuthRetry(
     `${PLATFORM_CORE_BASE_URL}/v1/consents/${consentId}`,
     {},
@@ -106,6 +109,7 @@ export async function getConsent(partnerToken: string, consentId: string): Promi
 }
 
 export async function revokeConsent(partnerToken: string, consentId: string): Promise<ConsentView> {
+  if (isMockMode()) return mockRevokeConsent(consentId);
   const response = await fetchWithAuthRetry(
     `${PLATFORM_CORE_BASE_URL}/v1/consents/${consentId}/revoke`,
     { method: 'POST' },
@@ -125,6 +129,7 @@ export async function findLatestConsent(
   institutionId: string,
   domain: string,
 ): Promise<ConsentView | null> {
+  if (isMockMode()) return mockFindLatestConsent(customerId, institutionId, domain);
   const params = new URLSearchParams({ customerId, institutionId, domain });
   const response = await fetchWithAuthRetry(
     `${PLATFORM_CORE_BASE_URL}/v1/consents?${params.toString()}`,

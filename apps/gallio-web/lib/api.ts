@@ -1,3 +1,5 @@
+import { MOCK_PARTNER_TOKEN, isMockMode } from './mockBackend';
+
 export interface ScoringResponse {
   correlationId: string;
   riskAssessment: {
@@ -24,6 +26,7 @@ export interface ScoringResponse {
 const PLATFORM_CORE_BASE_URL = process.env.NEXT_PUBLIC_PLATFORM_CORE_URL || "http://localhost:3000";
 
 export async function fetchJwtToken(): Promise<string> {
+  if (isMockMode()) return MOCK_PARTNER_TOKEN;
   const response = await fetch(`${PLATFORM_CORE_BASE_URL}/v1/auth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
