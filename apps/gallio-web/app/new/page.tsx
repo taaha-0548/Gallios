@@ -445,6 +445,16 @@ function ConsentRow({
       {selected && (
         <div className="flex items-center gap-2">
           {consent && <span className="text-caption capitalize text-text-tertiary">{consent.status}</span>}
+          {consent?.status === 'pending' && consent.authorizeUrl && (
+            <a
+              href={consent.authorizeUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-caption font-medium text-accent-text hover:underline"
+            >
+              Open bank page (code 000000)
+            </a>
+          )}
           <Button
             variant="secondary"
             size="sm"

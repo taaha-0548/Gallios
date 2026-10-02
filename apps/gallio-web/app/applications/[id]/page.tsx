@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Spinner } from '@/components/Spinner';
 import { useCaseDetail, caseKeys } from '@/hooks/useCases';
 import { getStaffSession, type StaffSession } from '@/lib/session';
+import type { LiveScoringResult } from '@/lib/liveScoring';
 import type { AuditEvent, CaseDetail, CounterOffer } from '@/lib/types/case';
 
 const TABS = [
@@ -103,6 +104,20 @@ export default function CaseWorkspacePage() {
           : action === 'refer'
             ? 'Referred to credit committee'
             : `Approved at Rs ${finalAmount.toLocaleString()} / ${finalTenure} months${overrideReason ? ` — override: ${overrideReason}` : ''}${comment ? ` — "${comment}"` : ''}`,
+    });
+  }
+
+  // Replaces this case's mock decision with a real platform-core scoring
+  // result (demo-local, like every other write on this page — nothing
+  // persists it server-side, since no endpoint stores cases).
+  function handleApplyLiveScoring({ decision, response }: LiveScoringResult) {
+    queryClient.setQueryData<CaseDetail>(caseKeys.detail(id), (prev) =>
+      prev ? { ...prev, status: 'scored', decision } : prev,
+    );
+    appendAuditEvent({
+      type: 'model_run',
+      actor: session?.staff.displayName ?? 'Unknown staff',
+      detail: `Live scoring applied from platform-core (correlation ${response.correlationId})`,
     });
   }
 
@@ -186,7 +201,7 @@ export default function CaseWorkspacePage() {
               <DocumentsTab caseDetail={caseDetail} />
             </TabsContent>
             <TabsContent value="decision" className="pt-4">
-              <DecisionTab caseDetail={caseDetail} onRecordDecision={handleRecordDecision} />
+              <DecisionTab caseDetail={caseDetail} onRecordDecision={handleRecordDecision} onApplyLiveScoring={handleApplyLiveScoring} />
             </TabsContent>
             <TabsContent value="audit" className="pt-4">
               <AuditTab caseDetail={caseDetail} />
