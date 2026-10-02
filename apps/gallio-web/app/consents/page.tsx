@@ -57,7 +57,31 @@ export default function ConsentsPage() {
           description="Consents appear here once an application asks a customer to share bank or bureau data."
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        <>
+        {/* Phones: one card per consent; the seven-column table is for lg and up. */}
+        <ul className="flex flex-col gap-3 lg:hidden">
+          {rows.map(({ applicationId, applicantName, consent }) => {
+            const s = STATUS[consent.status];
+            return (
+              <li key={consent.id + applicationId} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Link href={`/applications/${applicationId}`} className="text-body-strong font-medium text-text hover:text-accent-text">
+                    {applicantName}
+                  </Link>
+                  <StatusBadge tone={s.tone} icon={s.icon} label={s.label} />
+                </div>
+                <div className="text-body text-text">
+                  {consent.institutionName}
+                  <span className="text-text-secondary"> · {DOMAIN_CONFIGS[consent.domain]?.name ?? consent.domain}</span>
+                </div>
+                <div className="text-caption text-text-tertiary">
+                  {applicationId} · Granted {formatDate(consent.grantedAt)} · Expires {formatDate(consent.expiresAt)}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-hidden rounded-lg border border-border bg-surface lg:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -94,6 +118,7 @@ export default function ConsentsPage() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </PageContainer>
   );

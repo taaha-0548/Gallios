@@ -34,7 +34,7 @@ export function ReasonList({
       highlighted={highlighted}
       subtitle={`Relative effect of each factor on the score. Score ${scoreBand.score}, ${band.label.toLowerCase().replace(' zone', '')} band ${band.min}-${band.max}.`}
     >
-      <div className="flex gap-4 text-caption text-text-tertiary">
+      <div className="hidden gap-4 text-caption text-text-tertiary sm:flex">
         <span className="min-w-0 flex-1" />
         <div className="flex w-reason-track justify-between">
           <span>Hurts</span>
@@ -48,27 +48,27 @@ export function ReasonList({
           const helps = r.direction === 'helps';
           const widthPct = (r.impact / maxImpact) * 100;
           return (
-            <li key={r.code} className="flex items-center gap-4 border-t border-surface-muted py-2">
+            <li key={r.code} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-t border-surface-muted py-3 sm:flex sm:gap-4 sm:py-2">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-body text-text">{r.label}</span>
                 <span>
                   <SourceChip>{r.evidence.source}</SourceChip>
                 </span>
               </div>
-              <div className="flex w-reason-track items-center" aria-hidden="true">
-                <div className="flex w-reason-half justify-end">
+              <div className="order-3 col-span-2 flex w-full items-center sm:order-none sm:w-reason-track" aria-hidden="true">
+                <div className="flex w-1/2 justify-end sm:w-reason-half">
                   {!helps && (
                     <div className="h-bar-sm rounded-l-sm bg-danger" style={{ width: `${widthPct}%` }} />
                   )}
                 </div>
                 <div className="h-bar-lg w-px bg-text-quaternary" />
-                <div className="w-reason-half">
+                <div className="w-1/2 sm:w-reason-half">
                   {helps && <div className="h-bar-sm rounded-r-sm bg-success" style={{ width: `${widthPct}%` }} />}
                 </div>
               </div>
               <span
                 className={cn(
-                  'w-reason-value text-right text-body-strong font-medium tabular-nums',
+                  'order-2 text-right text-body-strong font-medium tabular-nums sm:order-none sm:w-reason-value',
                   helps ? 'text-success' : 'text-danger',
                 )}
               >

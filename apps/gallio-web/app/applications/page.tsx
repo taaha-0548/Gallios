@@ -127,13 +127,13 @@ export default function QueuePage() {
     <PageContainer>
       <PageHeader title="Applications" subtitle="Credit underwriting queue and consent status" />
 
-      <div className="flex items-center gap-1 border-b border-border">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-border">
         {SAVED_VIEWS.map((v) => (
           <button
             key={v.key}
             onClick={() => setView(v.key)}
             className={cn(
-              'border-b-2 px-3 py-2 text-body-strong font-medium transition-colors',
+              'shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-body-strong font-medium transition-colors',
               view === v.key ? 'border-accent text-text' : 'border-transparent text-text-tertiary hover:text-text',
             )}
           >
@@ -143,12 +143,12 @@ export default function QueuePage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+        <div className="flex min-w-0 basis-full items-center sm:min-w-[240px] sm:flex-1 sm:basis-auto gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
           <Search size={14} strokeWidth={1.75} className="shrink-0 text-text-tertiary" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, application ID, or last digit of CNIC..."
+            placeholder="Search name, ID, or CNIC digit"
             className="w-full bg-transparent text-body text-text placeholder:text-text-tertiary focus:outline-none"
             // The parent wrapper already gets a visible border-accent + ring via
             // its own focus-within: classes below — this input's outline-none
@@ -168,13 +168,13 @@ export default function QueuePage() {
           options={SEGMENT_OPTIONS.map((s) => ({ key: s, label: getSegmentLabel(s), active: segmentFilter.has(s) }))}
           onToggle={(key) => toggleSet(segmentFilter, key as Segment, setSegmentFilter)}
         />
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {AGE_OPTIONS.map((o) => (
             <button
               key={o.key}
               onClick={() => setAgeKey(o.key)}
               className={cn(
-                'h-6 rounded-md border px-2 text-caption font-medium transition-colors',
+                'h-8 shrink-0 whitespace-nowrap rounded-md border px-2.5 text-caption font-medium transition-colors sm:h-6 sm:px-2',
                 ageKey === o.key ? 'border-accent bg-accent-subtle text-accent-text' : 'border-border text-text-tertiary hover:text-text',
               )}
             >

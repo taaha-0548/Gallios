@@ -31,20 +31,20 @@ export default function DecisionFlowPage() {
   const selectedNode = nodes.find((n) => n.id === selectedId);
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] flex-col">
-      <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3">
+    <div className="flex h-[calc(100dvh-7rem)] flex-col md:h-[calc(100dvh-3.5rem)]">
+      <header className="flex flex-col gap-3 border-b border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <h1 className="text-title font-semibold text-text">Decision flow</h1>
           <p className="text-caption text-text-tertiary">Personal Finance policy, all applications</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 rounded-full border border-border p-0.5">
             {POLICY_VERSIONS.map((p) => (
               <button
                 key={p.key}
                 onClick={() => setPolicyKey(p.key)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-full px-3 py-1 text-caption font-medium',
+                  'flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-medium sm:py-1',
                   policyKey === p.key ? 'bg-accent-subtle text-accent-text' : 'text-text-tertiary',
                 )}
               >
@@ -56,7 +56,7 @@ export default function DecisionFlowPage() {
           <button
             onClick={() => setShowAnalytics((v) => !v)}
             className={cn(
-              'flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-caption font-medium',
+              'flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-2 text-caption font-medium sm:py-1.5',
               showAnalytics ? 'border-accent bg-accent-subtle text-accent-text' : 'border-border text-text-tertiary hover:text-text',
             )}
           >
@@ -66,8 +66,8 @@ export default function DecisionFlowPage() {
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        {showAnalytics && <AnalyticsPanel className="w-[420px] shrink-0 overflow-hidden border-r border-border" onClose={() => setShowAnalytics(false)} />}
+      <div className="relative flex flex-1 overflow-hidden">
+        {showAnalytics && <AnalyticsPanel className="absolute inset-0 z-10 overflow-hidden bg-surface md:static md:inset-auto md:z-auto md:w-[420px] md:shrink-0 md:border-r md:border-border" onClose={() => setShowAnalytics(false)} />}
         <div className="flex-1 p-2">
           <FlowCanvas nodes={nodes} edges={edges} onNodeClick={setSelectedId} height="100%" />
         </div>

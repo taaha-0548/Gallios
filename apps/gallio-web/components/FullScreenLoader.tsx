@@ -8,7 +8,7 @@ export const LOADER_MIN_MS = 2200;
 
 export function FullScreenLoader({ label }: { label?: string }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-canvas">
       <GalliosLoader size={120} label={label ?? 'Loading'} />
       {label && <p className="text-body text-text-secondary">{label}</p>}
     </div>

@@ -38,13 +38,48 @@ export function PolicyRuleTable({
         highlighted ? 'border-accent ring-2 ring-accent/30' : 'border-border',
       )}
     >
-      <div className="flex flex-col gap-0.5 px-6 pb-3 pt-5">
+      <div className="flex flex-col gap-0.5 px-4 pb-3 pt-4 sm:px-6 sm:pt-5">
         <h3 id={`${id}-title`} className="text-title-sm font-semibold text-text">
           Policy rules
         </h3>
         <p className="text-section-subtitle text-text-tertiary">Evaluated against {policyLabel(policyVersion)}. Failed rules first.</p>
       </div>
-      <table className="w-full border-collapse text-left">
+      {/* Phones: one block per rule, since five columns do not fit. */}
+      <ul className="md:hidden">
+        {ordered.map((row) => {
+          const r = RESULT[row.result];
+          return (
+            <li key={row.rule} className="flex flex-col gap-2 border-t border-surface-muted px-4 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-body text-text">{row.rule}</span>
+                <span
+                  className={cn(
+                    'inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-caption font-medium',
+                    r.badge,
+                  )}
+                >
+                  <StatusMark tone={r.tone} shape={r.shape} size={8} />
+                  {r.label}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 text-body">
+                <div>
+                  <dt className="text-caption text-text-tertiary">Applicant</dt>
+                  <dd className="tabular-nums text-text">{row.applicantValue}</dd>
+                </div>
+                <div>
+                  <dt className="text-caption text-text-tertiary">Limit</dt>
+                  <dd className="tabular-nums text-text-tertiary">{row.limit}</dd>
+                </div>
+              </dl>
+              <span>
+                <SourceChip>{row.source}</SourceChip>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <table className="hidden w-full border-collapse text-left md:table">
         <thead>
           <tr className="bg-canvas text-caption font-medium text-text-tertiary">
             <th className="px-4 py-2.5 font-medium">Rule</th>

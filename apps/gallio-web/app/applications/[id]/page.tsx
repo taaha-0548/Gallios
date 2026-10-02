@@ -156,7 +156,7 @@ export default function CaseWorkspacePage() {
 
   if (!caseDetail) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <EmptyState
           icon={FileQuestion}
           title="Application not found"
@@ -172,7 +172,7 @@ export default function CaseWorkspacePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-screen-2xl flex-col gap-5 px-7 py-6">
+    <div className="mx-auto flex max-w-screen-2xl flex-col gap-5 px-4 py-5 sm:px-7 sm:py-6">
       <CaseHeader caseDetail={caseDetail} onReveal={handleReveal} onReassign={handleReassign} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>

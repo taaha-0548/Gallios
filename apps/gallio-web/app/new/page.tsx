@@ -131,7 +131,7 @@ export default function NewApplicationPage() {
           onSelectStep={goToStep}
         />
 
-        <Panel className="flex w-full max-w-[720px] flex-col gap-5 p-6">
+        <Panel className="flex w-full max-w-[720px] flex-col gap-5 p-4 sm:p-6">
           {consistencyWarnings
             .filter((w) => w.step === currentStep)
             .map((w, i) => (
