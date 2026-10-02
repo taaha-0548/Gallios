@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/Spinner';
 import { FullScreenLoader, LOADER_MIN_MS } from '@/components/FullScreenLoader';
@@ -29,6 +29,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -113,15 +114,26 @@ export default function LoginPage() {
               <label className="text-body-strong font-medium text-text" htmlFor="password">
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
+              <div className="relative">
+                <input
+                  id="password"
+                    type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={INPUT_CLASS}
-                required
-              />
+                  className={`${INPUT_CLASS} pr-10`}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md text-text-tertiary hover:text-text"
+                >
+                  {showPassword ? <EyeOff size={16} strokeWidth={1.75} /> : <Eye size={16} strokeWidth={1.75} />}
+                </button>
+              </div>
             </div>
 
             {error && <Callout tone="danger" icon={AlertTriangle} title={error} />}

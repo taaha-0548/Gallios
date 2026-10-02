@@ -8,7 +8,7 @@ import { GalliosLoader } from '@/components/brand/GalliosLoader';
 export function FullBleedLoading() {
   return (
     <div className="flex h-full min-h-[400px] w-full flex-1 items-center justify-center">
-      <GalliosLoader size={48} />
+      <GalliosLoader size={88} />
     </div>
   );
 }
