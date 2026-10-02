@@ -20,7 +20,6 @@ import { PolicyRuleTable } from './PolicyRuleTable';
 import { ProvenanceList } from './ProvenanceList';
 import { ReasonList } from './ReasonList';
 import { RecordDecisionPanel, type RecordedDecision } from './RecordDecisionPanel';
-import { getDataSource } from '@/lib/dataSource';
 import { OUTCOME_META, getDataSources, getDecidedMeta, getDecisionPath, getProvenance } from '@/lib/decisionView';
 import type { LiveScoringResult } from '@/lib/liveScoring';
 import type { CaseDetail, DecisionPathNode } from '@/lib/types/case';
@@ -66,7 +65,7 @@ export function DecisionTab({
   }, [scoring, reducedMotion]);
 
   const livePanel =
-    getDataSource() === 'live' && onApplyLiveScoring ? (
+    onApplyLiveScoring ? (
       <LiveScoringPanel caseDetail={caseDetail} onApply={onApplyLiveScoring} onScoringChange={setScoring} />
     ) : null;
 

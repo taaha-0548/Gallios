@@ -13,6 +13,7 @@ import { Callout } from '@/components/Callout';
 import { Group } from '@/components/Surface';
 import { Spinner } from '@/components/Spinner';
 import { fetchJwtToken } from '@/lib/api';
+import { isMockMode } from '@/lib/mockBackend';
 import { getFlagMeta, getRiskSegmentLabel } from '@/lib/labels';
 import {
   LIVE_USE_CASES,
@@ -84,7 +85,7 @@ export function LiveScoringPanel({
   // Poll while the customer is still authorizing on the bank page.
   useEffect(() => {
     if (consent?.state !== 'pending') return;
-    const timer = setInterval(() => void refreshConsent(), 4000);
+    const timer = setInterval(() => void refreshConsent(), isMockMode() ? 1000 : 4000);
     return () => clearInterval(timer);
   }, [consent?.state, refreshConsent]);
 
@@ -136,6 +137,9 @@ export function LiveScoringPanel({
           Scores {maskId(customerId)} with real consent and provider data from platform-core.
           {isOverride && ' This environment scores a single demo identity, because the provider databases only hold one.'}
         </p>
+        {isMockMode() && (
+          <p className="text-caption text-text-tertiary">Demo mode: the consent and the score are simulated in your browser. No backend is called.</p>
+        )}
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-body text-text-secondary">

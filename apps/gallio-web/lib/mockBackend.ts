@@ -5,7 +5,9 @@
 // so the UI/UX flow can be clicked through without a backend; nothing here is
 // real authentication, and the data it returns is fake.
 import { getDataSource } from './dataSource';
+import type { ScoringResponse } from './api';
 import type { StaffSession } from './session';
+import type { CaseDetail } from './types/case';
 import type { ConsentStatus, ConsentView } from './consents';
 
 export function isMockMode(): boolean {
@@ -72,4 +74,35 @@ export function mockFindLatestConsent(customerId: string, institutionId: string,
   );
   const latest = matches[matches.length - 1];
   return latest ? mockGetConsent(latest.consentId) : null;
+}
+
+/**
+ * A scoring response for mock mode. There is no model to call, so it restates
+ * the case's own mock decision in the backend's response shape; the result is
+ * labelled as simulated so nobody mistakes it for a real score.
+ */
+export function mockScoringResponse(caseDetail: CaseDetail): ScoringResponse {
+  const decision = caseDetail.decision;
+  const recommendation = decision?.recommendation ?? 'refer';
+  const riskSegment = recommendation === 'approve' ? 'low_risk' : recommendation === 'refer' ? 'medium_risk' : 'declined';
+  return {
+    correlationId: `mock-${Date.now().toString(36)}`,
+    riskAssessment: {
+      creditScore: decision?.scoreBand.score ?? 0,
+      alternativeCreditScore: null,
+      cashFlowScore: null,
+      incomeStabilityScore: null,
+      spendingBehaviourScore: null,
+      businessHealthScore: null,
+      smeCreditScore: null,
+      debtBurdenRatio: decision?.dbr.dbrRatio ?? 0,
+      recommendedCreditLimit: decision?.recommendedAmountPKR ?? null,
+      recommendedLoanTenure: decision ? `${decision.tenureMonths}_months` : null,
+      riskSegment,
+      flags: [],
+      explainableDecisionFactors: [],
+    },
+    explanation: `Simulated result (demo mode, no backend called). ${decision?.summary ?? ''}`.trim(),
+    reason: 'mock',
+  };
 }

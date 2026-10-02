@@ -23,6 +23,7 @@ import {
   type ConsentDisplayState,
   type ConsentView,
 } from './consents';
+import { isMockMode, mockScoringResponse } from './mockBackend';
 import { INSTITUTIONS_REGISTRY, USE_CASE_REQUIREMENTS } from './registry';
 import { scoringResponseToDecision } from './adapters/scoring';
 import type { BackendUseCase, CaseDetail, Decision } from './types/case';
@@ -107,14 +108,16 @@ export async function runLiveScoring(
     requestedTenureMonths: caseDetail.tenureMonths,
   };
 
-  const response = await executeScoring(
-    token,
-    useCase,
-    customerId,
-    connectionsForUseCase(useCase),
-    [{ consentId, institutionId: LIVE_BANK_INSTITUTION_ID }],
-    declaredMonthlyIncomePKR > 0 ? loanContext : undefined,
-  );
+  const response = isMockMode()
+    ? mockScoringResponse(caseDetail)
+    : await executeScoring(
+        token,
+        useCase,
+        customerId,
+        connectionsForUseCase(useCase),
+        [{ consentId, institutionId: LIVE_BANK_INSTITUTION_ID }],
+        declaredMonthlyIncomePKR > 0 ? loanContext : undefined,
+      );
 
   const decision = scoringResponseToDecision(response, {
     useCase,
