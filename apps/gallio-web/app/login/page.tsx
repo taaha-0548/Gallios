@@ -25,6 +25,12 @@ const WORKSPACE_SECTIONS = [
 const INPUT_CLASS =
   'h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-text focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30';
 
+// Where to go after signing in: the page that sent us here, if it is a path on this site.
+function nextPath(): string {
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login') ? next : '/applications';
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -43,7 +49,7 @@ export default function LoginPage() {
       setStaffSession(session);
       setSignedIn(true);
       await new Promise((resolve) => setTimeout(resolve, LOADER_MIN_MS));
-      router.push('/applications');
+      router.push(nextPath());
     } catch (err) {
       // fetch() only throws a TypeError when the request never got a
       // response (server down, wrong URL, CORS). Telling that apart from a

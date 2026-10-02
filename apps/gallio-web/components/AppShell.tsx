@@ -57,7 +57,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // exists. Deferring to post-mount state keeps the first client render matching SSR.
   const [session, setSession] = useState<StaffSession | null>(null);
   useEffect(() => {
-    setSession(getStaffSession());
+    const found = getStaffSession();
+    if (found) {
+      setSession(found);
+      return;
+    }
+    // The server let this request through on the "has session" cookie, but this tab holds no
+    // session (a new tab, or a browser restart: the cookie outlives sessionStorage). Without it
+    // there is no profile or sign-out, so drop the stale cookie and sign in again.
+    clearStaffSession();
+    router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [signingOut, setSigningOut] = useState(false);
