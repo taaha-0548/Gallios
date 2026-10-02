@@ -169,3 +169,50 @@ body, input, select, textarea {
     outline-offset: 2px;
   }
 }
+
+/* Brand loader (components/brand/GalliosLoader.tsx): one 1.8s loop. The arc is
+   traced first, then the two fork branches draw in turn and the dot lands. */
+.gl-arc {
+  stroke-dasharray: 35 200;
+  animation: gl-arc 1.8s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+.gl-branch-a,
+.gl-branch-b {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.gl-branch-a {
+  animation: gl-branch-a 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+.gl-branch-b {
+  animation: gl-branch-b 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+.gl-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gl-dot 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+@keyframes gl-arc {
+  0% { stroke-dashoffset: 35; opacity: 1; }
+  55% { stroke-dashoffset: -65; opacity: 1; }
+  60%, 100% { stroke-dashoffset: -65; opacity: 0; }
+}
+@keyframes gl-branch-a {
+  0%, 52% { stroke-dashoffset: 100; opacity: 1; }
+  68%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes gl-branch-b {
+  0%, 60% { stroke-dashoffset: 100; opacity: 1; }
+  76%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes gl-dot {
+  0%, 74% { opacity: 0; transform: scale(0.4); }
+  82%, 88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-arc, .gl-branch-a, .gl-branch-b, .gl-dot { animation: none; stroke-dashoffset: 0; opacity: 1; transform: none; }
+  .gl-arc { stroke-dasharray: none; }
+}

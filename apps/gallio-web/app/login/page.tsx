@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/Spinner';
+import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { Callout } from '@/components/Callout';
 import { staffLogin } from '@/lib/staffAuth';
 import { setStaffSession } from '@/lib/session';
@@ -30,6 +31,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,6 +40,7 @@ export default function LoginPage() {
     try {
       const session = await staffLogin(email, password);
       setStaffSession(session);
+      setSignedIn(true);
       router.push('/applications');
     } catch (err) {
       // fetch() only throws a TypeError when the request never got a
@@ -53,6 +56,9 @@ export default function LoginPage() {
       setIsLoading(false);
     }
   }
+
+  // Hold the brand loader until the workspace takes over, instead of a frozen form.
+  if (signedIn) return <FullScreenLoader label="Signing you in" />;
 
   return (
     <div className="flex min-h-screen bg-canvas">

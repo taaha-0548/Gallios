@@ -17,6 +17,7 @@ import {
   MessageSquare,
   History,
 } from 'lucide-react';
+import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { getStaffSession, clearStaffSession, type StaffSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GalliosLogo } from '@/components/brand/GalliosLogo';
@@ -59,13 +60,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setSession(getStaffSession());
   }, []);
 
+  const [signingOut, setSigningOut] = useState(false);
+
   function handleLogout() {
     clearStaffSession();
+    setSigningOut(true);
     router.push('/login');
   }
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-text">
+      {signingOut && (
+        <div className="fixed inset-0 z-50">
+          <FullScreenLoader label="Signing you out" />
+        </div>
+      )}
       {/* Top bar — brief §4. Only the product mark and the three chrome icon
           buttons live here for now; the per-page breadcrumb, version pill,
           status chip and primary action in the brief's mock belong to
