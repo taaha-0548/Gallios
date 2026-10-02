@@ -59,7 +59,7 @@ export function CashFlowChart({ data, institutions }: { data: CashFlowMonth[]; i
         d.month,
         `Rs ${d.moneyInPKR.toLocaleString()}`,
         `Rs ${d.moneyOutPKR.toLocaleString()}`,
-        d.salaryCredit ? `Rs ${d.salaryCredit.amountPKR.toLocaleString()} — ${d.salaryCredit.employer}` : 'None detected',
+        d.salaryCredit ? `Rs ${d.salaryCredit.amountPKR.toLocaleString()}, ${d.salaryCredit.employer}` : 'None detected',
       ])}
     >
       <div style={{ height: 260 }}>

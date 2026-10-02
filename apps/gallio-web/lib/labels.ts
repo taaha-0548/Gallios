@@ -58,7 +58,7 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
     explanation: 'The requested amount against the declared asset value is above the maximum allowed loan-to-value.',
   },
   banking_degraded: {
-    label: 'Bank data unavailable — required for this product',
+    label: 'Bank data unavailable, required for this product',
     severity: 'hard_stop',
     explanation: 'Banking data is mandatory for this product and could not be retrieved.',
   },
@@ -171,7 +171,7 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
     explanation: 'The model recommends this case be reviewed by an analyst rather than auto-decided.',
   },
   recommend_manual_review_partial_data: {
-    label: 'System recommends manual review — partial data available',
+    label: 'System recommends manual review, partial data available',
     severity: 'warning',
     explanation: 'Some required data sources were unavailable, so the model recommends manual review.',
   },
@@ -224,8 +224,8 @@ export const REASON_LABELS: Record<string, string> = {
   bureau_90d_delinquency: '90-day delinquency on bureau record',
   active_default_present: 'Active default on record',
   ltv_exceeds_policy: 'Loan-to-value exceeds the policy limit',
-  banking_data_unavailable: 'Bank data unavailable — required for this product',
-  fbr_data_unavailable: 'Tax data unavailable — required for this product',
+  banking_data_unavailable: 'Bank data unavailable, required for this product',
+  fbr_data_unavailable: 'Tax data unavailable, required for this product',
   director_credit_active_default: 'Director has an active default on record',
   sme_fbr_non_compliant: 'Business is not an active tax filer',
   negative_operating_cash_flow: 'Negative operating cash flow',
@@ -248,7 +248,7 @@ export function getFlagMeta(code: string): FlagMeta {
   if (meta) return meta;
   if (process.env.NODE_ENV !== 'production') {
     // eslint-disable-next-line no-console
-    console.warn(`[lib/labels] Unknown flag code "${code}" — add it to FLAG_LABELS in lib/labels.ts.`);
+    console.warn(`[lib/labels] Unknown flag code "${code}", add it to FLAG_LABELS in lib/labels.ts.`);
   }
   return { label: humanize(code), severity: 'info', explanation: '' };
 }

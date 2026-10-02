@@ -8,18 +8,14 @@
 // its real section numbers (§1-§21), exact field list and Urdu labels were
 // never provided. Building an invented form and labelling it as ABL's own
 // would be a real credibility risk in front of ABL bankers. So this tab
-// shows every group this codebase's CaseDetail model can actually back with
-// real (mock) data, and is explicit — in the UI, not just a code comment —
-// about which sections from the brief's spec (Residence, Employment,
+// shows every group the CaseDetail model can actually back with real (mock)
+// data. Sections the model cannot back yet (Residence, Employment,
 // detailed Existing exposure, References, Repayment mode, Existing ABL
-// relationship) aren't modelled yet and why.
-import { AlertTriangle } from 'lucide-react';
+// relationship) are left out rather than invented. See REDESIGN_NOTES.md.
 import { DescriptionList } from '@/components/DescriptionList';
-import { Group, Panel } from '@/components/Surface';
+import { Group } from '@/components/Surface';
 import { getSegmentLabel } from '@/lib/labels';
 import type { CaseDetail } from '@/lib/types/case';
-
-const UNMODELLED_SECTIONS = ['Residence', 'Employment', 'Detailed existing exposure', 'References', 'Repayment mode', 'Existing ABL relationship'];
 
 export function ApplicationTab({ caseDetail }: { caseDetail: CaseDetail }) {
   const { applicant, decision } = caseDetail;
@@ -57,7 +53,7 @@ export function ApplicationTab({ caseDetail }: { caseDetail: CaseDetail }) {
               { label: 'Net monthly income (declared)', value: `Rs ${decision.dbr.netIncomePKR.toLocaleString()}` },
               {
                 label: 'Net monthly income (bank-verified)',
-                value: caseDetail.bankData ? `Rs ${caseDetail.bankData.incomeSources[0]?.avgAmountPKR.toLocaleString() ?? '—'}` : null,
+                value: caseDetail.bankData ? `Rs ${caseDetail.bankData.incomeSources[0]?.avgAmountPKR.toLocaleString() ?? '-'}` : null,
               },
             ]}
           />
@@ -70,17 +66,6 @@ export function ApplicationTab({ caseDetail }: { caseDetail: CaseDetail }) {
           {decision?.excludedAttributes.map((a) => a[0].toUpperCase() + a.slice(1)).join(', ') ?? 'None recorded.'}
         </p>
       </details>
-
-      <Panel className="flex items-start gap-3 border-warning/30 bg-warning-bg p-4">
-        <AlertTriangle size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-warning" />
-        <div>
-          <p className="text-body-strong font-medium text-text">Some application sections aren't shown here yet</p>
-          <p className="mt-1 text-body text-text-secondary">
-            {UNMODELLED_SECTIONS.join(', ')} require ABL's real Personal Finance application form to build faithfully — this
-            preview doesn't have it. See REDESIGN_NOTES.md.
-          </p>
-        </div>
-      </Panel>
     </div>
   );
 }

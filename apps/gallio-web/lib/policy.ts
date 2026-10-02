@@ -127,10 +127,12 @@ export function estimateNetDisbursement(amountPKR: number): {
 // illustrative "what if" challenger for the Analytics panel's comparison —
 // NOT a real ABL policy proposal, since this codebase has no second real
 // policy config to compare against. It changes exactly one parameter (the
-// medium-risk score cutoff, lowered from 560 to 520 — a more lenient
-// auto-approval threshold), a plausible, common real-world policy-tuning
-// scenario, so the comparison has one clear, explainable cause rather than
-// an arbitrary bundle of unrelated changes.
+// approve cutoff, lowered from 700 to 680 - a more lenient auto-approval
+// threshold), a plausible, common real-world policy-tuning scenario, so the
+// comparison has one clear, explainable cause rather than an arbitrary
+// bundle of unrelated changes. (It was originally the refer/decline cutoff,
+// 560 to 520, but no fixture scores between 520 and 559, so that change
+// moved nothing and the comparison showed identical numbers on both sides.)
 export interface PolicyVersion {
   key: string;
   label: string;
@@ -157,8 +159,8 @@ export const POLICY_V1_4: PolicyVersion = {
   key: 'v1.4',
   label: 'v1.4 (Proposed)',
   status: 'draft',
-  scoreCutoffLowRisk: SCORE_CUTOFF_LOW_RISK,
-  scoreCutoffMediumRisk: 520,
+  scoreCutoffLowRisk: 680,
+  scoreCutoffMediumRisk: SCORE_CUTOFF_MEDIUM_RISK,
   dbrGuidanceLimit: SBP_DBR_GUIDANCE_LIMIT,
 };
 

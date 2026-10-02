@@ -2,7 +2,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStaffSession, type StaffSession } from '@/lib/session';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { clearStaffSession, getStaffSession, type StaffSession } from '@/lib/session';
 import { USE_CASE_REQUIREMENTS } from '@/lib/registry';
 import { Group, Row } from '@/components/Surface';
 import { Spinner } from '@/components/Spinner';
@@ -14,6 +16,12 @@ const ROLE_LABEL: Record<StaffSession['staff']['role'], string> = {
 };
 
 export default function SettingsPage() {
+  const router = useRouter();
+  function handleSignOut() {
+    clearStaffSession();
+    router.push('/login');
+  }
+
   // See AppShell.tsx for why session state is deferred to post-mount rather than
   // read directly in render — sessionStorage is unavailable during SSR.
   const [session, setSession] = useState<StaffSession | null>(null);
@@ -33,7 +41,7 @@ export default function SettingsPage() {
       )}
 
       {session && (
-        <div className="flex max-w-3xl flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <Group>
             <div className="flex items-center gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-title-sm font-semibold text-accent-text">
@@ -53,19 +61,14 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Group title="Session">
-              <dl className="flex flex-col gap-3 text-body">
-                <div className="flex items-center justify-between">
-                  <dt className="text-text-tertiary">Staff ID</dt>
-                  <dd className="text-text">{session.staff.id}</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-text-tertiary">Role</dt>
-                  <dd className="text-text">{session.staff.role}</dd>
-                </div>
-              </dl>
-              <p className="text-caption text-text-tertiary">
+              <p className="text-body text-text-secondary">
                 Your session stays active until you sign out or close this browser tab.
               </p>
+              <div>
+                <Button variant="secondary" size="sm" onClick={handleSignOut}>
+                  Sign out
+                </Button>
+              </div>
             </Group>
 
             <Group title="Workspace">

@@ -14,7 +14,7 @@ export function Timeline({ events }: { events: AuditEvent[] }) {
           <div className="flex flex-1 items-start justify-between gap-3">
             <div>
               <div className="text-body text-text">
-                <span className="font-medium">{event.actor}</span> — {getAuditEventLabel(event.type)}
+                <span className="font-medium">{event.actor}</span>, {getAuditEventLabel(event.type)}
               </div>
               <div className="mt-0.5 text-caption text-text-tertiary">{event.detail}</div>
               {event.inputHash && (

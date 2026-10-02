@@ -1073,3 +1073,36 @@ One commit per numbered item in "Components to build," per the brief's own
 instruction — first commit is the token reversion + font swap (if
 approved), since every subsequent component depends on those tokens
 existing correctly.
+
+---
+
+## Decision tab: implementation status
+
+All eleven components above are built and wired into the case page, with the
+Refer fixture matching the mockup content. Verified in a browser: click-to-
+scroll with highlight, EN/UR toggle (RTL), override reason + confirmation
+dialog, top-bar chip and outcome update after recording, audit event, 2px
+accent focus rings, greyscale legibility, and responsive layout (rail under
+the main column below 1280px, path strip stacked below 1024px, no horizontal
+overflow at 900px).
+
+Component tests are written (`StatusMark`, `DecisionPathStrip` incl. early
+stop, `DbrBars`, `RecordDecisionPanel`, `DecisionTab`) but have not been run.
+
+### Intentional differences from the reference
+
+- Fonts and tokens follow the app's existing system (IBM Plex, accent #4F46E5)
+  rather than the mockup's inline values.
+- Live scoring panel sits above the outcome on the Decision tab; it is not in
+  the mockup. It is hidden unless live mode is configured.
+- Path strip is derived from decision data (`getDecisionPath`); a decline
+  that fails a policy rule stops at step 3 with later steps greyed.
+- Status marks use distinct shapes (solid, half, ring, dashed) so state
+  survives greyscale, as the brief asks.
+- Mock queue, KPIs, analytics and backtest remain fixture-backed; the backend
+  has no cases endpoint.
+
+### Known, not fixed
+
+- On the policy flow canvas the "Refer" edge label can overlap its edge line.
+- Consents page lists wallet consents under Banking (mock data quirk).

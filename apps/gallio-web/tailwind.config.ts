@@ -9,6 +9,19 @@ const config: Config = {
       // every bare `transition-colors`/`transition-all` (no arbitrary
       // duration/ease suffix) app-wide: button hovers, link color shifts,
       // nav active-state changes.
+      // Named fixed sizes from the approved case-decision mockup (path-node
+      // width, right-rail width, bar heights, the reason-bar track).
+      spacing: {
+        node: '186px',
+        aside: '400px',
+        'reason-track': '241px',
+        'reason-half': '120px',
+        'reason-value': '44px',
+        'dbr-label': '170px',
+        'dbr-value': '72px',
+        'bar-lg': '22px',
+        'bar-sm': '10px',
+      },
       transitionTimingFunction: {
         DEFAULT: 'cubic-bezier(0.25, 1, 0.5, 1)',
       },
@@ -32,11 +45,13 @@ const config: Config = {
           DEFAULT: 'var(--text)',
           secondary: 'var(--text-secondary)',
           tertiary: 'var(--text-tertiary)',
+          quaternary: 'var(--text-quaternary)',
         },
         accent: {
           DEFAULT: 'var(--accent)',
           hover: 'var(--accent-hover)',
           subtle: 'var(--accent-subtle)',
+          muted: 'var(--accent-muted)',
           text: 'var(--accent-text)',
           // shadcn alias layer's `accent-foreground` still resolves through here.
           foreground: 'var(--accent-foreground)',
@@ -133,10 +148,14 @@ const config: Config = {
         'figure-sm': ['18px', { lineHeight: '24px' }],
         figure: ['32px', { lineHeight: '40px', letterSpacing: '-0.02em' }],
       },
+      borderWidth: {
+        thin: '1.5px',
+      },
       borderRadius: {
         // Buttons/inputs/badges use the 8px base; cards/panels/flow nodes use
         // the 10px `--radius-panel` (brief §3.3). Pills use rounded-full
         // directly — no token needed for that.
+        chip: '4px',
         sm: '6px',
         DEFAULT: 'var(--radius)',
         md: 'var(--radius)',

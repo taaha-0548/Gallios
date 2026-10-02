@@ -74,7 +74,7 @@ const kashifIqbal: CaseDetail = (() => {
       accounts: [{ institutionName: 'Meezan Bank', accountType: 'Current', monthsOfHistory: 48, avgBalancePKR: 210000, avgMonthlyInflowPKR: 185000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00470', 185000, 140000, 6, 'Systems Limited'),
       dailyBalance: generateDailyBalance('case-00470', 210000, 90),
-      incomeSources: [{ source: 'Salary — Systems Limited', frequency: 'Monthly', avgAmountPKR: 180000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Systems Limited', frequency: 'Monthly', avgAmountPKR: 180000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 0,
@@ -106,7 +106,7 @@ const kashifIqbal: CaseDetail = (() => {
       counterOffers: [],
       reasons: [
         { code: 'no_salary_credit_detected', label: 'Recurring salary credit verified', direction: 'helps', impact: 2, evidence: { detail: 'Rs 180,000 monthly salary credit detected consistently for 6 months.', source: 'Meezan Bank statement, 6 months' } },
-        { code: 'thin_credit_file', label: 'No adverse credit history', direction: 'helps', impact: 1, evidence: { detail: 'No open facilities and no bureau record — first formal credit relationship.', source: 'DataCheck Bureau' } },
+        { code: 'thin_credit_file', label: 'No adverse credit history', direction: 'helps', impact: 1, evidence: { detail: 'No open facilities and no bureau record, first formal credit relationship.', source: 'DataCheck Bureau' } },
       ],
       verifications: [
         { item: 'Net income', declaredFormRef: '§11', declaredValue: 'Rs 180,000', verifiedValue: 'Rs 180,000', source: 'Meezan Bank statement, 6 months', result: 'match', declaredNumeric: 180000, verifiedNumeric: 180000 },
@@ -170,7 +170,7 @@ const tariqMahmood: CaseDetail = (() => {
       accounts: [{ institutionName: 'UBL', accountType: 'Current', monthsOfHistory: 36, avgBalancePKR: 60000, avgMonthlyInflowPKR: 155000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00455', 155000, 148000, 6, 'Retail Solutions Pvt Ltd'),
       dailyBalance: generateDailyBalance('case-00455', 60000, 90),
-      incomeSources: [{ source: 'Salary — Retail Solutions Pvt Ltd', frequency: 'Monthly', avgAmountPKR: 150000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Retail Solutions Pvt Ltd', frequency: 'Monthly', avgAmountPKR: 150000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 2,
@@ -198,7 +198,7 @@ const tariqMahmood: CaseDetail = (() => {
       decidedBy: 'Aisha K.',
       policyChecks: [
         { rule: 'No delinquency 90+ days in the last 24 months', source: 'ABL policy', applicantValue: '90+ days on Bank Alfalah personal loan', limit: 'None', result: 'fail' },
-        { rule: 'No active default', source: 'ABL policy', applicantValue: 'Active default — Bank Alfalah', limit: 'None', result: 'fail' },
+        { rule: 'No active default', source: 'ABL policy', applicantValue: 'Active default, Bank Alfalah', limit: 'None', result: 'fail' },
       ],
       dbr: { netIncomePKR: 150000, existingInstalmentsPKR: 22000, cardObligationPKR: 8000, rentPKR: 0, newInstalmentPKR: 18750, dbrRatio: (22000 + 8000 + 18750) / 150000 },
       counterOffers: [],
@@ -282,7 +282,7 @@ const mariamChaudhry: CaseDetail = (() => {
       accounts: [{ institutionName: 'HBL', accountType: 'Current', monthsOfHistory: 60, avgBalancePKR: 175000, avgMonthlyInflowPKR: 215000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00466', 215000, 190000, 6, 'Coastal Textiles Ltd'),
       dailyBalance: generateDailyBalance('case-00466', 175000, 90),
-      incomeSources: [{ source: 'Salary — Coastal Textiles Ltd', frequency: 'Monthly', avgAmountPKR: 210000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Coastal Textiles Ltd', frequency: 'Monthly', avgAmountPKR: 210000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 1,
@@ -300,7 +300,7 @@ const mariamChaudhry: CaseDetail = (() => {
       netDisbursementPKR: 700000 - Math.round(700000 * 0.01) - Math.round(Math.round(700000 * 0.01) * 0.16),
       processingFeePKR: Math.round(700000 * 0.01),
       fedPKR: Math.round(Math.round(700000 * 0.01) * 0.16),
-      summary: 'A credit card was found in the bureau report that was not declared on the application — referred for analyst review.',
+      summary: 'A credit card was found in the bureau report that was not declared on the application, referred for analyst review.',
       modelVersion: 'Model v1.3',
       policyVersion: 'Policy 2026-09',
       decidedAt: null,
@@ -376,7 +376,7 @@ const omarFarooq: CaseDetail = (() => {
       accounts: [{ institutionName: 'JazzCash Wallet', accountType: 'Wallet', monthsOfHistory: 30, avgBalancePKR: 40000, avgMonthlyInflowPKR: 168000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00459', 168000, 150000, 6, 'Metro Logistics'),
       dailyBalance: generateDailyBalance('case-00459', 40000, 90),
-      incomeSources: [{ source: 'Salary — Metro Logistics', frequency: 'Monthly', avgAmountPKR: 165000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Metro Logistics', frequency: 'Monthly', avgAmountPKR: 165000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 0,
@@ -394,7 +394,7 @@ const omarFarooq: CaseDetail = (() => {
       netDisbursementPKR: 500000 - Math.round(500000 * 0.01) - Math.round(Math.round(500000 * 0.01) * 0.16),
       processingFeePKR: Math.round(500000 * 0.01),
       fedPKR: Math.round(Math.round(500000 * 0.01) * 0.16),
-      summary: 'Five credit enquiries in the last 90 days suggest applications in process at other lenders — referred to confirm total exposure before disbursing.',
+      summary: 'Five credit enquiries in the last 90 days suggest applications in process at other lenders, referred to confirm total exposure before disbursing.',
       modelVersion: 'Model v1.3',
       policyVersion: 'Policy 2026-09',
       decidedAt: null,
@@ -470,7 +470,7 @@ const sanaBaig: CaseDetail = (() => {
       accounts: [{ institutionName: 'HBL', accountType: 'Current', monthsOfHistory: 40, avgBalancePKR: 90000, avgMonthlyInflowPKR: 178000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00477', 178000, 155000, 6, 'Bright Star Traders'),
       dailyBalance: generateDailyBalance('case-00477', 90000, 90),
-      incomeSources: [{ source: 'Salary — Bright Star Traders', frequency: 'Monthly', avgAmountPKR: 175000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Bright Star Traders', frequency: 'Monthly', avgAmountPKR: 175000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: null,
     documents: standardDocuments(),
@@ -494,7 +494,7 @@ const sanaBaig: CaseDetail = (() => {
       dbr: { netIncomePKR: netIncome, existingInstalmentsPKR: 0, cardObligationPKR: 0, rentPKR: 0, newInstalmentPKR: newInstalment, dbrRatio: newInstalment / netIncome },
       counterOffers: [],
       reasons: [
-        { code: 'bureau_data_unavailable', label: 'Bureau report unavailable', direction: 'hurts', impact: 2, evidence: { detail: 'DataCheck Bureau consent is still pending — the report could not be retrieved in time for automatic scoring.', source: 'DataCheck Bureau' } },
+        { code: 'bureau_data_unavailable', label: 'Bureau report unavailable', direction: 'hurts', impact: 2, evidence: { detail: 'DataCheck Bureau consent is still pending, the report could not be retrieved in time for automatic scoring.', source: 'DataCheck Bureau' } },
         { code: 'no_salary_credit_detected', label: 'Recurring salary credit verified', direction: 'helps', impact: 1, evidence: { detail: 'Rs 175,000 monthly salary credit detected consistently for 6 months.', source: 'HBL statement, 6 months' } },
       ],
       verifications: [
@@ -503,8 +503,8 @@ const sanaBaig: CaseDetail = (() => {
       exposureMatches: [],
       scoreBand: { score: 620, min: 300, max: 900, band: 'refer', cutoffs: { declineMax: 559, referMax: 699 } },
       explanation: {
-        en: 'Bank data is verified and supports the requested amount, but the bureau report is unavailable — the consent request to DataCheck is still pending. The system cannot confirm existing exposure automatically, so this case is referred rather than auto-decided.',
-        ur: 'بینک ڈیٹا کی تصدیق ہو چکی ہے اور درخواست کردہ رقم کی حمایت کرتا ہے، لیکن بیورو رپورٹ دستیاب نہیں ہے — ڈیٹا چیک کو دی گئی رضامندی کی درخواست ابھی زیر التوا ہے۔ نظام خودکار طور پر موجودہ نمائش کی تصدیق نہیں کر سکتا، اس لیے یہ کیس خودکار فیصلے کے بجائے بھیجا گیا ہے۔',
+        en: 'Bank data is verified and supports the requested amount, but the bureau report is unavailable, the consent request to DataCheck is still pending. The system cannot confirm existing exposure automatically, so this case is referred rather than auto-decided.',
+        ur: 'بینک ڈیٹا کی تصدیق ہو چکی ہے اور درخواست کردہ رقم کی حمایت کرتا ہے، لیکن بیورو رپورٹ دستیاب نہیں ہے, ڈیٹا چیک کو دی گئی رضامندی کی درخواست ابھی زیر التوا ہے۔ نظام خودکار طور پر موجودہ نمائش کی تصدیق نہیں کر سکتا، اس لیے یہ کیس خودکار فیصلے کے بجائے بھیجا گیا ہے۔',
         source: 'generated',
       },
       excludedAttributes: FAIRNESS_EXCLUDED_ATTRIBUTES,
@@ -555,7 +555,7 @@ const hinaMalik: CaseDetail = (() => {
       accounts: [{ institutionName: 'MCB Bank', accountType: 'Business current', monthsOfHistory: 84, avgBalancePKR: 420000, avgMonthlyInflowPKR: 620000, salaryDetected: false, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00450', 620000, 380000, 6),
       dailyBalance: generateDailyBalance('case-00450', 420000, 90),
-      incomeSources: [{ source: 'Business revenue — Malik Design Studio', frequency: 'Monthly', avgAmountPKR: 260000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Business revenue, Malik Design Studio', frequency: 'Monthly', avgAmountPKR: 260000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 1,
@@ -585,12 +585,12 @@ const hinaMalik: CaseDetail = (() => {
       dbr: { netIncomePKR: netIncome, existingInstalmentsPKR: 0, cardObligationPKR: 0, rentPKR: 0, newInstalmentPKR: newInstalment, dbrRatio: newInstalment / netIncome },
       counterOffers: [],
       reasons: [
-        { code: 'declared_income_below_bank_estimate', label: 'Declared income lower than bank records', direction: 'helps', impact: 1, evidence: { detail: 'Declared Rs 250,000; bank-verified average is Rs 260,000 — a conservative declaration.', source: 'MCB Bank statement, 6 months' } },
+        { code: 'declared_income_below_bank_estimate', label: 'Declared income lower than bank records', direction: 'helps', impact: 1, evidence: { detail: 'Declared Rs 250,000; bank-verified average is Rs 260,000, a conservative declaration.', source: 'MCB Bank statement, 6 months' } },
         { code: 'no_salary_credit_detected', label: 'Consistent business revenue verified', direction: 'helps', impact: 2, evidence: { detail: '84 months of business account history with stable average monthly inflow of Rs 620,000.', source: 'MCB Bank statement, 6 months' } },
       ],
       verifications: [
         { item: 'Net income', declaredFormRef: '§11', declaredValue: 'Rs 250,000', verifiedValue: 'Rs 260,000', source: 'MCB Bank statement, 6 months', result: 'mismatch_within_tolerance', declaredNumeric: 250000, verifiedNumeric: 260000 },
-        { item: 'Employer', declaredFormRef: '§8', declaredValue: 'Self-employed — Malik Design Studio', verifiedValue: 'Consistent with business account activity', source: 'MCB Bank statement, 6 months', result: 'match' },
+        { item: 'Employer', declaredFormRef: '§8', declaredValue: 'Self-employed, Malik Design Studio', verifiedValue: 'Consistent with business account activity', source: 'MCB Bank statement, 6 months', result: 'match' },
       ],
       exposureMatches: [{ declaredLenderName: 'MCB Bank', bureauLenderName: 'MCB Bank', amountPKR: 200000, matched: true }],
       scoreBand: { score: 745, min: 300, max: 900, band: 'approve', cutoffs: { declineMax: 559, referMax: 699 } },
@@ -699,7 +699,7 @@ const zaraKhan: CaseDetail = (() => {
       accounts: [{ institutionName: 'UBL', accountType: 'Current', monthsOfHistory: 54, avgBalancePKR: 130000, avgMonthlyInflowPKR: 235000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00473', 235000, 205000, 6, 'Horizon Pharma'),
       dailyBalance: generateDailyBalance('case-00473', 130000, 90),
-      incomeSources: [{ source: 'Salary — Horizon Pharma', frequency: 'Monthly', avgAmountPKR: 230000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Horizon Pharma', frequency: 'Monthly', avgAmountPKR: 230000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 1,
@@ -717,7 +717,7 @@ const zaraKhan: CaseDetail = (() => {
       netDisbursementPKR: 800000 - transferInAmount - Math.round(800000 * 0.01) - Math.round(Math.round(800000 * 0.01) * 0.16),
       processingFeePKR: Math.round(800000 * 0.01),
       fedPKR: Math.round(Math.round(800000 * 0.01) * 0.16),
-      summary: 'Rs 350,000 of the requested amount settles an existing MCB Bank loan by balance transfer — referred to confirm the settlement letter before disbursing.',
+      summary: 'Rs 350,000 of the requested amount settles an existing MCB Bank loan by balance transfer, referred to confirm the settlement letter before disbursing.',
       modelVersion: 'Model v1.3',
       policyVersion: 'Policy 2026-09',
       decidedAt: null,
@@ -729,7 +729,7 @@ const zaraKhan: CaseDetail = (() => {
       dbr: { netIncomePKR: netIncome, existingInstalmentsPKR: 0, cardObligationPKR: 0, rentPKR: 0, newInstalmentPKR: newInstalment, dbrRatio },
       counterOffers: [],
       reasons: [
-        { code: 'recommend_manual_review_partial_data', label: 'System recommends manual review — partial data available', direction: 'hurts', impact: 1, evidence: { detail: 'Balance-transfer settlement letter from MCB Bank has not yet been received.', source: 'Applicant-submitted documents' } },
+        { code: 'recommend_manual_review_partial_data', label: 'System recommends manual review, partial data available', direction: 'hurts', impact: 1, evidence: { detail: 'Balance-transfer settlement letter from MCB Bank has not yet been received.', source: 'Applicant-submitted documents' } },
         { code: 'no_salary_credit_detected', label: 'Recurring salary credit verified', direction: 'helps', impact: 2, evidence: { detail: 'Rs 230,000 monthly salary credit detected consistently for 6 months.', source: 'UBL statement, 6 months' } },
       ],
       verifications: [
@@ -793,7 +793,7 @@ const saadAziz: CaseDetail = (() => {
       accounts: [{ institutionName: 'NayaPay', accountType: 'Wallet', monthsOfHistory: 14, avgBalancePKR: 35000, avgMonthlyInflowPKR: 142000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00479', 142000, 120000, 6, 'Nimbus Software'),
       dailyBalance: generateDailyBalance('case-00479', 35000, 90),
-      incomeSources: [{ source: 'Salary — Nimbus Software', frequency: 'Monthly', avgAmountPKR: 140000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Nimbus Software', frequency: 'Monthly', avgAmountPKR: 140000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: { openFacilitiesCount: 0, totalOutstandingPKR: 0, worstDelinquency24m: 'None', enquiriesLast90d: 0, facilities: [] },
     documents: standardDocuments(),
@@ -817,7 +817,7 @@ const saadAziz: CaseDetail = (() => {
       dbr: { netIncomePKR: netIncome, existingInstalmentsPKR: 0, cardObligationPKR: 0, rentPKR: 0, newInstalmentPKR: newInstalment, dbrRatio: newInstalment / netIncome },
       counterOffers: [],
       reasons: [
-        { code: 'thin_credit_file', label: 'Limited credit bureau history', direction: 'hurts', impact: 1, evidence: { detail: 'No prior facilities on bureau record — applicant is early in their credit history.', source: 'DataCheck Bureau' } },
+        { code: 'thin_credit_file', label: 'Limited credit bureau history', direction: 'hurts', impact: 1, evidence: { detail: 'No prior facilities on bureau record, applicant is early in their credit history.', source: 'DataCheck Bureau' } },
         { code: 'no_salary_credit_detected', label: 'Recurring salary credit verified', direction: 'helps', impact: 2, evidence: { detail: 'Rs 140,000 monthly salary credit detected consistently for 6 months, despite only 14 months of account history.', source: 'NayaPay, 6 months' } },
       ],
       verifications: [
@@ -885,8 +885,8 @@ const imranQureshi: CaseDetail = (() => {
       monthlyCashFlow: generateCashFlow('case-00448', 900000, 520000, 6, 'Qureshi Holdings'),
       dailyBalance: generateDailyBalance('case-00448', 2200000, 90),
       incomeSources: [
-        { source: 'Salary — Qureshi Holdings', frequency: 'Monthly', avgAmountPKR: 700000, lastReceivedAt: '2026-09-01' },
-        { source: 'Investment dividends — AKD Securities', frequency: 'Quarterly', avgAmountPKR: 450000, lastReceivedAt: '2026-08-15' },
+        { source: 'Salary, Qureshi Holdings', frequency: 'Monthly', avgAmountPKR: 700000, lastReceivedAt: '2026-09-01' },
+        { source: 'Investment dividends, AKD Securities', frequency: 'Quarterly', avgAmountPKR: 450000, lastReceivedAt: '2026-08-15' },
       ],
     },
     bureau: {
@@ -990,7 +990,7 @@ const fatimaSheikh: CaseDetail = (() => {
       accounts: [{ institutionName: 'HBL', accountType: 'Current', monthsOfHistory: 66, avgBalancePKR: 160000, avgMonthlyInflowPKR: 225000, salaryDetected: true, consentStatus: 'granted', consentExpiresAt: null }],
       monthlyCashFlow: generateCashFlow('case-00465', 225000, 195000, 6, 'Skyline Retail'),
       dailyBalance: generateDailyBalance('case-00465', 160000, 90),
-      incomeSources: [{ source: 'Salary — Skyline Retail', frequency: 'Monthly', avgAmountPKR: 220000, lastReceivedAt: '2026-09-01' }],
+      incomeSources: [{ source: 'Salary, Skyline Retail', frequency: 'Monthly', avgAmountPKR: 220000, lastReceivedAt: '2026-09-01' }],
     },
     bureau: {
       openFacilitiesCount: 1,
@@ -1084,6 +1084,7 @@ export function caseDetailToSummary(c: CaseDetail): CaseSummary {
     amountPKR: c.amountPKR,
     tenureMonths: c.tenureMonths,
     recommendation: c.decision?.recommendation ?? 'refer',
+    decided: c.status === 'decided',
     checklistProgress: { done, total: CASE_STATUS_TO_CHECKLIST_TOTAL },
     ageDays: ageDaysSince(c.createdAt),
     assignedTo: c.assignedTo,

@@ -43,7 +43,7 @@ export default function HomePage() {
     : { awaitingReview: 0, decidedToday: 0, medianDaysToDecision: 0, autoDecisionRatePct: 0 };
 
   const myOpenCases = (cases ?? [])
-    .filter((c) => c.assignedTo === session?.staff.displayName)
+    .filter((c) => c.assignedTo === session?.staff.displayName && !c.decided)
     .sort((a, b) => b.ageDays - a.ageDays)
     .slice(0, 5);
 

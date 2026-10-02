@@ -12,13 +12,15 @@ describe('runBacktest', () => {
     expect(result.approveCount + result.referCount + result.declineCount).toBe(expected);
   });
 
-  it('v1.4\'s lower medium-risk cutoff approves at least as many cases as v1.3', () => {
-    // v1.4 only lowers the medium-risk cutoff (520 vs 560) -- every case v1.3
-    // approves, v1.4 approves too (same approve cutoff), and some v1.3 would
-    // refer/decline may flip to approve under v1.4's looser bar.
+  it('v1.4\'s lower approve cutoff approves more cases than v1.3', () => {
+    // v1.4 lowers the approve cutoff (680 vs 700). Every case v1.3 approves,
+    // v1.4 approves too, and the comparison has to actually show a difference:
+    // the fixtures include a score of 690, which refers under v1.3 and
+    // approves under v1.4. (v1.4 used to lower the refer/decline cutoff
+    // instead, which no fixture sits near, so both sides were identical.)
     const a = runBacktest(POLICY_V1_3);
     const b = runBacktest(POLICY_V1_4);
-    expect(b.approveCount).toBeGreaterThanOrEqual(a.approveCount);
+    expect(b.approveCount).toBeGreaterThan(a.approveCount);
   });
 
   it('never divides by zero when there are no decided cases', () => {

@@ -105,8 +105,12 @@ export function getHomeKpis(assignedToName: string): HomeKpis {
   // doesn't exist yet — see REDESIGN_NOTES.md). Clear-cut approve/decline
   // recommendations are treated as "auto", refer/approve_with_changes as
   // needing analyst judgement.
-  const clearCut = decidedCases.filter((c) => c.decision!.recommendation === 'approve' || c.decision!.recommendation === 'decline').length;
-  const autoDecisionRatePct = decidedCases.length ? Math.round((clearCut / decidedCases.length) * 1000) / 10 : 0;
+  // Measured over every case with a recommendation, not just the few already
+  // decided (those are all clear-cut by construction, which read as a
+  // meaningless 100%).
+  const recommended = MOCK_CASES.filter((c) => c.decision);
+  const clearCut = recommended.filter((c) => c.decision!.recommendation === 'approve' || c.decision!.recommendation === 'decline').length;
+  const autoDecisionRatePct = recommended.length ? Math.round((clearCut / recommended.length) * 1000) / 10 : 0;
 
   return { awaitingReview, decidedToday, medianDaysToDecision, autoDecisionRatePct };
 }

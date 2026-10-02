@@ -7,7 +7,7 @@ import { AnalyticsPanel } from '@/components/AnalyticsPanel';
 
 export default function AnalyticsPage() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl p-6">
       <AnalyticsPanel />
     </div>
   );

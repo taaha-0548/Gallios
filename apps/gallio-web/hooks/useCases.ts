@@ -6,8 +6,8 @@
 // for why); these hooks still go through useQuery so components don't need
 // to change when a real per-case endpoint exists later — only queryFn would.
 import { useQuery } from '@tanstack/react-query';
-import { MOCK_CASE_SUMMARIES, getMockCaseById } from '@/lib/mock/cases';
-import type { CaseDetail } from '@/lib/types/case';
+import { MOCK_CASES, MOCK_CASE_SUMMARIES, getMockCaseById } from '@/lib/mock/cases';
+import type { CaseDetail, ConsentRecord } from '@/lib/types/case';
 
 export const caseKeys = {
   all: ['cases'] as const,
@@ -21,6 +21,24 @@ export function useCaseList() {
   return useQuery({
     queryKey: caseKeys.list(),
     queryFn: async () => MOCK_CASE_SUMMARIES,
+    staleTime: Infinity,
+  });
+}
+
+export interface ConsentRow {
+  applicationId: string;
+  applicantName: string;
+  consent: ConsentRecord;
+}
+
+/** Every consent record across all applications (the Consents page). Mock-only, like the rest of the case data. */
+export function useAllConsents() {
+  return useQuery<ConsentRow[]>({
+    queryKey: [...caseKeys.all, 'consents'] as const,
+    queryFn: async () =>
+      MOCK_CASES.flatMap((c) =>
+        c.consents.map((consent) => ({ applicationId: c.id, applicantName: c.applicant.fullName, consent })),
+      ),
     staleTime: Infinity,
   });
 }

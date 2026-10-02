@@ -6,7 +6,7 @@
 // no backend endpoint stores or lists applications (lib/dataSource.ts).
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/Callout';
@@ -29,13 +29,15 @@ import type { BackendUseCase, CaseDetail } from '@/lib/types/case';
 const CONSENT_STATE_LABEL: Record<ConsentDisplayState, string> = {
   not_connected: 'No consent requested yet',
   pending: 'Waiting for the customer to authorize',
-  pending_expired: 'Request expired — send a new one',
+  pending_expired: 'Request expired. Send a new one',
   granted: 'Granted',
   // The backend's access receipt is single-use as well as time-limited, so each scoring run spends it.
-  receipt_expired: 'Granted, but its one-time access receipt is used or expired — request a new consent',
+  receipt_expired: 'Already used or expired. Request a new consent to score again',
   denied: 'Denied by the customer',
   revoked: 'Revoked',
 };
+
+const MIN_RUN_MS = 2400;
 
 function maskId(id: string): string {
   return id.length > 6 ? `${id.slice(0, 5)}-•••••••-${id.slice(-1)}` : id;
@@ -44,9 +46,12 @@ function maskId(id: string): string {
 export function LiveScoringPanel({
   caseDetail,
   onApply,
+  onScoringChange,
 }: {
   caseDetail: CaseDetail;
   onApply: (result: LiveScoringResult) => void;
+  /** True while a scoring run is in flight, so the decision path can show it working. */
+  onScoringChange?: (scoring: boolean) => void;
 }) {
   const { customerId, isOverride } = getLiveCustomerId(caseDetail);
   const [useCase, setUseCase] = useState<BackendUseCase>(caseDetail.backendUseCase ?? 'car_loan');
@@ -55,7 +60,7 @@ export function LiveScoringPanel({
   const [busy, setBusy] = useState<'requesting' | 'scoring' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LiveScoringResult | null>(null);
-  const [applied, setApplied] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchJwtToken()
@@ -100,15 +105,22 @@ export function LiveScoringPanel({
   async function handleRun() {
     if (!consent?.consent) return;
     setError(null);
-    setApplied(false);
     setBusy('scoring');
+    onScoringChange?.(true);
+    // Keep the path animation up long enough to read, even when the backend answers quickly.
+    const minimum = new Promise((resolve) => setTimeout(resolve, MIN_RUN_MS));
     try {
-      setResult(await runLiveScoring(caseDetail, useCase, consent.consent.consentId));
+      const scored = await runLiveScoring(caseDetail, useCase, consent.consent.consentId);
+      await minimum;
+      setResult(scored);
+      onApply(scored);
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     } catch (e) {
       setResult(null);
       setError(e instanceof Error ? e.message : 'Scoring failed.');
     } finally {
       setBusy(null);
+      onScoringChange?.(false);
     }
   }
 
@@ -122,7 +134,7 @@ export function LiveScoringPanel({
       <div className="flex flex-col gap-4">
         <p className="text-body text-text-secondary">
           Scores {maskId(customerId)} with real consent and provider data from platform-core.
-          {isOverride && ' Using the demo identity from NEXT_PUBLIC_LIVE_DEMO_CNIC, since the providers only hold one seeded identity.'}
+          {isOverride && ' This environment scores a single demo identity, because the provider databases only hold one.'}
         </p>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -174,12 +186,12 @@ export function LiveScoringPanel({
         {error && <Callout tone="danger" icon={AlertTriangle} title={error} />}
 
         {risk && result && (
-          <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <div ref={resultRef} className="flex scroll-mb-6 flex-col gap-3 border-t border-border pt-4">
             <div className="grid grid-cols-2 gap-x-7 gap-y-3 sm:grid-cols-4">
-              <Figure label="Credit score" value={String(risk.creditScore ?? risk.smeCreditScore ?? '—')} />
+              <Figure label="Credit score" value={String(risk.creditScore ?? risk.smeCreditScore ?? '-')} />
               <Figure label="Recommendation" value={getRiskSegmentLabel(risk.riskSegment)} />
               <Figure label="Debt burden" value={`${(risk.debtBurdenRatio * 100).toFixed(1)}%`} />
-              <Figure label="Suggested tenure" value={risk.recommendedLoanTenure?.replace('_', ' ') ?? '—'} />
+              <Figure label="Suggested tenure" value={risk.recommendedLoanTenure?.replace('_', ' ') ?? '-'} />
             </div>
             {risk.flags.length > 0 && (
               <ul className="flex flex-col gap-1 text-body text-text-secondary">
@@ -191,20 +203,10 @@ export function LiveScoringPanel({
               </ul>
             )}
             <p className="text-body text-text-secondary">{result.response.explanation}</p>
-            <div className="flex items-center gap-3">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={applied}
-                onClick={() => {
-                  onApply(result);
-                  setApplied(true);
-                }}
-              >
-                {applied ? 'Applied to this case' : 'Apply to this case'}
-              </Button>
-              <span className="text-caption text-text-tertiary">Correlation ID {result.response.correlationId}</span>
-            </div>
+            <p className="text-caption text-text-tertiary">
+              Applied to this case: the recommendation below now uses this result. It is not saved after a reload. Correlation ID{' '}
+              {result.response.correlationId}
+            </p>
           </div>
         )}
       </div>

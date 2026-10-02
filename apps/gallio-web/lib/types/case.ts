@@ -49,6 +49,8 @@ export interface CaseSummary {
   amountPKR: number;
   tenureMonths: number;
   recommendation: RecommendationKey;
+  /** True once an analyst has recorded a decision; Home's attention list only shows open cases. */
+  decided: boolean;
   checklistProgress: { done: number; total: number };
   ageDays: number;
   assignedTo: string | null;
@@ -144,7 +146,8 @@ export type PolicyCheckResult = 'pass' | 'fail' | 'not_applicable';
 
 export interface PolicyCheckRow {
   rule: string;
-  source: 'SBP' | 'ABL policy';
+  /** Who owns the rule: "SBP", "Bank policy", or the data source that proves it ("DataCheck", "NADRA"). */
+  source: string;
   applicantValue: string;
   limit: string;
   result: PolicyCheckResult;
@@ -190,6 +193,8 @@ export interface VerificationRow {
   result: VerificationResult;
   declaredNumeric?: number;
   verifiedNumeric?: number;
+  /** One line shown under a mismatch, e.g. which card was missing from the declaration. */
+  note?: string;
 }
 
 export interface ExposureMatch {
@@ -267,6 +272,10 @@ export interface Decision {
   /** Null until an analyst records a decision (brief §7.4 AnalystActionPanel). */
   decidedAt: string | null;
   decidedBy: string | null;
+  /** What the analyst chose once decided; drives the outcome label and dot. */
+  decidedAction?: 'approve' | 'refer' | 'decline';
+  /** Pricing assumption shown under Affordability, e.g. an unconfirmed rate. */
+  rateNote?: string;
   policyChecks: PolicyCheckRow[];
   /** Debt burden at the requested amount/tenure. */
   dbr: DbrBreakdown;

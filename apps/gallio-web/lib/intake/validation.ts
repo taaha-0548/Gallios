@@ -14,7 +14,7 @@ export function validateStep(step: number, form: IntakeFormState): StepErrors {
     if (!form.fullName.trim()) errors.fullName = 'Enter the applicant’s full name.';
     if (!/^\d{5}-\d{7}-\d$/.test(form.cnic)) errors.cnic = 'Enter a CNIC in the format 12345-1234567-1.';
     if (!form.dateOfBirth) errors.dateOfBirth = 'Enter a date of birth.';
-    if (!/^0\d{3}-\d{7}$/.test(form.phone)) errors.phone = 'Enter a mobile number in the format 0300-1234567.';
+    if (!/^0\d{3}-\d{7}$/.test(form.phone)) errors.phone = 'Enter a mobile number in the format 0390-1234567.';
   }
 
   if (step === 2) {
@@ -73,7 +73,7 @@ export function getConsistencyWarnings(form: IntakeFormState): ConsistencyWarnin
 
   const net = form.grossMonthlyIncomePKR - form.monthlyDeductionsPKR;
   if (form.grossMonthlyIncomePKR > 0 && net < form.grossMonthlyIncomePKR * 0.4) {
-    warnings.push({ step: 4, message: `Net income (Rs ${net.toLocaleString()}) is unusually low relative to gross income — check deductions.` });
+    warnings.push({ step: 4, message: `Net income (Rs ${net.toLocaleString()}) is unusually low relative to gross income, check deductions.` });
   }
 
   if (form.residentialStatus === 'rented' && form.monthlyRentPKR === 0) {

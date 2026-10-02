@@ -30,6 +30,7 @@
   --accent-hover: #4338CA;
   --accent-subtle: #EEF2FF;
   --accent-text: #4338CA;
+  --accent-muted: #C7D2FE;   /* the requested-instalment segment in DbrBars */
 
   /* Status tokens encode state and nothing else — never alias one of these to
      --accent (brand identity) or vice versa. A control's color should never
@@ -156,4 +157,15 @@ body, input, select, textarea {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-hover);
+}
+
+/* Keyboard focus: one visible 2px accent outline everywhere. Components that
+   draw their own focus treatment (inputs, buttons) set outline-none and win
+   over this, so it only fills in controls that would otherwise show the
+   browser's thin black default. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }

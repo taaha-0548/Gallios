@@ -57,7 +57,7 @@ export default function ComponentGalleryPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Component gallery" subtitle="Dev-only review of the ABL redesign's foundation tokens and primitives — not shipped in production." />
+      <PageHeader title="Component gallery" subtitle="Dev-only review of the ABL redesign's foundation tokens and primitives, not shipped in production." />
 
       <Group title="Brand">
         <div className="flex flex-col gap-6">
@@ -128,7 +128,7 @@ export default function ComponentGalleryPage() {
         </div>
         <p className="text-caption text-text-tertiary">
           The remaining five tiles (calculation, split, model, verification, manual review) follow the same pattern
-          — see tailwind.config.ts `category.*` and globals.css `--category-*-tint`/`-ink`.
+         , see tailwind.config.ts `category.*` and globals.css `--category-*-tint`/`-ink`.
         </p>
       </Group>
 

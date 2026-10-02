@@ -92,7 +92,7 @@ export function NumberField({
   return (
     <FieldWrapper label={label} urdu={urdu} error={error}>
       {/* focus-within, not focus: the div itself is never focused, only the
-          input inside it is — focus: here would silently never trigger. */}
+          input inside it is, focus: here would silently never trigger. */}
       <div
         className={`flex h-10 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 ${error ? errorInputClass : ''}`}
       >

@@ -35,7 +35,7 @@ export default function DecisionFlowPage() {
       <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3">
         <div>
           <h1 className="text-title font-semibold text-text">Decision flow</h1>
-          <p className="text-caption text-text-tertiary">Personal Finance policy — all applications</p>
+          <p className="text-caption text-text-tertiary">Personal Finance policy, all applications</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1 rounded-full border border-border p-0.5">

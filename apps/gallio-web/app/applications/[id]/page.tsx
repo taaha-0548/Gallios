@@ -1,8 +1,8 @@
-// apps/gallio-web/app/applications/[id]/page.tsx — the case workspace
-// (brief §7.4). Full-width, sticky CaseHeader + 240px CaseChecklistRail +
-// tabbed content — replaces the old CNIC-keyed ScoringPlayground-driven page
-// entirely (see REDESIGN_NOTES.md Phase 3's "known transitional gap", now
-// closed: this page reads Application-ID-keyed CaseDetail via useCaseDetail).
+// apps/gallio-web/app/applications/[id]/page.tsx — the case workspace.
+// Sticky CaseHeader + tabs (Application, Data and consents, Checks, Decision,
+// Audit). Decision is the default tab. Reads the Application-ID-keyed
+// CaseDetail via useCaseDetail; recording a decision and applying a live
+// scoring result both update that cached detail.
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -10,15 +10,12 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileQuestion } from 'lucide-react';
 import { CaseHeader } from '@/components/case/CaseHeader';
-import { CaseChecklistRail } from '@/components/case/CaseChecklistRail';
-import { OverviewTab } from '@/components/case/OverviewTab';
 import { ApplicationTab } from '@/components/case/ApplicationTab';
-import { BankDataTab } from '@/components/case/BankDataTab';
-import { BureauTab } from '@/components/case/BureauTab';
-import { DocumentsTab } from '@/components/case/DocumentsTab';
 import { AuditTab } from '@/components/case/AuditTab';
+import { ChecksTab } from '@/components/case/ChecksTab';
+import { DataAndConsentsTab } from '@/components/case/DataAndConsentsTab';
 import { DecisionTab } from '@/components/case/DecisionTab';
-import type { AnalystAction } from '@/components/case/AnalystActionPanel';
+import type { AnalystAction } from '@/components/case/RecordDecisionPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/EmptyState';
 import { Spinner } from '@/components/Spinner';
@@ -28,11 +25,9 @@ import type { LiveScoringResult } from '@/lib/liveScoring';
 import type { AuditEvent, CaseDetail, CounterOffer } from '@/lib/types/case';
 
 const TABS = [
-  { key: 'overview', label: 'Overview' },
   { key: 'application', label: 'Application' },
-  { key: 'bank_data', label: 'Bank data' },
-  { key: 'bureau', label: 'Bureau' },
-  { key: 'documents', label: 'Documents' },
+  { key: 'data', label: 'Data and consents' },
+  { key: 'checks', label: 'Checks' },
   { key: 'decision', label: 'Decision' },
   { key: 'audit', label: 'Audit' },
 ];
@@ -42,8 +37,17 @@ export default function CaseWorkspacePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const id = decodeURIComponent(params.id);
-  const { data: caseDetail, isLoading } = useCaseDetail(id);
-  const [activeTab, setActiveTab] = useState('overview');
+  const { data: caseDetail, isPending } = useCaseDetail(id);
+  // The server never runs the query (so "not fetched yet" looks like "not
+  // found" there), and on the client the data can already be cached by the
+  // time this page hydrates (the top bar asks for the same case). Rendering
+  // the loading state until after mount keeps server and client first renders
+  // identical either way.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Until the user picks a tab, open on Decision when there is a recommendation to look at.
+  const [pickedTab, setActiveTab] = useState<string | null>(null);
+  const activeTab = pickedTab ?? (caseDetail?.decision ? 'decision' : 'application');
 
   const [session, setSession] = useState<StaffSession | null>(null);
   useEffect(() => {
@@ -88,6 +92,7 @@ export default function CaseWorkspacePage() {
           tenureMonths: finalTenure,
           decidedAt: now,
           decidedBy: session.staff.displayName,
+          decidedAction: action === 'refer' ? ('refer' as const) : action === 'decline' ? ('decline' as const) : ('approve' as const),
         },
         checklist: prev.checklist.map((item) =>
           item.key === 'analyst_decision' ? { ...item, state: 'done' as const } : item,
@@ -103,7 +108,7 @@ export default function CaseWorkspacePage() {
           ? 'Application declined'
           : action === 'refer'
             ? 'Referred to credit committee'
-            : `Approved at Rs ${finalAmount.toLocaleString()} / ${finalTenure} months${overrideReason ? ` — override: ${overrideReason}` : ''}${comment ? ` — "${comment}"` : ''}`,
+            : `Approved at Rs ${finalAmount.toLocaleString()} / ${finalTenure} months${overrideReason ? `, override: ${overrideReason}` : ''}${comment ? `, "${comment}"` : ''}`,
     });
   }
 
@@ -140,7 +145,7 @@ export default function CaseWorkspacePage() {
     );
   }
 
-  if (isLoading) {
+  if (!mounted || isPending) {
     return (
       <div className="flex items-center justify-center gap-2 py-24 text-body text-text-tertiary">
         <Spinner size={16} />
@@ -167,48 +172,33 @@ export default function CaseWorkspacePage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col">
-      <CaseHeader
-        caseDetail={caseDetail}
-        onReveal={handleReveal}
-        onReassign={handleReassign}
-        primaryAction={{ label: 'Review decision', onClick: () => setActiveTab('decision') }}
-      />
-      <div className="flex flex-1 flex-col lg:flex-row">
-        <CaseChecklistRail items={caseDetail.checklist} activeTab={activeTab} onSelectTab={setActiveTab} />
-        <div className="flex-1 p-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
-              {TABS.map((t) => (
-                <TabsTrigger key={t.key} value={t.key}>
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <TabsContent value="overview" className="pt-4">
-              <OverviewTab caseDetail={caseDetail} />
-            </TabsContent>
-            <TabsContent value="application" className="pt-4">
-              <ApplicationTab caseDetail={caseDetail} />
-            </TabsContent>
-            <TabsContent value="bank_data" className="pt-4">
-              <BankDataTab caseDetail={caseDetail} />
-            </TabsContent>
-            <TabsContent value="bureau" className="pt-4">
-              <BureauTab caseDetail={caseDetail} />
-            </TabsContent>
-            <TabsContent value="documents" className="pt-4">
-              <DocumentsTab caseDetail={caseDetail} />
-            </TabsContent>
-            <TabsContent value="decision" className="pt-4">
-              <DecisionTab caseDetail={caseDetail} onRecordDecision={handleRecordDecision} onApplyLiveScoring={handleApplyLiveScoring} />
-            </TabsContent>
-            <TabsContent value="audit" className="pt-4">
-              <AuditTab caseDetail={caseDetail} />
-            </TabsContent>
-          </Tabs>
-        </div>
-      </div>
+    <div className="mx-auto flex max-w-screen-2xl flex-col gap-5 px-7 py-6">
+      <CaseHeader caseDetail={caseDetail} onReveal={handleReveal} onReassign={handleReassign} />
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          {TABS.map((t) => (
+            <TabsTrigger key={t.key} value={t.key}>
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="application" className="pt-5">
+          <ApplicationTab caseDetail={caseDetail} />
+        </TabsContent>
+        <TabsContent value="data" className="pt-5">
+          <DataAndConsentsTab caseDetail={caseDetail} />
+        </TabsContent>
+        <TabsContent value="checks" className="pt-5">
+          <ChecksTab caseDetail={caseDetail} onSelectTab={setActiveTab} />
+        </TabsContent>
+        <TabsContent value="decision" className="pt-5">
+          <DecisionTab caseDetail={caseDetail} onRecordDecision={handleRecordDecision} onApplyLiveScoring={handleApplyLiveScoring} />
+        </TabsContent>
+        <TabsContent value="audit" className="pt-5">
+          <AuditTab caseDetail={caseDetail} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

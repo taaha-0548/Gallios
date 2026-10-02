@@ -114,7 +114,7 @@ export async function executeScoring(
           message = "Invalid Request: No financial connections or customer identity provided.";
           break;
         case "CONSENT_REQUIRED":
-          message = "A connection's access expired — please reconnect and try again.";
+          message = "A connection's access expired, please reconnect and try again.";
           break;
         default:
           if (errObj?.message) message = `Backend Error: ${errObj.message}`;

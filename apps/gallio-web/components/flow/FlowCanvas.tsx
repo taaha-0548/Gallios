@@ -16,6 +16,10 @@ import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 
 const nodeTypes = { flowNode: FlowNode };
 
+// Margin around the fitted graph, so the bottom row of nodes clears the
+// floating zoom toolbar instead of sitting underneath it.
+const FIT_PADDING = 0.15;
+
 function FloatingControls() {
   const { zoomIn, zoomOut, fitView, getZoom } = useReactFlow();
   const [zoom, setZoom] = useState(100);
@@ -23,8 +27,8 @@ function FloatingControls() {
   const duration = reducedMotion ? 0 : 200;
 
   return (
-    <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-surface px-1.5 py-1 shadow-float">
-      <button onClick={() => fitView({ duration })} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted" title="Fit view">
+    <div className="absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-full border border-border bg-surface px-1.5 py-1 shadow-float">
+      <button onClick={() => fitView({ duration, padding: FIT_PADDING })} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted" title="Fit view">
         <Maximize2 size={13} strokeWidth={1.75} />
       </button>
       <button
@@ -75,7 +79,7 @@ export function FlowCanvas({
           nodeTypes={nodeTypes}
           onNodeClick={(_, node) => onNodeClick?.(node.id)}
           fitView
-          fitViewOptions={{ duration: reducedMotion ? 0 : 200 }}
+          fitViewOptions={{ duration: reducedMotion ? 0 : 200, padding: FIT_PADDING }}
           proOptions={{ hideAttribution: true }}
           panOnDrag
           zoomOnScroll={false}

@@ -91,7 +91,7 @@ export const ahmedRaza: CaseDetail = {
     ],
     monthlyCashFlow: generateCashFlow('case-00481', NET_INCOME_VERIFIED, 118000, 6, 'ACME TEXTILES PVT LTD'),
     dailyBalance: generateDailyBalance('case-00481', 165000, 90),
-    incomeSources: [{ source: 'Salary — ACME TEXTILES PVT LTD', frequency: 'Monthly', avgAmountPKR: NET_INCOME_VERIFIED, lastReceivedAt: '2026-09-01' }],
+    incomeSources: [{ source: 'Salary, ACME TEXTILES PVT LTD', frequency: 'Monthly', avgAmountPKR: NET_INCOME_VERIFIED, lastReceivedAt: '2026-09-01' }],
   },
   bureau: {
     openFacilitiesCount: 3,
@@ -120,13 +120,15 @@ export const ahmedRaza: CaseDetail = {
     policyVersion: 'v1.3',
     decidedAt: null,
     decidedBy: null,
+    // Taken from the mockup's own annotation: the rate is assumed, not confirmed by the bank.
+    rateNote: 'Rate 22% p.a. [CONFIRM WITH BANK]',
     policyChecks: [
       { rule: 'Debt burden at requested amount', source: 'SBP', applicantValue: '49.4%', limit: '≤ 40%', result: 'fail' },
       { rule: 'Debt burden at offer', source: 'SBP', applicantValue: '39.7%', limit: '≤ 40%', result: 'pass' },
       { rule: 'Tenure within limit', source: 'SBP', applicantValue: '36 months', limit: '≤ 48 months', result: 'pass' },
-      { rule: 'No current overdue', source: 'ABL policy', applicantValue: 'None', limit: 'None', result: 'pass' },
-      { rule: 'CNIC valid', source: 'ABL policy', applicantValue: 'Valid to 2031', limit: 'Valid', result: 'pass' },
-      { rule: 'Age at maturity', source: 'ABL policy', applicantValue: '41 years', limit: '[BANK LIMIT]', result: 'pass' },
+      { rule: 'No current overdue', source: 'DataCheck', applicantValue: 'None', limit: 'None', result: 'pass' },
+      { rule: 'CNIC valid', source: 'NADRA', applicantValue: 'Valid to 2031', limit: 'Valid', result: 'pass' },
+      { rule: 'Age at maturity', source: 'Bank policy', applicantValue: '41 years', limit: '[BANK LIMIT]', result: 'pass' },
     ],
     dbr: dbrAtRequested,
     dbrAtOffer,
@@ -145,7 +147,7 @@ export const ahmedRaza: CaseDetail = {
     ],
     verifications: [
       { item: 'Net monthly income', declaredFormRef: '§11', declaredValue: `Rs ${NET_INCOME_DECLARED.toLocaleString()}`, verifiedValue: `Rs ${NET_INCOME_VERIFIED.toLocaleString()}`, source: 'HBL statement, 6 months', result: 'match', declaredNumeric: NET_INCOME_DECLARED, verifiedNumeric: NET_INCOME_VERIFIED },
-      { item: 'Credit cards', declaredFormRef: '§12', declaredValue: '1 card', verifiedValue: '2 cards', source: 'DataCheck bureau', result: 'mismatch', declaredNumeric: 1, verifiedNumeric: 2 },
+      { item: 'Credit cards', declaredFormRef: '§12', declaredValue: '1 card', verifiedValue: '2 cards', source: 'DataCheck bureau', result: 'mismatch', declaredNumeric: 1, verifiedNumeric: 2, note: 'Meezan card, limit Rs 100,000, not declared in §12' },
       { item: 'Personal loans outstanding', declaredFormRef: '§12', declaredValue: 'Rs 310,000', verifiedValue: 'Rs 312,400', source: 'DataCheck bureau', result: 'match', declaredNumeric: 310000, verifiedNumeric: 312400 },
       { item: 'Employer', declaredFormRef: '§9', declaredValue: 'ACME Textiles', verifiedValue: 'Salary from ACME TEXTILES PVT LTD', source: 'HBL statement, 6 months', result: 'match' },
     ],

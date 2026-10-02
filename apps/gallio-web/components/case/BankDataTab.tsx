@@ -19,7 +19,7 @@ export function BankDataTab({ caseDetail }: { caseDetail: CaseDetail }) {
         description={
           degradedDomains.includes('banking')
             ? 'The bank did not respond to the data request. Check the Overview tab for how this affected the recommendation.'
-            : 'Waiting on banking consent — see the checklist.'
+            : 'Waiting on banking consent, see the checklist.'
         }
       />
     );

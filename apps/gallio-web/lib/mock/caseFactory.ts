@@ -119,7 +119,7 @@ export function standardAudit(input: {
       type: 'data_fetched',
       at: c.grantedAt,
       actor: 'System',
-      detail: `Data fetched from ${c.institutionName} — succeeded`,
+      detail: `Data fetched from ${c.institutionName}, succeeded`,
     });
   }
   events.push({
@@ -143,7 +143,7 @@ export function standardAudit(input: {
       type: 'analyst_decision',
       at: input.decidedAt,
       actor: input.decidedBy,
-      detail: input.overrideReason ? `Decision recorded — override reason: ${input.overrideReason}` : 'Decision recorded',
+      detail: input.overrideReason ? `Decision recorded, override reason: ${input.overrideReason}` : 'Decision recorded',
     });
   }
   return events;

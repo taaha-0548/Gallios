@@ -183,9 +183,9 @@ function StepApplicant({ form, patch, errors }: { form: IntakeFormState; patch: 
         ]}
       />
       <TextField label="Full name" urdu="پورا نام" value={form.fullName} onChange={(v) => patch({ fullName: v })} error={errors.fullName} />
-      <TextField label="CNIC" urdu="شناختی کارڈ نمبر" value={form.cnic} onChange={(v) => patch({ cnic: v })} placeholder="42101-1234567-1" error={errors.cnic} />
+      <TextField label="CNIC" urdu="شناختی کارڈ نمبر" value={form.cnic} onChange={(v) => patch({ cnic: v })} placeholder="99901-1234567-1" error={errors.cnic} />
       <TextField label="Date of birth" urdu="تاریخ پیدائش" type="date" value={form.dateOfBirth} onChange={(v) => patch({ dateOfBirth: v })} error={errors.dateOfBirth} />
-      <TextField label="Mobile number" urdu="موبائل نمبر" value={form.phone} onChange={(v) => patch({ phone: v })} placeholder="0300-1234567" error={errors.phone} />
+      <TextField label="Mobile number" urdu="موبائل نمبر" value={form.phone} onChange={(v) => patch({ phone: v })} placeholder="0390-1234567" error={errors.phone} />
       <TextField label="Email" urdu="ای میل" type="email" value={form.email} onChange={(v) => patch({ email: v })} />
     </div>
   );
@@ -391,7 +391,7 @@ function StepConsent({ form, patch }: { form: IntakeFormState; patch: (f: Partia
       )}
       <p className="text-body-strong font-medium text-text">Other bank accounts</p>
       <p className="text-caption text-text-tertiary">
-        Select every bank the applicant holds an account with, then request consent. This is the real, working consent flow —
+        Select every bank the applicant holds an account with, then request consent. This is the real, working consent flow -
         not mocked.
       </p>
       <div className="flex flex-col gap-2">

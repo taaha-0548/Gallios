@@ -20,6 +20,7 @@ import {
 import { getStaffSession, clearStaffSession, type StaffSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GalliosLogo } from '@/components/brand/GalliosLogo';
+import { CaseTopBarMeta } from '@/components/case/CaseTopBarMeta';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +47,9 @@ const RAIL_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  // On a case page (/applications/APP-...) the top bar also shows the breadcrumb, policy version and status.
+  const caseMatch = pathname.match(/^\/applications\/([^/]+)$/);
+  const caseId = caseMatch ? decodeURIComponent(caseMatch[1]) : null;
   // getStaffSession() reads sessionStorage, which is unavailable during SSR (returns null there)
   // but may hold a real session on the client — reading it directly in render would make the
   // server-rendered HTML and the client's first paint disagree on whether the logout button
@@ -68,9 +72,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           bespoke page headers (PageHeader for list pages, CaseHeader for the
           case workspace) built in later phases, not this persistent shell.
           Search/comments/history are inert placeholders (no behavior wired
-          yet) — see REDESIGN_NOTES.md. */}
+          yet), see REDESIGN_NOTES.md. */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
-        <GalliosLogo size="sm" href="/" />
+        <div className="flex min-w-0 items-center gap-3.5">
+          <GalliosLogo size="sm" href="/" />
+          {caseId && <CaseTopBarMeta caseId={caseId} />}
+        </div>
         <div className="flex items-center gap-1">
           {[
             { icon: Search, label: 'Search' },
@@ -92,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="relative flex flex-1">
         {/* Fixed-width spacer reserves the collapsed rail's space in the flex
-            layout so `main` never reflows — the actual rail below is
+            layout so `main` never reflows, the actual rail below is
             absolutely positioned on top of it and only its width changes on
             hover (brief-compliant collapsed state, expands to show full
             labels without shifting page content). */}
@@ -112,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   {/* Icon lives in its own fixed 36px slot so its position never
-                      depends on the label's width — letting flexbox center
+                      depends on the label's width, letting flexbox center
                       icon+label as one unit (the original approach) clipped
                       the icon itself out of view once the label's full-width
                       nowrap text overflowed the collapsed 36px row. */}
