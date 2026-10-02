@@ -19,12 +19,13 @@
 
 import type { CaseDetail, CaseSummary } from '@/lib/types/case';
 import { SBP_DBR_GUIDANCE_LIMIT } from '@/lib/policy';
-import { maskCnic, maskPhone, makeCnic, makePhone } from './identities';
 import { generateCashFlow, generateDailyBalance, facility } from './generators';
 import { MOCK_NOW } from './now';
+import { ahmedRaza } from './cases/app-2026-00481';
 import {
   FAIRNESS_EXCLUDED_ATTRIBUTES,
   RECOMMENDATION_SUMMARY,
+  applicant,
   computeCounterOffers,
   consentRecord,
   standardAudit,
@@ -32,155 +33,11 @@ import {
   standardDocuments,
 } from './caseFactory';
 
-function applicant(name: string, seed: string, dob: string, email: string) {
-  const cnic = makeCnic(seed);
-  const phone = makePhone(seed);
-  return {
-    id: seed,
-    fullName: name,
-    cnicMasked: maskCnic(cnic),
-    cnicFull: cnic,
-    dateOfBirth: dob,
-    phoneMasked: maskPhone(phone),
-    phoneFull: phone,
-    email,
-  };
-}
-
-// ── 1. Ahmed Raza — refer for debt burden, with counter-offers ──
-// The brief's own worked example (§7.4 DecisionBanner + CaseHeader mocks).
-// Kept identical: name, segment, requested Rs 1,000,000 / 36 months /
-// Floating, recommendation Refer, DBR 45.5% (5.5 points above the 40% SBP
-// limit), assigned to Aisha K. The brief's specific "Rs 785,000 / Rs 776,894"
-// figures came from a fee/markup formula this codebase doesn't have (see
-// REDESIGN_NOTES.md) — recomputed here from net income Rs 200,000 and
-// existing obligations Rs 63,222, using this file's simple instalment math,
-// so the counter-offer amounts are real arithmetic rather than copied
-// numbers with no derivation behind them.
-const ahmedRaza: CaseDetail = (() => {
-  const app = applicant('Ahmed Raza', 'case-00481-ahmed-raza', '1988-03-14', 'ahmed.raza@example.com');
-  const netIncome = 200000;
-  const existingInstalments = 45000;
-  const cardObligation = 18222;
-  const requestedAmount = 1000000;
-  const requestedTenure = 36;
-  const newInstalment = Math.round(requestedAmount / requestedTenure);
-  const dbrRatio = (existingInstalments + cardObligation + newInstalment) / netIncome;
-  const counterOffers = computeCounterOffers(netIncome, existingInstalments + cardObligation, requestedAmount, [36, 48, 60], 48);
-  const recommended = counterOffers.find((o) => o.recommended)!;
-  const processingFee = Math.round(recommended.amountPKR * 0.01);
-  const fed = Math.round(processingFee * 0.16);
-
-  return {
-    id: 'APP-2026-00481',
-    applicant: app,
-    product: 'Personal Finance',
-    segment: 'corporate',
-    amountPKR: requestedAmount,
-    tenureMonths: requestedTenure,
-    pricing: 'Floating',
-    status: 'referred',
-    assignedTo: 'Aisha K.',
-    createdAt: '2026-09-24T10:05:00+05:00',
-    updatedAt: '2026-09-26T14:02:00+05:00',
-    checklist: standardChecklist({
-      applicationComplete: true,
-      consentsGranted: { done: 2, total: 2 },
-      bankDataReceived: true,
-      bureauReceived: true,
-      documentsVerified: { done: 4, total: 5 },
-      recommendationReady: true,
-      decisionRecorded: false,
-    }),
-    consents: [
-      consentRecord('HBL', 'hbl', 'banking', 'granted', '2026-09-24T11:20:00+05:00'),
-      consentRecord('DataCheck Bureau', 'datacheck', 'bureau', 'granted', '2026-09-24T11:22:00+05:00'),
-    ],
-    bankData: {
-      accounts: [
-        {
-          institutionName: 'HBL',
-          accountType: 'Current',
-          monthsOfHistory: 72,
-          avgBalancePKR: 145000,
-          avgMonthlyInflowPKR: 205000,
-          salaryDetected: true,
-          consentStatus: 'granted',
-          consentExpiresAt: null,
-        },
-      ],
-      monthlyCashFlow: generateCashFlow('case-00481', 205000, 178000, 6, 'ACME Engineering (Pvt) Ltd'),
-      dailyBalance: generateDailyBalance('case-00481', 145000, 90),
-      incomeSources: [{ source: 'Salary — ACME Engineering (Pvt) Ltd', frequency: 'Monthly', avgAmountPKR: 200000, lastReceivedAt: '2026-09-01' }],
-    },
-    bureau: {
-      openFacilitiesCount: 2,
-      totalOutstandingPKR: 620000,
-      worstDelinquency24m: 'None',
-      enquiriesLast90d: 1,
-      facilities: [
-        facility({ lenderName: 'UBL', type: 'Auto loan', outstandingPKR: 540000, limitPKR: 900000, monthlyInstalmentPKR: 45000, status: 'current' }),
-        facility({ lenderName: 'Meezan Bank', type: 'Credit card', outstandingPKR: 80000, limitPKR: 250000, monthlyInstalmentPKR: 18222, status: 'current' }),
-      ],
-    },
-    documents: standardDocuments(),
-    decision: {
-      recommendation: 'approve_with_changes',
-      recommendedAmountPKR: recommended.amountPKR,
-      tenureMonths: recommended.tenureMonths,
-      instalmentPKR: recommended.instalmentPKR,
-      netDisbursementPKR: recommended.amountPKR - processingFee - fed,
-      processingFeePKR: processingFee,
-      fedPKR: fed,
-      summary: 'Requested amount exceeds the 40% debt-burden limit; a lower amount or longer tenure is affordable.',
-      modelVersion: 'Model v1.3',
-      policyVersion: 'Policy 2026-09',
-      decidedAt: null,
-      decidedBy: null,
-      policyChecks: [
-        { rule: `Debt burden ≤ ${(SBP_DBR_GUIDANCE_LIMIT * 100).toFixed(0)}% (SBP guidance)`, source: 'SBP', applicantValue: `${(dbrRatio * 100).toFixed(1)}%`, limit: '40%', result: 'fail' },
-        { rule: 'CNIC valid at application date', source: 'ABL policy', applicantValue: 'Valid', limit: 'Valid', result: 'pass' },
-        { rule: 'Age at maturity within bank limit', source: 'ABL policy', applicantValue: '41 years at maturity', limit: '≤ 65 years', result: 'pass' },
-        { rule: 'No current overdue in eCIB/DataCheck', source: 'ABL policy', applicantValue: 'None', limit: 'None', result: 'pass' },
-      ],
-      dbr: { netIncomePKR: netIncome, existingInstalmentsPKR: existingInstalments, cardObligationPKR: cardObligation, rentPKR: 0, newInstalmentPKR: newInstalment, dbrRatio },
-      counterOffers,
-      reasons: [
-        { code: 'high_dti', label: 'Debt burden higher than typical', direction: 'hurts', impact: 3, evidence: { detail: `Total obligations Rs ${(existingInstalments + cardObligation + newInstalment).toLocaleString()} against net income Rs ${netIncome.toLocaleString()}.`, source: 'HBL statement, 6 months' } },
-        { code: 'no_salary_credit_detected', label: 'Recurring salary credit verified', direction: 'helps', impact: 2, evidence: { detail: 'Rs 200,000 monthly salary credit detected consistently for 6 months.', source: 'HBL statement, 6 months' } },
-        { code: 'thin_credit_file', label: 'Established credit history', direction: 'helps', impact: 1, evidence: { detail: '72 months of banking history, 2 existing facilities, no delinquency.', source: 'DataCheck Bureau' } },
-      ],
-      verifications: [
-        { item: 'Net income', declaredFormRef: '§11', declaredValue: 'Rs 200,000', verifiedValue: 'Rs 200,000', source: 'HBL statement, 6 months', result: 'match', declaredNumeric: 200000, verifiedNumeric: 200000 },
-        { item: 'Existing loans', declaredFormRef: '§12', declaredValue: '1 facility, Rs 540,000', verifiedValue: '1 facility, Rs 540,000', source: 'DataCheck Bureau', result: 'match', declaredNumeric: 540000, verifiedNumeric: 540000 },
-        { item: 'Credit cards', declaredFormRef: '§12', declaredValue: '1 card, Rs 80,000 outstanding', verifiedValue: '1 card, Rs 80,000 outstanding', source: 'DataCheck Bureau', result: 'match', declaredNumeric: 80000, verifiedNumeric: 80000 },
-      ],
-      exposureMatches: [
-        { declaredLenderName: 'UBL', bureauLenderName: 'UBL', amountPKR: 540000, matched: true },
-        { declaredLenderName: 'Meezan Bank', bureauLenderName: 'Meezan Bank', amountPKR: 80000, matched: true },
-      ],
-      scoreBand: { score: 645, min: 300, max: 900, band: 'refer', cutoffs: { declineMax: 559, referMax: 699 } },
-      explanation: {
-        en: 'The applicant has a stable, verified salary and a clean repayment history, but the requested amount at the requested tenure pushes debt burden to 45.5% — above the 40% SBP guidance limit. A lower amount, or the same amount over a longer tenure, brings this within limit.',
-        ur: 'درخواست دہندہ کی تنخواہ مستحقم اور تصدیق شدہ ہے اور ادائیگی کی تاریخ صاف ہے، لیکن درخواست کردہ رقم اور مدت پر قرض کا بوجھ 45.5 فیصد تک پہنچ جاتا ہے، جو 40 فیصد کی مقررہ حد سے زیادہ ہے۔ کم رقم یا طویل مدت اسے حد میں لے آتی ہے۔',
-        source: 'generated',
-      },
-      excludedAttributes: FAIRNESS_EXCLUDED_ATTRIBUTES,
-    },
-    audit: standardAudit({
-      caseId: 'APP-2026-00481',
-      createdAt: '2026-09-24T10:05:00+05:00',
-      consents: [
-        { institutionName: 'HBL', grantedAt: '2026-09-24T11:20:00+05:00' },
-        { institutionName: 'DataCheck Bureau', grantedAt: '2026-09-24T11:22:00+05:00' },
-      ],
-      modelRunAt: '2026-09-26T14:02:00+05:00',
-      modelVersion: 'Model v1.3',
-      inputHash: 'sha256:8f2a...c91e',
-    }),
-    degradedDomains: [],
-  };
-})();
+// ── 1. Ahmed Raza — refer for debt burden, with an undisclosed credit card ──
+// Moved to its own file (2026-09-28): this case is now built to match the
+// approved gallios-case-decision.html mockup exactly (see REDESIGN_NOTES.md
+// "Case decision screen rebuild"), which replaces this file's earlier,
+// differently-numbered version of the same case ID.
 
 // ── 2. Kashif Iqbal — clean approve ──
 const kashifIqbal: CaseDetail = (() => {

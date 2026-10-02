@@ -11,6 +11,8 @@
 // on a CaseDetail when it can actually call live executeScoring (car_loan
 // only, today).
 
+import type { FlowNodeCategory, FlowNodeStatus } from '@/lib/flow/types';
+
 export type BackendUseCase = 'bnpl' | 'car_loan' | 'home_loan' | 'sme_lending';
 
 export type RecommendationKey = 'approve' | 'approve_with_changes' | 'refer' | 'decline';
@@ -214,6 +216,43 @@ export interface ExplanationBlock {
   source: 'generated' | 'template';
 }
 
+// The Decision tab's "How this recommendation was reached" path strip
+// (brief: DecisionPathStrip). Reuses FlowNodeCategory/FlowNodeStatus from
+// lib/flow/types.ts rather than a parallel enum — the category tile colours
+// are already identical between the policy-flow canvas and this per-case
+// strip. `stoppedAtIndex` on Decision (not here) marks early-stop cases
+// (e.g. a Decline that never reaches the model node) — nodes after it
+// render greyed with the fork attached at that node instead of the last one.
+export interface DecisionPathNode {
+  category: FlowNodeCategory;
+  label: string;
+  title: string;
+  resultLine: string;
+  status: FlowNodeStatus;
+}
+
+// One row of the Declared-vs-verified / Data-sources panels' consent trail.
+// Distinct from ConsentRecord (per-institution grant/expiry lifecycle) —
+// this is the narrower "what did we use, and on what authority" list the
+// Decision tab shows, which mixes consent-receipt-backed sources,
+// declaration-authorised sources (no receipt ID), and unused sources.
+export interface DataSourceItem {
+  name: string;
+  coveragePeriod: string;
+  /** Present only for consent-backed sources; absent for declaration-authorised or unused ones. */
+  consentReceiptId?: string;
+  consentExpiresAt?: string;
+  /** Free text shown instead of a receipt id — "Authorised by application declaration §19.4", "Not part of the personal finance policy", etc. */
+  authorityNote: string;
+  used: boolean;
+}
+
+export interface ProvenanceItem {
+  label: string;
+  value: string;
+  mono?: boolean;
+}
+
 export interface Decision {
   recommendation: RecommendationKey;
   recommendedAmountPKR: number;
@@ -229,7 +268,10 @@ export interface Decision {
   decidedAt: string | null;
   decidedBy: string | null;
   policyChecks: PolicyCheckRow[];
+  /** Debt burden at the requested amount/tenure. */
   dbr: DbrBreakdown;
+  /** Debt burden at the recommended offer — undefined when the offer equals the request (nothing to compare). */
+  dbrAtOffer?: DbrBreakdown;
   counterOffers: CounterOffer[];
   reasons: ReasonRow[];
   verifications: VerificationRow[];
@@ -238,6 +280,14 @@ export interface Decision {
   explanation: ExplanationBlock;
   /** Fairness note (brief §7.4 FairnessNote) — attributes never used in scoring. */
   excludedAttributes: string[];
+  /** Undefined on cases predating this field (the original 12 mock fixtures) — DecisionPathStrip doesn't render without it, rather than fabricating a path. */
+  decisionPath?: DecisionPathNode[];
+  /** Index into decisionPath where the case stopped early (e.g. a hard policy fail) — later nodes render greyed and the outcome fork attaches here instead of the last node. Undefined means the path ran to completion. */
+  pathStoppedAtIndex?: number;
+  dataSources?: DataSourceItem[];
+  provenance?: ProvenanceItem[];
+  /** Confidence in the recommendation, shown in OutcomeSection's figure group. */
+  confidence?: 'Low' | 'Medium' | 'High';
 }
 
 export type ChecklistItemState = 'done' | 'blocked' | 'in_progress' | 'not_started';

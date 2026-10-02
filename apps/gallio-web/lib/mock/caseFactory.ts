@@ -13,6 +13,22 @@ import type {
   RecommendationKey,
 } from '@/lib/types/case';
 import { SBP_DBR_GUIDANCE_LIMIT } from '@/lib/policy';
+import { maskCnic, maskPhone, makeCnic, makePhone } from './identities';
+
+export function applicant(name: string, seed: string, dob: string, email: string) {
+  const cnic = makeCnic(seed);
+  const phone = makePhone(seed);
+  return {
+    id: seed,
+    fullName: name,
+    cnicMasked: maskCnic(cnic),
+    cnicFull: cnic,
+    dateOfBirth: dob,
+    phoneMasked: maskPhone(phone),
+    phoneFull: phone,
+    email,
+  };
+}
 
 export const FAIRNESS_EXCLUDED_ATTRIBUTES = [
   'gender',

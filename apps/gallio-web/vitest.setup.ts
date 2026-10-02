@@ -30,6 +30,19 @@ window.matchMedia =
     dispatchEvent: () => false,
   }));
 
+// next/font/google's real runtime file is an empty stub — Next only makes it
+// work through its own webpack/SWC build pipeline, which Vitest doesn't run.
+// Nothing happened to exercise this before (no test renders app/layout.tsx,
+// the only place font loaders were called), but components/brand/GalliosLogo
+// now calls one eagerly at module-import time via lib/fonts.ts, and any
+// future layout-level test would hit the same thing. A Proxy stub covers
+// every font name (Inter, IBM_Plex_Sans, Instrument_Sans, ...) without
+// having to enumerate and keep them in sync with the app's actual fonts.
+vi.mock('next/font/google', () => {
+  const stubFontLoader = () => ({ className: 'mock-font', variable: '--mock-font', style: {} });
+  return new Proxy({}, { get: () => stubFontLoader });
+});
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({

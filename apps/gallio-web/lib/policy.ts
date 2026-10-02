@@ -55,6 +55,41 @@ export function getScoreBand(score: number): ScoreBand {
 // product's hard-stop DTI below.
 export const SBP_DBR_GUIDANCE_LIMIT = 0.4;
 
+// The DbrBars chart (case decision screen) shows each obligation as a
+// segment of net income, plus the 40% guidance line — but never scales the
+// bar to exactly 40%, since a DBR *above* the limit (a fail case, like this
+// screen's "at requested" row) would overflow it. The bar's full width
+// instead represents 1.5x the guidance limit (60% of income), which puts
+// the guidance line at a fixed 1/1.5 = 66.67% of the bar regardless of any
+// case's actual numbers — verified against the reference mockup's own
+// measured segment widths (22.5%/16.833%/43.0% of a Rs 148,250 income
+// against a Rs 88,950 bar-max implies exactly this 1.5x multiplier).
+export const DBR_BAR_RANGE_MULTIPLE = 1.5;
+
+export function dbrBarLimitLinePct(): number {
+  return (1 / DBR_BAR_RANGE_MULTIPLE) * 100;
+}
+
+export function dbrBarSegmentPct(amountPKR: number, netIncomePKR: number): number {
+  return (amountPKR / (netIncomePKR * SBP_DBR_GUIDANCE_LIMIT * DBR_BAR_RANGE_MULTIPLE)) * 100;
+}
+
+// Sum-of-obligations debt-burden ratio — the one formula every DBR figure on
+// the case decision screen derives from (never typed into JSX as a raw
+// percentage). Takes the same shape as DbrBreakdown minus the ratio itself.
+export function computeDbrRatio(input: {
+  netIncomePKR: number;
+  existingInstalmentsPKR: number;
+  cardObligationPKR: number;
+  rentPKR: number;
+  newInstalmentPKR: number;
+}): number {
+  return (
+    (input.existingInstalmentsPKR + input.cardObligationPKR + input.rentPKR + input.newInstalmentPKR) /
+    input.netIncomePKR
+  );
+}
+
 // Each product's own hard-stop thresholds (apps/ai-core/app/scoring/*.py
 // HARD_STOP_* constants). `dbrHardStop` is undefined for sme_lending, which
 // hard-stops on debt-to-equity instead of a personal DTI ratio.
