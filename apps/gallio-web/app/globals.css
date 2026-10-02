@@ -137,7 +137,12 @@ body, input, select, textarea {
   }
 }
 
-/* Custom scrollbars */
+/* Custom scrollbars — thumb uses the brand accent (the logo colour).
+   scrollbar-color is the standard property (Firefox, newer Chrome);
+   the ::-webkit-scrollbar rules cover older Chromium and Safari. */
+* {
+  scrollbar-color: var(--accent) var(--canvas);
+}
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -146,6 +151,9 @@ body, input, select, textarea {
   background: var(--canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--accent);
   border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-hover);
 }
