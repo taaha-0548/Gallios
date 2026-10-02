@@ -17,7 +17,7 @@ import {
   MessageSquare,
   History,
 } from 'lucide-react';
-import { FullScreenLoader } from '@/components/FullScreenLoader';
+import { FullScreenLoader, LOADER_MIN_MS } from '@/components/FullScreenLoader';
 import { getStaffSession, clearStaffSession, type StaffSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GalliosLogo } from '@/components/brand/GalliosLogo';
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   function handleLogout() {
     clearStaffSession();
     setSigningOut(true);
-    router.push('/login');
+    setTimeout(() => router.push('/login'), LOADER_MIN_MS);
   }
 
   return (

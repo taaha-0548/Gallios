@@ -170,11 +170,11 @@ body, input, select, textarea {
   }
 }
 
-/* Brand loader (components/brand/GalliosLoader.tsx): one 1.8s loop. The arc is
+/* Brand loader (components/brand/GalliosLoader.tsx): one 2.2s loop. The arc is
    traced first, then the two fork branches draw in turn and the dot lands. */
 .gl-arc {
   stroke-dasharray: 35 200;
-  animation: gl-arc 1.8s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  animation: gl-arc 2.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
 }
 .gl-branch-a,
 .gl-branch-b {
@@ -182,15 +182,15 @@ body, input, select, textarea {
   stroke-dashoffset: 100;
 }
 .gl-branch-a {
-  animation: gl-branch-a 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  animation: gl-branch-a 2.2s cubic-bezier(0.25, 1, 0.5, 1) infinite;
 }
 .gl-branch-b {
-  animation: gl-branch-b 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  animation: gl-branch-b 2.2s cubic-bezier(0.25, 1, 0.5, 1) infinite;
 }
 .gl-dot {
   transform-box: fill-box;
   transform-origin: center;
-  animation: gl-dot 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  animation: gl-dot 2.2s cubic-bezier(0.25, 1, 0.5, 1) infinite;
 }
 @keyframes gl-arc {
   0% { stroke-dashoffset: 35; opacity: 1; }

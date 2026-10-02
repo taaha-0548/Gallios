@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/Spinner';
-import { FullScreenLoader } from '@/components/FullScreenLoader';
+import { FullScreenLoader, LOADER_MIN_MS } from '@/components/FullScreenLoader';
 import { Callout } from '@/components/Callout';
 import { staffLogin } from '@/lib/staffAuth';
 import { setStaffSession } from '@/lib/session';
@@ -41,6 +41,7 @@ export default function LoginPage() {
       const session = await staffLogin(email, password);
       setStaffSession(session);
       setSignedIn(true);
+      await new Promise((resolve) => setTimeout(resolve, LOADER_MIN_MS));
       router.push('/applications');
     } catch (err) {
       // fetch() only throws a TypeError when the request never got a
