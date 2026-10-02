@@ -79,9 +79,9 @@ export default function HomePage() {
               <Link
                 key={c.id}
                 href={`/applications/${encodeURIComponent(c.id)}`}
-                className="flex items-center justify-between gap-4 border-b border-border py-2.5 text-body last:border-b-0 hover:bg-surface-muted"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-border py-3 text-body last:border-b-0 hover:bg-surface-muted sm:flex-nowrap sm:justify-between sm:py-2.5"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
                   <div className="truncate font-medium text-text">{c.applicantName}</div>
                   <div className="text-caption text-text-tertiary">
                     {c.id} · {c.product}

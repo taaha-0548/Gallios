@@ -63,7 +63,7 @@ export default function LoginPage() {
   if (signedIn) return <FullScreenLoader label="Signing you in" />;
 
   return (
-    <div className="flex min-h-screen bg-canvas">
+    <div className="flex min-h-[100dvh] bg-canvas">
       <aside className="hidden flex-col justify-between border-r border-border bg-accent-subtle p-12 lg:flex lg:w-[46%]">
         <GalliosLogo layout="horizontal" size="md" />
 

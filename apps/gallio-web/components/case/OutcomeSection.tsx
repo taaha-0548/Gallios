@@ -47,7 +47,7 @@ export function OutcomeSection({ caseDetail, children }: { caseDetail: CaseDetai
       ];
 
   return (
-    <section aria-label="Outcome" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-6">
+    <section aria-label="Outcome" className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-start">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
@@ -56,8 +56,8 @@ export function OutcomeSection({ caseDetail, children }: { caseDetail: CaseDetai
           </div>
 
           {!isDecline && (
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-figure font-semibold tabular-nums text-text">{rs(decision.recommendedAmountPKR)}</span>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="whitespace-nowrap text-figure font-semibold tabular-nums text-text">{rs(decision.recommendedAmountPKR)}</span>
               <span className="text-title-sm text-text-secondary">over {decision.tenureMonths} months</span>
             </div>
           )}

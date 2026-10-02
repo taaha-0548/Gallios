@@ -22,9 +22,9 @@ function segmentsFor(dbr: DbrBreakdown, newLabel: string, newClass: string): Seg
 function Row({ label, dbr, segments }: { label: string; dbr: DbrBreakdown; segments: Segment[] }) {
   const over = isOverLimit(dbr.dbrRatio);
   return (
-    <div className="flex items-center gap-4">
-      <span className="w-dbr-label shrink-0 text-body text-text-secondary">{label}</span>
-      <div className="relative h-bar-lg min-w-0 flex-1 rounded-md bg-surface-muted">
+    <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 sm:flex sm:gap-4">
+      <span className="text-body text-text-secondary sm:w-dbr-label sm:shrink-0">{label}</span>
+      <div className="relative order-3 col-span-2 h-bar-lg min-w-0 flex-1 rounded-md bg-surface-muted sm:order-none">
         <div className="flex h-full overflow-hidden rounded-md">
           {segments.map((s) => (
             <div
@@ -45,7 +45,7 @@ function Row({ label, dbr, segments }: { label: string; dbr: DbrBreakdown; segme
       </div>
       <span
         className={cn(
-          'w-dbr-value shrink-0 text-right text-title-sm font-semibold tabular-nums',
+          'order-2 text-right text-title-sm font-semibold tabular-nums sm:order-none sm:w-dbr-value sm:shrink-0',
           over ? 'text-danger' : 'text-success',
         )}
       >
@@ -65,7 +65,7 @@ export function DbrBars({ requested, offer }: { requested: DbrBreakdown; offer?:
         <Row label="At requested amount" dbr={requested} segments={requestedSegments} />
         {offer && <Row label="At recommended offer" dbr={offer} segments={offerSegments} />}
         <div className="flex gap-4">
-          <span className="w-dbr-label shrink-0" />
+          <span className="hidden w-dbr-label shrink-0 sm:block" />
           <div className="relative h-4 min-w-0 flex-1">
             <span
               className="absolute -translate-x-1/2 whitespace-nowrap text-caption font-medium text-text"
@@ -74,7 +74,7 @@ export function DbrBars({ requested, offer }: { requested: DbrBreakdown; offer?:
               SBP limit {Math.round(SBP_DBR_GUIDANCE_LIMIT * 100)}%
             </span>
           </div>
-          <span className="w-dbr-value shrink-0" />
+          <span className="hidden w-dbr-value shrink-0 sm:block" />
         </div>
       </div>
 

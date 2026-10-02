@@ -24,8 +24,8 @@ function AssignedCell({ caseId, assignedTo, onAssignToMe }: { caseId: string; as
       }}
       className="group/assign flex items-center gap-1 text-body text-text-tertiary hover:text-accent-text"
     >
-      <span className="group-hover/assign:hidden">Unassigned</span>
-      <span className="hidden items-center gap-1 group-hover/assign:flex">
+      <span className="group-hover/assign:hidden [@media(hover:none)]:hidden">Unassigned</span>
+      <span className="hidden items-center gap-1 group-hover/assign:flex [@media(hover:none)]:flex">
         <Check size={13} /> Assign to me
       </span>
     </button>
@@ -154,16 +154,78 @@ export function QueueTable({
   emptyState?: ReactNode;
 }) {
   return (
-    <DataTable<CaseSummary>
-      columns={buildQueueColumns(onAssignToMe)}
-      data={data}
-      isLoading={isLoading}
-      getRowId={(c) => c.id}
-      onRowClick={onRowClick}
-      enableRowSelection
-      rowSelection={rowSelection}
-      onRowSelectionChange={onRowSelectionChange}
-      emptyState={emptyState}
-    />
+    <>
+      {/* Phones get a card per application; the full table is for lg and up. */}
+      <div className="lg:hidden">
+        <QueueCards data={data} isLoading={isLoading} onRowClick={onRowClick} onAssignToMe={onAssignToMe} emptyState={emptyState} />
+      </div>
+      <div className="hidden lg:block">
+        <DataTable<CaseSummary>
+          columns={buildQueueColumns(onAssignToMe)}
+          data={data}
+          isLoading={isLoading}
+          getRowId={(c) => c.id}
+          onRowClick={onRowClick}
+          enableRowSelection
+          rowSelection={rowSelection}
+          onRowSelectionChange={onRowSelectionChange}
+          emptyState={emptyState}
+        />
+      </div>
+    </>
+  );
+}
+
+function QueueCards({
+  data,
+  isLoading,
+  onRowClick,
+  onAssignToMe,
+  emptyState,
+}: {
+  data: CaseSummary[];
+  isLoading?: boolean;
+  onRowClick: (c: CaseSummary) => void;
+  onAssignToMe: (id: string) => void;
+  emptyState?: ReactNode;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-28 animate-pulse rounded-lg bg-surface-muted" />
+        ))}
+      </div>
+    );
+  }
+  if (data.length === 0) return <>{emptyState}</>;
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {data.map((c) => (
+        <li key={c.id} className="rounded-lg border border-border bg-surface">
+          <button type="button" onClick={() => onRowClick(c)} className="flex w-full flex-col gap-2 p-4 text-left">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="truncate text-body-strong font-medium text-text">{c.applicantName}</div>
+                <div className="text-caption text-text-tertiary">
+                  {c.id} · {c.product}
+                </div>
+              </div>
+              <DecisionBadge recommendation={c.recommendation} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-text-secondary">
+              <span className="tabular-nums text-text">Rs {c.amountPKR.toLocaleString()}</span>
+              <span>{c.tenureMonths} months</span>
+              <span>{getSegmentLabel(c.segment)}</span>
+              <span className={cn(c.ageDays > 3 && 'font-medium text-warning')}>{c.ageDays}d old</span>
+            </div>
+          </button>
+          <div className="border-t border-border px-4 py-2.5">
+            <AssignedCell caseId={c.id} assignedTo={c.assignedTo} onAssignToMe={onAssignToMe} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

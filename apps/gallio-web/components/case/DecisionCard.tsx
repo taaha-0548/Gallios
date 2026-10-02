@@ -27,7 +27,7 @@ export function DecisionCard({
       aria-labelledby={id ? `${id}-title` : undefined}
       className={cn(
         'flex scroll-mt-4 flex-col rounded-lg border bg-surface transition-shadow',
-        size === 'lg' ? 'gap-3 p-6' : 'gap-2 p-5',
+        size === 'lg' ? 'gap-3 p-4 sm:p-6' : 'gap-2 p-4 sm:p-5',
         highlighted ? 'border-accent ring-2 ring-accent/30' : 'border-border',
         className,
       )}

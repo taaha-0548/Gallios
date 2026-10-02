@@ -17,7 +17,7 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("flex items-center gap-1 border-b border-border", className)}
+      className={cn("flex items-center gap-1 overflow-x-auto border-b border-border", className)}
       {...props}
     />
   )
@@ -28,7 +28,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "border-b-2 border-transparent px-3 py-2 text-body-strong font-medium text-text-tertiary transition-colors",
+        "shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-body-strong font-medium text-text-tertiary transition-colors",
         "hover:text-text",
         "data-[state=active]:border-accent data-[state=active]:text-text",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",

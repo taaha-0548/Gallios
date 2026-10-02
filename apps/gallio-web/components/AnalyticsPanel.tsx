@@ -43,10 +43,10 @@ function ComparisonCard({
         </div>
         <div>
           <div className="text-caption text-text-tertiary">{POLICY_V1_4.label}</div>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-figure font-semibold text-text">{formatB}%</span>
             {delta > 0 && (
-              <span className={`rounded-full px-1.5 py-0.5 text-caption font-medium ${better ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'}`}>
+              <span className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-caption font-medium ${better ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'}`}>
                 {better ? '+' : '-'}
                 {delta.toFixed(1)} pts
               </span>

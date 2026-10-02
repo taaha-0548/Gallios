@@ -33,5 +33,5 @@ export function PageHeader({
 // (case, decision flow) intentionally do not use this — they render full
 // width via their own layout.
 export function PageContainer({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('mx-auto flex max-w-[1440px] flex-col gap-6 p-6', className)}>{children}</div>;
+  return <div className={cn('mx-auto flex max-w-[1440px] flex-col gap-6 p-4 sm:p-6', className)}>{children}</div>;
 }
