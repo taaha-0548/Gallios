@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   assertHasIdentity,
   wantsInclude,
@@ -12,6 +12,9 @@ import {
   TEST_NTN,
   TEST_BRN,
   DomainExportService,
+  seedFbrPersonas,
+  generatePersonas,
+  personaCountFromEnv,
 } from '@gallio/provider-common';
 
 @Injectable()
@@ -71,10 +74,20 @@ export class FbrSeedRunner implements OnModuleInit {
   constructor(
     @InjectRepository(TaxpayerEntity) private readonly taxpayers: Repository<TaxpayerEntity>,
     @InjectRepository(TaxReturnEntity) private readonly returns: Repository<TaxReturnEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedFbrPersonas({ taxpayers: ds.getRepository(TaxpayerEntity), returns: ds.getRepository(TaxReturnEntity), payments: ds.getRepository(TaxPaymentEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     const cnic = TEST_CNIC;
     let t = await this.taxpayers.findOne({ where: { cnic } });
     if (!t) {

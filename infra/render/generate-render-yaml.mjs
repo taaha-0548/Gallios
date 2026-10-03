@@ -195,6 +195,7 @@ for (const p of PROVIDERS) {
   kv('DB_USER', 'gallio');
   refVar('DB_PASSWORD', 'pserv', 'gallios-providers-db', 'POSTGRES_PASSWORD');
   kv('SEED_ON_STARTUP', 'true');
+  kv('SEED_PERSONAS', '100');    // the synthetic applicants (libs/provider-common/src/seed/personas.ts)
   kv('THROTTLE_LIMIT', '120');   // default is 10/min per IP; the connector calls every provider from one address
   ref('PLATFORM_CORE_HOSTPORT', 'web', 'gallios-platform-core', 'hostport');
   shared();

@@ -22,3 +22,5 @@ export * from './consent-stub/verify-receipt-jwt.js';
 export * from './identity/test-identities.js';
 export * from './swagger/setup-provider-swagger.js';
 export * from './swagger/bootstrap-provider-app.js';
+export * from './seed/personas.js';
+export * from './seed/persona-seeders.js';

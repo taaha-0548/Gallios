@@ -102,104 +102,225 @@ function projectFeatures(
   }
 }
 
+type Row = Record<string, unknown>;
+const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
+const num = (v: unknown): number => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+const DAY = 86_400_000;
+const time = (v: unknown): number => {
+  const t = new Date(String(v ?? '')).getTime();
+  return Number.isFinite(t) ? t : NaN;
+};
+/** Whole months from a date to now (never negative). */
+const monthsSince = (v: unknown): number => {
+  const t = time(v);
+  return Number.isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / (30.44 * DAY))) : 0;
+};
+const sum = (items: number[]) => items.reduce((a, b) => a + b, 0);
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Average per month over the months a series actually spans (at most a year), so a short history is not diluted. */
+function monthlyAverage(entries: Row[], amountKey: string, historyMonths: number): number {
+  const spanMonths = Math.min(12, Math.max(1, historyMonths));
+  return sum(entries.map((e) => num(e[amountKey]))) / spanMonths;
+}
+
 function projectBanking(raw: Record<string, unknown>) {
-  const accounts = (raw.accounts as Record<string, unknown>[]) ?? [];
+  const identity = raw.identity as Row | undefined;
+  const accountRows = rows(raw.accounts);
+  const loans = rows(raw.loans);
   let totalBalance = 0;
-  for (const a of accounts) {
-    const txs = (a.transactions as Record<string, unknown>[]) ?? [];
+  const salaryMonths = new Set<string>();
+  const salaryAmounts: number[] = [];
+
+  const accounts = accountRows.map((a) => {
+    const txs = rows(a.transactions).sort((x, y) => time(x.transaction_date) - time(y.transaction_date));
     const last = txs[txs.length - 1];
-    if (last?.running_balance) totalBalance += Number(last.running_balance);
-  }
-  const loans = (raw.loans as Record<string, unknown>[]) ?? [];
+    const balance = last?.running_balance != null ? num(last.running_balance) : 0;
+    totalBalance += balance;
+    const history = monthsSince(a.opened_date);
+    const credits = txs.filter((t) => String(t.direction ?? '').toUpperCase() === 'CREDIT');
+    const debits = txs.filter((t) => String(t.direction ?? '').toUpperCase() === 'DEBIT');
+    for (const t of credits) {
+      if (/salary/i.test(String(t.transaction_type ?? ''))) {
+        salaryMonths.add(String(t.transaction_date).slice(0, 7));
+        salaryAmounts.push(num(t.amount));
+      }
+    }
+    return {
+      accountType: String(a.account_type ?? 'current').toLowerCase(),
+      status: String(a.status ?? 'active').toLowerCase(),
+      openedDate: a.opened_date,
+      monthsOfHistory: history,
+      currentBalance: balance,
+      avgMonthlyInflow: round2(monthlyAverage(credits, 'amount', history)),
+      avgMonthlyOutflow: round2(monthlyAverage(debits, 'amount', history)),
+    };
+  });
+
   let monthlyDebtService = 0;
-  for (const l of loans) {
-    monthlyDebtService += Number(l.monthly_installment ?? 0);
-  }
-  const identity = raw.identity as Record<string, unknown> | undefined;
+  for (const l of loans) monthlyDebtService += num(l.monthly_installment);
+  const salaryDetected = salaryMonths.size >= 3;
+  const declaredMonthly = num(identity?.annual_income_declared) / 12;
+  const verifiedSalary = salaryAmounts.length ? sum(salaryAmounts) / salaryMonths.size : 0;
+
   return {
     currency: 'PKR',
     lookbackDays: 365,
     customerProfile: identity
       ? {
           annualIncomeDeclared: identity.annual_income_declared,
-          employmentType: 'salaried',
+          employmentType: identity.employment_type ?? 'salaried',
+          employmentStartDate: identity.employment_start_date ?? '',
         }
       : {},
-    accounts: accounts.map((a) => ({
-      accountType: String(a.account_type ?? 'current').toLowerCase(),
-      status: String(a.status ?? 'active').toLowerCase(),
-      openedDate: a.opened_date,
-      currentBalance: 0,
-    })),
+    salaryDetected,
+    accounts,
     loans: loans.map((l) => ({
       loanType: l.loan_type,
-      outstandingBalance: Number(l.outstanding_balance ?? 0),
-      monthlyInstallment: Number(l.monthly_installment ?? 0),
+      outstandingBalance: num(l.outstanding_balance),
+      monthlyInstallment: num(l.monthly_installment),
       status: String(l.status ?? 'active').toLowerCase(),
     })),
     cards: raw.cards ?? [],
-    monthlyIncomeEstimate: Number(identity?.annual_income_declared ?? 0) / 12,
+    fixedDeposits: rows(raw.fixed_deposits).map((d) => ({
+      principalAmount: num(d.deposit_amount),
+      status: String(d.status ?? '').toLowerCase(),
+    })),
+    // Verified salary credits are a better estimate than the declared figure when the statement shows them.
+    monthlyIncomeEstimate: salaryDetected ? Math.round(verifiedSalary) : declaredMonthly,
     monthlyDebtService,
     totalBalance,
   };
 }
 
 function projectBureau(raw: Record<string, unknown>) {
-  const accounts = (raw.credit_accounts as Record<string, unknown>[]) ?? [];
-  let totalOutstanding = 0;
-  for (const a of accounts) {
-    totalOutstanding += Number(a.outstanding_balance ?? 0);
-  }
+  const accounts = rows(raw.credit_accounts);
+  const repayments = rows(raw.repayment_history);
+  const defaults = rows(raw.defaults);
+  const inquiries = rows(raw.credit_inquiries);
+
+  const totalOutstanding = sum(accounts.map((a) => num(a.outstanding_balance)));
+  const open = accounts.filter((a) => !/closed|settled/i.test(String(a.account_status ?? '')));
+  // Credit utilisation is a revolving-credit measure: only accounts with a limit count. With none, keep the neutral
+  // 0.35 the connector always reported, so a person with no cards is neither rewarded nor penalised for it.
+  const limit = sum(accounts.map((a) => num(a.credit_limit)));
+  const drawn = sum(accounts.filter((a) => num(a.credit_limit) > 0).map((a) => num(a.outstanding_balance)));
+  const utilizationRatio = limit > 0 ? Math.min(1.5, round2(drawn / limit)) : 0.35;
+
+  const yearAgo = Date.now() - 365 * DAY;
+  const dpd = repayments.filter((r) => time(r.installment_due_date) >= yearAgo).map((r) => num(r.days_past_due));
+  const oldestOpened = Math.max(0, ...accounts.map((a) => monthsSince(a.opened_date)));
+
   return {
     reportDate: new Date().toISOString().slice(0, 10),
     totalOutstanding,
-    utilizationRatio: 0.35,
-    delinquencies30d: 0,
-    delinquencies90d: 0,
-    openTradelines: accounts.length,
-    activeDefaults: 0,
+    utilizationRatio,
+    delinquencies30d: dpd.filter((d) => d >= 30 && d < 90).length,
+    delinquencies90d: dpd.filter((d) => d >= 90).length,
+    maxDaysPastDue: dpd.length ? Math.max(...dpd) : 0,
+    openTradelines: open.length,
+    activeDefaults: defaults.filter((d) => /active|open/i.test(String(d.default_status ?? ''))).length,
+    inquiriesLast90d: inquiries.filter((i) => time(i.inquiry_date) >= Date.now() - 90 * DAY).length,
+    thinFile: accounts.length <= 1 && oldestOpened < 12,
   };
 }
 
 function projectFbr(raw: Record<string, unknown>) {
-  const returns = (raw.tax_returns as Record<string, unknown>[]) ?? [];
+  const identity = raw.identity as Row | undefined;
+  const returns = rows(raw.tax_returns).sort((a, b) => num(b.tax_year) - num(a.tax_year));
   const latest = returns[0];
+  const isBusiness = Boolean(identity?.brn);
+  const thisYear = new Date().getFullYear();
+  const filedRecently = returns.some(
+    (r) => /filed/i.test(String(r.return_status ?? '')) && num(r.tax_year) >= thisYear - 2,
+  );
+  const declared = num(latest?.gross_income);
   return {
-    taxpayerType: 'individual',
-    filingStatus: 'compliant',
+    taxpayerType: isBusiness ? 'company' : 'individual',
+    filingStatus: filedRecently ? 'compliant' : 'non_compliant',
     lastReturnPeriod: latest ? `${latest.tax_year}-06` : null,
-    declaredAnnualIncome: Number(latest?.gross_income ?? 0),
-    taxPaid: Number(latest?.tax_paid ?? 0),
+    declaredAnnualIncome: declared,
+    ...(isBusiness ? { annualTaxableSales: declared } : {}),
+    taxPaid: num(latest?.tax_paid),
   };
 }
 
 function projectWallet(raw: Record<string, unknown>) {
   return {
-    wallets: (raw.wallets as Record<string, unknown>[]) ?? [],
+    wallets: rows(raw.wallets).map(({ transactions, ...w }) => {
+      const txs = rows(transactions);
+      const history = monthsSince(w.opened_date);
+      const inflow = txs.filter((t) => String(t.direction ?? '').toUpperCase() === 'CREDIT');
+      const outflow = txs.filter((t) => String(t.direction ?? '').toUpperCase() === 'DEBIT');
+      const avgIn = monthlyAverage(inflow, 'amount', history);
+      const avgOut = monthlyAverage(outflow, 'amount', history);
+      return {
+        ...w,
+        avgMonthlyInflow: round2(avgIn),
+        avgMonthlyOutflow: round2(avgOut),
+        // The provider keeps no balance history: roughly a quarter of what a month leaves behind.
+        avgBalance: Math.max(0, round2((avgIn - avgOut) * 3)),
+      };
+    }),
   };
 }
 
 function projectTelco(raw: Record<string, unknown>) {
+  const connections = rows(raw.connections).map(({ postpaid_bills, recharge_history, ...c }) => {
+    const bills = rows(postpaid_bills);
+    const onTime = bills.filter((b) => !/overdue|late|unpaid/i.test(String(b.bill_status ?? ''))).length;
+    return {
+      ...c,
+      tenureMonths: monthsSince(c.activation_date),
+      ...(bills.length ? { billPaymentOnTimeRate12m: round2(onTime / bills.length) } : {}),
+      rechargesLast12m: rows(recharge_history).length,
+    };
+  });
+  const rated = connections.flatMap((c) => ('billPaymentOnTimeRate12m' in c ? [c.billPaymentOnTimeRate12m as number] : []));
   return {
-    connections: raw.connections ?? [],
-    tenureMonths: 36,
-    avgBillPaymentOnTimeRate12m: 0.95,
+    connections,
+    tenureMonths: connections.length ? Math.max(...connections.map((c) => c.tenureMonths)) : 0,
+    // Prepaid lines have no bills, so no rate: the scorers then apply their own neutral default.
+    ...(rated.length ? { billPaymentOnTimeRate12m: round2(sum(rated) / rated.length) } : {}),
   };
 }
 
 function projectUtility(raw: Record<string, unknown>) {
   return {
-    connections: raw.utility_accounts ?? [],
+    connections: rows(raw.utility_accounts).map(({ monthly_bills, ...a }) => {
+      const bills = rows(monthly_bills);
+      const onTime = bills.filter((b) => {
+        const paidOn = rows(b.bill_payments).map((p) => time(p.payment_date))[0];
+        return /paid/i.test(String(b.bill_status ?? '')) && Number.isFinite(paidOn) && paidOn <= time(b.due_date);
+      }).length;
+      return {
+        ...a,
+        tenureMonths: monthsSince(a.connection_date),
+        ...(bills.length
+          ? {
+              paymentOnTimeRate12m: round2(onTime / bills.length),
+              avgMonthlyBill: round2(sum(bills.map((b) => num(b.bill_amount))) / bills.length),
+            }
+          : {}),
+      };
+    }),
   };
 }
 
 function projectInvestment(raw: Record<string, unknown>) {
-  const accounts = (raw.investment_accounts as Record<string, unknown>[]) ?? [];
+  const accounts = rows(raw.investment_accounts);
+  const holdings = accounts.flatMap((a) => rows(a.holdings));
+  const total = sum(accounts.map((a) => num(a.portfolio_value)));
+  // Listed securities and funds can be sold quickly; savings certificates are locked in.
+  const illiquid = sum(
+    holdings.filter((h) => /certificate/i.test(String(h.product_name ?? ''))).map((h) => num(h.current_value)),
+  );
   return {
-    totalPortfolioValue: accounts.reduce(
-      (s, a) => s + Number(a.portfolio_value ?? 0),
-      0,
-    ),
+    totalPortfolioValue: total,
+    liquidAssetsShare: total > 0 ? round2((total - illiquid) / total) : 0,
     investment_accounts: accounts,
   };
 }

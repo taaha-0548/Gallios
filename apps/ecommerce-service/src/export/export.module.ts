@@ -1,6 +1,6 @@
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   ECOMMERCE_ENTITIES,
   DatabaseModule,
@@ -11,6 +11,10 @@ import {
   TEST_BRN,
   DomainExportService,
   ExportController,
+  seedEcommercePersonas,
+  generatePersonas,
+  personaCountFromEnv,
+  EcommerceCustomerEntity,
 } from '@gallio/provider-common';
 import { ExportService } from './export.service.js';
 
@@ -25,10 +29,20 @@ class EcommerceSeedRunner implements OnModuleInit {
     private readonly products: Repository<ProductEntity>,
     @InjectRepository(OrderEntity)
     private readonly orders: Repository<OrderEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedEcommercePersonas({ merchants: ds.getRepository(MerchantEntity), stores: ds.getRepository(StoreEntity), products: ds.getRepository(ProductEntity), customers: ds.getRepository(EcommerceCustomerEntity), orders: ds.getRepository(OrderEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     let merchant = await this.merchants.findOne({
       where: { business_registration_number: TEST_BRN },
     });

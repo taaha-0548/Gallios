@@ -1,6 +1,6 @@
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   BANK_ENTITIES,
   CustomerEntity,
@@ -13,6 +13,12 @@ import {
   TEST_BRN,
   DomainExportService,
   ExportController,
+  seedBankPersonas,
+  generatePersonas,
+  personaCountFromEnv,
+  TransactionEntity,
+  CardEntity,
+  FixedDepositEntity,
 } from '@gallio/provider-common';
 import { ExportService } from './export.service.js';
 
@@ -27,10 +33,20 @@ class BankSeedRunner implements OnModuleInit {
     private readonly loans: Repository<LoanEntity>,
     @InjectRepository(BusinessEntity)
     private readonly businesses: Repository<BusinessEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedBankPersonas({ customers: ds.getRepository(CustomerEntity), businesses: ds.getRepository(BusinessEntity), accounts: ds.getRepository(AccountEntity), transactions: ds.getRepository(TransactionEntity), loans: ds.getRepository(LoanEntity), cards: ds.getRepository(CardEntity), fixedDeposits: ds.getRepository(FixedDepositEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     const cnic = TEST_CNIC;
     let customer = await this.customers.findOne({ where: { cnic } });
     if (!customer) {

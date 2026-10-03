@@ -1,6 +1,6 @@
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   assertHasIdentity,
   wantsInclude,
@@ -13,6 +13,9 @@ import {
   TEST_CNIC,
   TEST_BRN,
   DomainExportService,
+  seedBureauPersonas,
+  generatePersonas,
+  personaCountFromEnv,
 } from '@gallio/provider-common';
 
 @Injectable()
@@ -80,10 +83,20 @@ class BureauSeedRunner implements OnModuleInit {
   constructor(
     @InjectRepository(BorrowerEntity) private readonly borrowers: Repository<BorrowerEntity>,
     @InjectRepository(CreditAccountEntity) private readonly accounts: Repository<CreditAccountEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedBureauPersonas({ borrowers: ds.getRepository(BorrowerEntity), accounts: ds.getRepository(CreditAccountEntity), repayments: ds.getRepository(RepaymentHistoryEntity), defaults: ds.getRepository(DefaultEntity), inquiries: ds.getRepository(CreditInquiryEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     const cnic = TEST_CNIC;
     let b = await this.borrowers.findOne({ where: { cnic } });
     if (!b) {
