@@ -38,10 +38,11 @@ export const LIVE_USE_CASES: { key: BackendUseCase; label: string }[] = [
 ];
 
 export function getLiveCustomerId(caseDetail: CaseDetail): { customerId: string; isOverride: boolean } {
-  const override = process.env.NEXT_PUBLIC_LIVE_DEMO_CNIC?.trim();
+  // A case captured at intake scores as the person it was captured for; the demo CNIC only stands in for the fixed demo cases.
+  const override = caseDetail.scoringCustomerId ? undefined : process.env.NEXT_PUBLIC_LIVE_DEMO_CNIC?.trim();
   return override
     ? { customerId: override, isOverride: true }
-    : { customerId: caseDetail.applicant.cnicFull, isOverride: false };
+    : { customerId: caseDetail.scoringCustomerId ?? caseDetail.applicant.cnicFull, isOverride: false };
 }
 
 /** One institution per domain the use case needs — the first registered one, same as the backend's per-domain requirement. */
@@ -83,6 +84,7 @@ export async function requestBankConsent(
 }
 
 function declaredIncomeFor(caseDetail: CaseDetail): number {
+  if (caseDetail.declaredMonthlyIncomePKR) return caseDetail.declaredMonthlyIncomePKR;           // captured at intake
   const decision = caseDetail.decision;
   const declared = decision?.verifications.find((v) => /net (monthly )?income/i.test(v.item))?.declaredNumeric;
   return declared ?? decision?.dbr.netIncomePKR ?? 0;
@@ -117,6 +119,8 @@ export async function runLiveScoring(
         connectionsForUseCase(useCase),
         [{ consentId, institutionId: LIVE_BANK_INSTITUTION_ID }],
         declaredMonthlyIncomePKR > 0 ? loanContext : undefined,
+        undefined,
+        caseDetail.productDetails,
       );
 
   const decision = scoringResponseToDecision(response, {

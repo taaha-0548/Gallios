@@ -22,6 +22,8 @@ import { GrantEventEntity } from './consent/grant-event.entity';
 import { AccessReceiptEntity } from './consent/access-receipt.entity';
 import { StaffUserEntity } from './staff-auth/staff-user.entity';
 import { StaffAuthModule } from './staff-auth/staff-auth.module';
+import { ApplicationsModule } from './applications/applications.module';
+import { ApplicationEntity } from './applications/application.entity';
 
 @Module({
   imports: [
@@ -42,6 +44,7 @@ import { StaffAuthModule } from './staff-auth/staff-auth.module';
           GrantEventEntity,
           AccessReceiptEntity,
           StaffUserEntity,
+          ApplicationEntity,
         ],
         synchronize: true,
         logging: false,
@@ -67,6 +70,7 @@ import { StaffAuthModule } from './staff-auth/staff-auth.module';
     AuditLogModule,
     ConsentModule,
     StaffAuthModule,
+    ApplicationsModule,
   ],
   providers: [
     {

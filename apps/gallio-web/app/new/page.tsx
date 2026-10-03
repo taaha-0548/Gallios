@@ -15,6 +15,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle as AlertTriangleIcon } from 'lucide-react';
 import { PageHeader, PageContainer } from '@/components/PageHeader';
 import { IntakeProgressRail } from '@/components/intake/IntakeProgressRail';
@@ -27,34 +28,58 @@ import { CheckboxField } from '@/components/intake/CheckboxField';
 import { INSTITUTIONS_REGISTRY } from '@/lib/registry';
 import { useCreateConsent, useConsent } from '@/hooks/useConsent';
 import { fetchJwtToken } from '@/lib/api';
+import { createApplication } from '@/lib/applications';
+import { PRODUCTS, customerIdFor, productInfo } from '@/lib/intake/products';
+import { demoApplicantPatch } from '@/lib/intake/demo';
+import { DEMO_APPLICANTS } from '@/lib/demoApplicants';
+import { caseKeys } from '@/hooks/useCases';
 import { DEFAULT_INTAKE_FORM, type IntakeFormState } from '@/lib/intake/types';
-import { validateStep, getConsistencyWarnings, netMonthlyIncome, type StepErrors } from '@/lib/intake/validation';
-import { TENURE_OPTIONS_MONTHS, maxTenureForSegment } from '@/lib/policy';
+import type { BackendUseCase } from '@/lib/types/case';
+import { validateStep, getConsistencyWarnings, netMonthlyIncome, STEP_REVIEW, type StepErrors } from '@/lib/intake/validation';
+import { maxTenureForSegment } from '@/lib/policy';
 
 const STEPS = [
-  { step: 1, label: 'Applicant & segment' },
-  { step: 2, label: 'Residence' },
-  { step: 3, label: 'Employment' },
-  { step: 4, label: 'Income' },
-  { step: 5, label: 'Existing exposure' },
-  { step: 6, label: 'Financing request' },
-  { step: 7, label: 'Bank accounts & consent' },
-  { step: 8, label: 'Documents' },
-  { step: 9, label: 'Review & submit' },
+  { step: 1, label: 'Loan product' },
+  { step: 2, label: 'Applicant & segment' },
+  { step: 3, label: 'Residence' },
+  { step: 4, label: 'Employment' },
+  { step: 5, label: 'Income' },
+  { step: 6, label: 'Existing exposure' },
+  { step: 7, label: 'Financing request' },
+  { step: 8, label: 'Product details' },
+  { step: 9, label: 'Bank accounts & consent' },
+  { step: 10, label: 'Documents' },
+  { step: 11, label: 'Review & submit' },
 ];
 
 const AUTOSAVE_KEY = 'gallio.intakeDraft';
 
 export default function NewApplicationPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState<IntakeFormState>(DEFAULT_INTAKE_FORM);
   const [currentStep, setCurrentStep] = useState(1);
   const [stepErrors, setStepErrors] = useState<Record<number, StepErrors>>({});
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   function patch(fields: Partial<IntakeFormState>) {
     setForm((prev) => ({ ...prev, ...fields }));
+  }
+
+  /** Choosing a product also resets the request to something sensible for it (amount, tenure). */
+  function chooseProduct(useCase: IntakeFormState['useCase']) {
+    const product = productInfo(useCase);
+    if (!product) return;
+    setForm((prev) => ({
+      ...prev,
+      useCase,
+      requestedAmountPKR: Math.min(Math.max(prev.requestedAmountPKR, product.minAmountPKR), product.maxAmountPKR),
+      tenureMonths: product.tenureOptionsMonths.includes(prev.tenureMonths) ? prev.tenureMonths : product.tenureOptionsMonths[Math.min(1, product.tenureOptionsMonths.length - 1)],
+      consentInstitutionIds: [],
+    }));
   }
 
   function runValidation(step: number) {
@@ -103,22 +128,40 @@ export default function NewApplicationPage() {
     if (currentStep < STEPS.length) setCurrentStep(currentStep + 1);
   }
 
-  function handleSubmit() {
-    const errors = runValidation(9);
+  async function handleSubmit() {
+    const errors = runValidation(STEP_REVIEW);
     if (Object.keys(errors).length > 0) return;
-    try {
-      sessionStorage.removeItem(AUTOSAVE_KEY);
-    } catch {
-      // Same non-fatal autosave-storage note as saveDraft above.
+    // Every earlier step must be valid too: they can be skipped through the progress rail.
+    for (const { step } of STEPS.slice(0, STEPS.length - 1)) {
+      if (Object.keys(validateStep(step, form)).length > 0) {
+        runValidation(step);
+        setCurrentStep(step);
+        setSubmitError(`Step ${step} (${STEPS[step - 1].label}) still needs attention.`);
+        return;
+      }
     }
-    router.push('/applications');
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const created = await createApplication(form);
+      try {
+        sessionStorage.removeItem(AUTOSAVE_KEY);
+      } catch {
+        // Same non-fatal autosave-storage note as saveDraft above.
+      }
+      await queryClient.invalidateQueries({ queryKey: caseKeys.list() });
+      router.push(`/applications/${encodeURIComponent(created.reference)}`);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Could not save the application.');
+      setSubmitting(false);
+    }
   }
 
   return (
     <PageContainer className="max-w-none">
       <PageHeader
         title="New application"
-        subtitle="Personal Finance"
+        subtitle={productInfo(form.useCase)?.label ?? 'Choose a loan product to begin'}
         actions={lastSaved ? <span className="text-caption text-text-tertiary">Saved {lastSaved}</span> : undefined}
       />
 
@@ -138,24 +181,30 @@ export default function NewApplicationPage() {
               <Callout key={i} tone="warning" icon={AlertTriangleIcon} title="Check this before continuing" description={w.message} />
             ))}
 
-          {currentStep === 1 && <StepApplicant form={form} patch={patch} errors={stepErrors[1] ?? {}} />}
-          {currentStep === 2 && <StepResidence form={form} patch={patch} errors={stepErrors[2] ?? {}} />}
-          {currentStep === 3 && <StepEmployment form={form} patch={patch} errors={stepErrors[3] ?? {}} />}
-          {currentStep === 4 && <StepIncome form={form} patch={patch} errors={stepErrors[4] ?? {}} />}
-          {currentStep === 5 && <StepExposure form={form} patch={patch} />}
-          {currentStep === 6 && <StepFinancing form={form} patch={patch} errors={stepErrors[6] ?? {}} />}
-          {currentStep === 7 && <StepConsent form={form} patch={patch} />}
-          {currentStep === 8 && <StepDocuments form={form} patch={patch} />}
-          {currentStep === 9 && <StepReview form={form} onEditStep={goToStep} errors={stepErrors[9] ?? {}} patch={patch} />}
+          {currentStep === 1 && <StepProduct form={form} onChoose={chooseProduct} errors={stepErrors[1] ?? {}} />}
+          {currentStep === 2 && <StepApplicant form={form} patch={patch} errors={stepErrors[2] ?? {}} />}
+          {currentStep === 3 && <StepResidence form={form} patch={patch} errors={stepErrors[3] ?? {}} />}
+          {currentStep === 4 && <StepEmployment form={form} patch={patch} errors={stepErrors[4] ?? {}} />}
+          {currentStep === 5 && <StepIncome form={form} patch={patch} errors={stepErrors[5] ?? {}} />}
+          {currentStep === 6 && <StepExposure form={form} patch={patch} />}
+          {currentStep === 7 && <StepFinancing form={form} patch={patch} errors={stepErrors[7] ?? {}} />}
+          {currentStep === 8 && <StepProductDetails form={form} patch={patch} errors={stepErrors[8] ?? {}} />}
+          {currentStep === 9 && <StepConsent form={form} patch={patch} />}
+          {currentStep === 10 && <StepDocuments form={form} patch={patch} />}
+          {currentStep === 11 && <StepReview form={form} onEditStep={goToStep} errors={stepErrors[11] ?? {}} patch={patch} />}
+
+          {submitError && <Callout tone="warning" icon={AlertTriangleIcon} title="The application was not saved" description={submitError} />}
 
           <div className="mt-2 flex items-center justify-between border-t border-border pt-4">
-            <Button variant="secondary" disabled={currentStep === 1} onClick={() => setCurrentStep((s) => s - 1)}>
+            <Button variant="secondary" disabled={currentStep === 1 || submitting} onClick={() => setCurrentStep((s) => s - 1)}>
               Back
             </Button>
             {currentStep < STEPS.length ? (
               <Button onClick={handleNext}>Continue</Button>
             ) : (
-              <Button onClick={handleSubmit}>Submit application</Button>
+              <Button onClick={handleSubmit} disabled={submitting}>
+                {submitting ? 'Saving...' : 'Submit application'}
+              </Button>
             )}
           </div>
         </Panel>
@@ -166,10 +215,142 @@ export default function NewApplicationPage() {
   );
 }
 
+function StepProduct({ form, onChoose, errors }: { form: IntakeFormState; onChoose: (u: IntakeFormState['useCase']) => void; errors: StepErrors }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="text-title font-semibold text-text">What is the loan for?</h2>
+      <p className="text-caption text-text-tertiary">
+        The product decides which data is requested, how the applicant is scored, and which details the next steps ask for.
+      </p>
+      <div role="radiogroup" aria-label="Loan product" className="grid gap-3 sm:grid-cols-2">
+        {PRODUCTS.map((product) => {
+          const selected = form.useCase === product.key;
+          return (
+            <button
+              key={product.key}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChoose(product.key)}
+              className={`flex flex-col gap-1 rounded-lg border p-4 text-left transition-colors ${
+                selected ? 'border-accent bg-accent-subtle' : 'border-border hover:border-border-strong'
+              }`}
+            >
+              <span className="text-body-strong font-semibold text-text">{product.label}</span>
+              <span className="text-body text-text-secondary">{product.summary}</span>
+              <span className="mt-1 text-caption text-text-tertiary">{product.needs}</span>
+            </button>
+          );
+        })}
+      </div>
+      {errors.useCase && <p className="text-caption text-danger">{errors.useCase}</p>}
+    </div>
+  );
+}
+
+function StepProductDetails({ form, patch, errors }: { form: IntakeFormState; patch: (f: Partial<IntakeFormState>) => void; errors: StepErrors }) {
+  if (form.useCase === 'car_loan') {
+    const v = form.vehicle;
+    const set = (fields: Partial<IntakeFormState['vehicle']>) => patch({ vehicle: { ...v, ...fields } });
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="text-title font-semibold text-text">Vehicle details</h2>
+        <TextField label="Make" value={v.make} onChange={(x) => set({ make: x })} placeholder="Toyota" error={errors.vehicleMake} />
+        <TextField label="Model" value={v.model} onChange={(x) => set({ model: x })} placeholder="Corolla" error={errors.vehicleModel} />
+        <NumberField label="Year of manufacture" prefix="" value={v.yearOfManufacture} onChange={(x) => set({ yearOfManufacture: x })} error={errors.vehicleYear} />
+        <NumberField label="Vehicle price" value={v.vehiclePricePKR} onChange={(x) => set({ vehiclePricePKR: x })} error={errors.vehiclePrice} />
+        <NumberField label="Down payment" value={v.downPaymentPKR} onChange={(x) => set({ downPaymentPKR: x })} error={errors.downPayment} />
+        <div>
+          <label className="mb-1.5 block text-body-strong font-medium text-text">Condition</label>
+          <SegmentedControl value={v.natureOfVehicle} onChange={(x) => set({ natureOfVehicle: x })} options={[{ value: 'new', label: 'New' }, { value: 'used_old', label: 'Used' }]} />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-body-strong font-medium text-text">Use</label>
+          <SegmentedControl value={v.vehicleUse} onChange={(x) => set({ vehicleUse: x })} options={[{ value: 'personal', label: 'Personal' }, { value: 'commercial', label: 'Commercial' }]} />
+        </div>
+      </div>
+    );
+  }
+
+  if (form.useCase === 'home_loan') {
+    const p = form.property;
+    const set = (fields: Partial<IntakeFormState['property']>) => patch({ property: { ...p, ...fields } });
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="text-title font-semibold text-text">Property details</h2>
+        <div>
+          <label className="mb-1.5 block text-body-strong font-medium text-text">Property type</label>
+          <SegmentedControl value={p.propertyType} onChange={(x) => set({ propertyType: x })} options={[{ value: 'house', label: 'House' }, { value: 'apartment', label: 'Apartment' }, { value: 'plot', label: 'Plot' }]} />
+        </div>
+        <TextField label="Location" value={p.location} onChange={(x) => set({ location: x })} placeholder="DHA Phase 6, Karachi" error={errors.propertyLocation} />
+        <NumberField label="Area (square yards)" prefix="" value={p.areaSqYd} onChange={(x) => set({ areaSqYd: x })} error={errors.propertyArea} />
+        <NumberField label="Property value" value={p.propertyValuePKR} onChange={(x) => set({ propertyValuePKR: x })} error={errors.propertyValue} />
+        <SelectField
+          label="Ownership"
+          value={p.ownershipType}
+          onChange={(x) => set({ ownershipType: x })}
+          options={[{ value: 'freehold', label: 'Freehold' }, { value: 'leasehold', label: 'Leasehold' }, { value: 'under_construction', label: 'Under construction' }]}
+        />
+      </div>
+    );
+  }
+
+  if (form.useCase === 'sme_lending') {
+    const b = form.business;
+    const set = (fields: Partial<IntakeFormState['business']>) => patch({ business: { ...b, ...fields } });
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="text-title font-semibold text-text">Business details</h2>
+        <p className="text-caption text-text-tertiary">
+          SME lending is scored on the business, not the person: the registration number below is what the data providers look up.
+        </p>
+        <TextField label="Business registration number (BRN)" value={b.brn} onChange={(x) => set({ brn: x })} placeholder="BRN-424012222224" error={errors.brn} />
+        <TextField label="Company name" value={b.companyName} onChange={(x) => set({ companyName: x })} />
+        <NumberField label="Annual revenue" value={b.totalRevenuePKR} onChange={(x) => set({ totalRevenuePKR: x })} error={errors.totalRevenue} />
+        <NumberField label="Net profit" value={b.netProfitPKR} onChange={(x) => set({ netProfitPKR: x })} />
+        <NumberField label="Operating cash flow" value={b.operatingCashFlowPKR} onChange={(x) => set({ operatingCashFlowPKR: x })} />
+        <NumberField label="Total assets" value={b.totalAssetsPKR} onChange={(x) => set({ totalAssetsPKR: x })} error={errors.totalAssets} />
+        <NumberField label="Current assets" value={b.currentAssetsPKR} onChange={(x) => set({ currentAssetsPKR: x })} error={errors.currentAssets} />
+        <NumberField label="Total liabilities" value={b.totalLiabilitiesPKR} onChange={(x) => set({ totalLiabilitiesPKR: x })} />
+        <NumberField label="Current liabilities" value={b.currentLiabilitiesPKR} onChange={(x) => set({ currentLiabilitiesPKR: x })} error={errors.currentLiabilities} />
+        <NumberField label="Shareholder equity" value={b.shareholderEquityPKR} onChange={(x) => set({ shareholderEquityPKR: x })} />
+      </div>
+    );
+  }
+
+  if (form.useCase === 'bnpl') {
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="text-title font-semibold text-text">Purchase details</h2>
+        <p className="text-caption text-text-tertiary">Optional. BNPL is scored from the applicant’s own data, so nothing here changes the score.</p>
+        <TextField label="Merchant" value={form.bnpl.merchantName} onChange={(x) => patch({ bnpl: { ...form.bnpl, merchantName: x } })} />
+        <TextField label="What is being bought" value={form.bnpl.purchaseDescription} onChange={(x) => patch({ bnpl: { ...form.bnpl, purchaseDescription: x } })} />
+      </div>
+    );
+  }
+
+  return <p className="text-body text-text-secondary">Choose a loan product in the first step to see its details.</p>;
+}
+
 function StepApplicant({ form, patch, errors }: { form: IntakeFormState; patch: (f: Partial<IntakeFormState>) => void; errors: StepErrors }) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-title font-semibold text-text">Applicant & segment</h2>
+      <SelectField
+        label="Fill from a demo applicant (optional)"
+        value={DEMO_APPLICANTS.find((a) => a.cnic === form.cnic)?.cnic ?? ''}
+        onChange={(cnic) => {
+          const person = DEMO_APPLICANTS.find((a) => a.cnic === cnic);
+          if (person) patch(demoApplicantPatch(person, form));
+        }}
+        options={[
+          { value: '', label: 'Enter the applicant by hand' },
+          ...DEMO_APPLICANTS.map((a) => ({ value: a.cnic, label: `${a.name} - ${a.archetype}, Rs ${a.monthlyIncome.toLocaleString()}/month${a.business ? ', owns a business' : ''}` })),
+        ]}
+      />
+      <p className="-mt-2 text-caption text-text-tertiary">
+        Only these people have records at the data providers, so only they can be scored. Anyone else is saved but cannot be scored here.
+      </p>
       <SelectField
         label="Segment"
         urdu="کسٹمر کی قسم"
@@ -328,23 +509,28 @@ function StepExposure({ form, patch }: { form: IntakeFormState; patch: (f: Parti
 }
 
 function StepFinancing({ form, patch, errors }: { form: IntakeFormState; patch: (f: Partial<IntakeFormState>) => void; errors: StepErrors }) {
-  const maxTenure = maxTenureForSegment(form.segment);
+  const product = productInfo(form.useCase);
+  // The segment cap is a Personal Finance policy; it applies to the short-term products, not to a long-term home loan.
+  const maxTenure = product?.segmentTenureCap === false ? Infinity : maxTenureForSegment(form.segment);
+  const tenureOptions = product?.tenureOptionsMonths ?? [12, 24, 36, 48, 60];
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-title font-semibold text-text">Financing request</h2>
       <NumberField label="Requested amount" urdu="درخواست کردہ رقم" value={form.requestedAmountPKR} onChange={(v) => patch({ requestedAmountPKR: v })} error={errors.requestedAmountPKR} />
+      {product && (<p className="-mt-2 text-caption text-text-tertiary">{product.label}: Rs {product.minAmountPKR.toLocaleString()} to Rs {product.maxAmountPKR.toLocaleString()}.</p>)}
       <div>
         <label className="mb-1.5 block text-body-strong font-medium text-text">Tenure</label>
         <SegmentedControl
           value={form.tenureMonths}
           onChange={(v) => patch({ tenureMonths: v })}
-          options={TENURE_OPTIONS_MONTHS.map((m) => ({
+          options={tenureOptions.map((m) => ({
             value: m,
-            label: `${m} mo`,
+            label: m >= 24 && m % 12 === 0 ? `${m / 12} yr` : `${m} mo`,
             disabled: m > maxTenure,
             disabledReason: m > maxTenure ? `Not available for this segment (maximum ${maxTenure} months).` : undefined,
           }))}
         />
+        {errors.tenureMonths && <p className="mt-1 text-caption text-danger">{errors.tenureMonths}</p>}
         {form.tenureMonths > maxTenure && (
           <p className="mt-1 text-caption text-warning">Maximum tenure for this segment is {maxTenure} months.</p>
         )}
@@ -400,7 +586,9 @@ function StepConsent({ form, patch }: { form: IntakeFormState; patch: (f: Partia
             key={bank.id}
             institutionId={bank.id}
             institutionName={bank.name}
-            customerId={form.cnic || 'pending-cnic'}
+            customerId={customerIdFor(form) || 'pending-id'}
+            useCase={form.useCase ?? 'bnpl'}
+            productLabel={productInfo(form.useCase)?.label ?? 'Loan'}
             partnerToken={partnerToken}
             selected={form.consentInstitutionIds.includes(bank.id)}
             onToggleSelected={(selected) =>
@@ -421,6 +609,8 @@ function ConsentRow({
   institutionId,
   institutionName,
   customerId,
+  useCase,
+  productLabel,
   partnerToken,
   selected,
   onToggleSelected,
@@ -428,6 +618,8 @@ function ConsentRow({
   institutionId: string;
   institutionName: string;
   customerId: string;
+  useCase: BackendUseCase;
+  productLabel: string;
   partnerToken: string | null;
   selected: boolean;
   onToggleSelected: (v: boolean) => void;
@@ -461,7 +653,7 @@ function ConsentRow({
             disabled={!partnerToken || createConsent.isPending || Boolean(consentId)}
             onClick={() =>
               createConsent.mutate(
-                { customerId, institutionId, domain: 'banking', useCase: 'bnpl', scopes: ['accounts', 'transactions'], purpose: 'Personal Finance application' },
+                { customerId, institutionId, domain: 'banking', useCase, scopes: ['accounts', 'transactions'], purpose: `${productLabel} application` },
                 { onSuccess: (data) => setConsentId(data.consentId) },
               )
             }
@@ -518,7 +710,7 @@ function StepReview({
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-title font-semibold text-text">Review & submit</h2>
-      {STEPS.slice(0, 8).map((s) => (
+      {STEPS.slice(0, 10).map((s) => (
         <div key={s.step} className="flex items-center justify-between border-b border-border py-2">
           <span className="text-body text-text-secondary">{s.label}</span>
           <button onClick={() => onEditStep(s.step)} className="text-caption font-medium text-accent-text hover:underline">

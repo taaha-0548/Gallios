@@ -2,6 +2,7 @@
 // "right 'Summary' card (sticky) showing amount, tenure, estimated
 // instalment and completeness."
 import { Panel } from '@/components/Surface';
+import { productInfo } from '@/lib/intake/products';
 import type { IntakeFormState } from '@/lib/intake/types';
 
 export function IntakeSummaryCard({ form, completenessPct }: { form: IntakeFormState; completenessPct: number }) {
@@ -11,6 +12,10 @@ export function IntakeSummaryCard({ form, completenessPct }: { form: IntakeFormS
     <Panel className="flex w-full shrink-0 flex-col gap-3 p-4 lg:sticky lg:top-4 lg:w-72">
       <h3 className="text-title-sm font-semibold text-text">Summary</h3>
       <div className="flex flex-col gap-2 text-body">
+        <div className="flex justify-between">
+          <span className="text-text-secondary">Product</span>
+          <span className="text-text">{productInfo(form.useCase)?.label ?? 'Not chosen'}</span>
+        </div>
         <div className="flex justify-between">
           <span className="text-text-secondary">Amount</span>
           <span className="tabular-nums text-text">Rs {form.requestedAmountPKR.toLocaleString()}</span>
