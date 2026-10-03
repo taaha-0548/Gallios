@@ -134,7 +134,7 @@ export function LiveScoringPanel({
     <Group title="Live scoring">
       <div className="flex flex-col gap-4">
         <p className="text-body text-text-secondary">
-          Scores {maskId(customerId)} with real consent and provider data from platform-core.
+          {isMockMode() ? `Scores ${maskId(customerId)} for this application.` : `Scores ${maskId(customerId)} with real consent and provider data from platform-core.`}
           {isOverride && ' This environment scores a single demo identity, because the provider databases only hold one.'}
         </p>
         {isMockMode() && (
