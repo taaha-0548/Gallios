@@ -189,3 +189,5 @@ export const DATA_DOMAIN_KEYS: DataDomainKey[] = [
   'bureau',
   'fbr',
 ];
+
+export * from './registry-overrides';

@@ -98,8 +98,38 @@ function buildPolicyChecks(response: ScoringResponse, useCase: BackendUseCase): 
   return rows.sort((a, b) => Number(a.result !== 'fail') - Number(b.result !== 'fail'));
 }
 
+// Flags that describe how the system scored, not the applicant: shown in the model label, kept out of the "Why" list.
+const ENGINE_FLAGS = new Set(['scored_by_rules_fallback', 'model_input_out_of_range', 'model_disagrees_with_rules']);
+
+function modelLabel(ra: ScoringResponse['riskAssessment']): string {
+  switch (ra.scoringEngine) {
+    case 'ml':
+      return `Credit model ${ra.modelVersion ?? ''} (live)`.replace(/s+/g, ' ');
+    case 'rules_fallback':
+      return 'Rules scorecard (model not used)';
+    case 'rules':
+      return 'Rules scorecard (live)';
+    default:
+      return 'Credit model (live)';
+  }
+}
+
+// The trained model explains itself in sentences ("Debt burden ratio 42% raises the estimated default risk").
+function modelDriverReasons(ra: ScoringResponse['riskAssessment']): ReasonRow[] {
+  if (ra.scoringEngine !== 'ml') return [];
+  return (ra.explainableDecisionFactors ?? []).flatMap((text, i): ReasonRow[] => {
+    const hurts = /raises/.test(text);
+    if (!hurts && !/lowers/.test(text)) return [];
+    return [{ code: `model_driver_${i}`, label: text, direction: hurts ? 'hurts' : 'helps', impact: 2, evidence: { detail: text, source: 'Credit model' } }];
+  });
+}
+
 function buildReasons(response: ScoringResponse): ReasonRow[] {
-  return response.riskAssessment.flags.map((code) => {
+  return [...modelDriverReasons(response.riskAssessment), ...buildFlagReasons(response)];
+}
+
+function buildFlagReasons(response: ScoringResponse): ReasonRow[] {
+  return response.riskAssessment.flags.filter((code) => !ENGINE_FLAGS.has(code)).map((code) => {
     const meta = getFlagMeta(code);
     return {
       code,
@@ -153,7 +183,7 @@ export function scoringResponseToDecision(response: ScoringResponse, input: Scor
     processingFeePKR: processingFee,
     fedPKR: fed,
     summary: getRiskSegmentLabel(riskAssessment.riskSegment) === 'Decline' ? getReasonLabel(reason) : getReasonLabel(reason),
-    modelVersion: 'Credit model (live)',
+    modelVersion: modelLabel(riskAssessment),
     policyVersion: `${input.useCase} policy (live)`,
     decidedAt: null,
     decidedBy: null,

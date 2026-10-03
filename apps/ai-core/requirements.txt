@@ -9,4 +9,8 @@ pytest>=8.3.3
 httpx>=0.27.2
 langfuse>=4.0.0
 python-dotenv>=1.0.0
-
+# Runtime model scoring. Pinned to the version the bundles in app/models were trained with: a pickled model is not
+# guaranteed to load across scikit-learn releases. Retrain (scripts/train_models.py) before changing the pin.
+scikit-learn>=1.8,<1.9
+numpy>=1.26
+joblib>=1.3.0

@@ -122,6 +122,8 @@ export function LiveScoringPanel({
     } finally {
       setBusy(null);
       onScoringChange?.(false);
+      // A run spends the consent's single-use access receipt: refresh, so the panel offers a new request instead of "Granted".
+      void refreshConsent();
     }
   }
 

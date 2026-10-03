@@ -87,8 +87,11 @@ services:
       GATEWAY_DEADLINE_HOME_LOAN_MS: ${GATEWAY_DEADLINE_HOME_LOAN_MS:-30000}
       AI_CORE_STUB_MODE: ${AI_CORE_STUB_MODE:-live}
       AI_CORE_URL: http://ai-core:8000
+      SCORING_ENGINE: ${SCORING_ENGINE:-ml}                 # part of the score-cache key; set it the same as for ai-core
       ENABLE_DEBUG_ROUTES: ${ENABLE_DEBUG_ROUTES:-false}
-      DB_HOST: ${PLATFORM_DB_HOST:-postgres}
+      # Not "postgres": platform-core is on both networks and the providers' Postgres has that alias too, so the name
+      # resolved to either database and the login failed at random. This name exists only on the platform network.
+      DB_HOST: ${PLATFORM_DB_HOST:-gallio-postgres}
       DB_PORT: ${PLATFORM_DB_PORT:-5432}
       DB_USER: ${PLATFORM_DB_USER:-platform}
       DB_PASSWORD: ${PLATFORM_DB_PASSWORD:-platform-secret}
@@ -125,6 +128,8 @@ services:
       - ../../.env
     environment:
       GROQ_API_KEY: ${GROQ_API_KEY}
+      # ml (default): the trained model scores, the rules take over when it cannot be trusted; rules; or shadow.
+      SCORING_ENGINE: ${SCORING_ENGINE:-ml}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
