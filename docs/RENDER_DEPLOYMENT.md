@@ -46,6 +46,14 @@ Set on the Vercel project and redeploy: `NEXT_PUBLIC_DATA_SOURCE=live` and `NEXT
 (the portal sends the partner secret server-side; check `apps/gallio-web/lib/api.ts` for how it is configured).
 Leave `NEXT_PUBLIC_DATA_SOURCE` unset to keep the mock-data demo.
 
+## What triggers a redeploy
+
+Each service has a `buildFilter`, so it rebuilds only when a file copied into its image changes: for example `ai-core`
+only for `apps/ai-core/**` and `packages/use-case-config/**`; `platform-core` for its app and the shared packages it
+builds; a provider for its own app plus `libs/**` and `packages/**`. Changes to the portal (`apps/gallio-web`, which
+Vercel builds), docs or other services do not redeploy it. Changing a service's environment variables in the dashboard
+still redeploys that one service. To make a change to a shared package, expect every service that copies it to rebuild.
+
 ## Limits to know
 
 - The ML model is demo-grade (see `docs/ML_CREDIT_SCORING_ENGINE.md`).

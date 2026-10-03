@@ -32,6 +32,10 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/providers-postgres.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - infra/render/providers-postgres.Dockerfile
+        - infra/docker/postgres/**
     disk:
       name: providers-pgdata
       mountPath: /var/lib/postgresql/data
@@ -51,6 +55,10 @@ services:
     plan: starter
     dockerfilePath: ./apps/ai-core/Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/ai-core/**
+        - packages/use-case-config/**
     envVars:
       - key: SCORING_ENGINE
         value: "ml"
@@ -72,6 +80,18 @@ services:
     plan: starter
     dockerfilePath: ./apps/connector-stubs/Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/connector-stubs/**
+        - packages/connector-contracts/**
+        - packages/use-case-config/**
+        - packages/export-to-features/**
+        - packages/http-logging/**
+        - infra/docker/institution-registry.json
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: NODE_ENV
         value: production
@@ -166,6 +186,17 @@ services:
     plan: starter
     dockerfilePath: ./apps/platform-core/Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/platform-core/**
+        - packages/connector-contracts/**
+        - packages/use-case-config/**
+        - packages/http-logging/**
+        - infra/docker/institution-registry.json
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     healthCheckPath: /v1/health
     # Creates the staff accounts from STAFF_SEED_ACCOUNTS before each deploy (skipped when it is not set).
     preDeployCommand: node dist/staff-auth/seed-staff-users.js
@@ -286,6 +317,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/bank-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     healthCheckPath: /health
     envVars:
       - key: PROVIDER_APP
@@ -333,6 +375,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/bureau-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "bureau-service"
@@ -379,6 +432,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/wallet-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "wallet-service"
@@ -425,6 +489,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/utility-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "utility-service"
@@ -473,6 +548,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/fbr-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "fbr-service"
@@ -519,6 +605,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/telco-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "telco-service"
@@ -565,6 +662,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/investment-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "investment-service"
@@ -611,6 +719,17 @@ services:
     plan: starter
     dockerfilePath: ./infra/render/provider.Dockerfile
     dockerContext: .
+    buildFilter:
+      paths:
+        - apps/ecommerce-service/**
+        - libs/**
+        - packages/**
+        - nest-cli.json
+        - infra/render/provider.Dockerfile
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
     envVars:
       - key: PROVIDER_APP
         value: "ecommerce-service"
