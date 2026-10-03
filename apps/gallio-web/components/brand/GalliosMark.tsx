@@ -43,6 +43,8 @@ export function GalliosMark({
       <>
         <path d="M47.56 16.44 A22 22 0 1 0 54 32" strokeWidth={6.5} />
         <path d="M54 32 H44 L34 23 M44 32 L31 43" strokeWidth={6.5} />
+        {/* The dot is a little larger than the full drawing's (5.4 vs 4.5): at this stroke weight 4.5 would read as a bump on the branch, not a dot. */}
+        <circle cx={31} cy={43} r={5.4} fill="currentColor" stroke="none" />
       </>
     );
   } else {
