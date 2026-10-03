@@ -1,7 +1,7 @@
 // apps/gallio-web/app/login/page.tsx — brief §7.1. Two columns on wide
-// screens: a plain tinted panel saying what Gallios is (no gradient, no
-// slogan, only screens that actually exist), and the sign-in form. Below lg
-// the panel drops away and the form stands alone with the logo above it.
+// screens: a plain tinted panel saying what Gallios is (a line of copy and a
+// muted tour of the real portal), and the sign-in form. Below lg the panel
+// drops away and the form stands alone with the logo above it.
 'use client';
 
 import { useState } from 'react';
@@ -14,13 +14,7 @@ import { Callout } from '@/components/Callout';
 import { staffLogin } from '@/lib/staffAuth';
 import { setStaffSession } from '@/lib/session';
 import { GalliosLogo } from '@/components/brand/GalliosLogo';
-
-const WORKSPACE_SECTIONS = [
-  { name: 'Queue', description: 'Every open application, oldest and most urgent first.' },
-  { name: 'Decision flow', description: 'The policy each case runs through, step by step.' },
-  { name: 'Consents', description: 'What each customer agreed to share, and until when.' },
-  { name: 'Analytics', description: 'How a policy change would have decided past cases.' },
-];
+import { ProductTour } from '@/components/brand/ProductTour';
 
 const INPUT_CLASS =
   'h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-text focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30';
@@ -73,16 +67,9 @@ export default function LoginPage() {
       <aside className="hidden flex-col justify-between border-r border-border bg-accent-subtle p-12 lg:flex lg:w-[46%]">
         <GalliosLogo layout="horizontal" size="md" />
 
-        <div className="flex max-w-md flex-col gap-10">
+        <div className="flex w-full max-w-2xl flex-col gap-8">
           <p className="text-figure font-semibold text-text">Review, score and decide credit applications in one workspace.</p>
-          <dl className="flex flex-col gap-4">
-            {WORKSPACE_SECTIONS.map((s) => (
-              <div key={s.name}>
-                <dt className="text-body-strong font-medium text-text">{s.name}</dt>
-                <dd className="text-body text-text-secondary">{s.description}</dd>
-              </div>
-            ))}
-          </dl>
+          <ProductTour className="aspect-video w-full rounded-xl border border-border bg-surface shadow-raised" />
         </div>
 
         <p className="text-caption text-text-tertiary">For authorised Gallios staff.</p>
