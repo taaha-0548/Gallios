@@ -27,6 +27,8 @@ export class ScoreCacheService implements OnModuleDestroy {
       use_case: useCase,
       rules_variant: variants.rules_variant,
       model_variant: variants.model_variant,
+      // ai-core's SCORING_ENGINE (ml | rules | shadow): flipping it must not serve the other engine's cached scores.
+      scoring_engine: process.env.SCORING_ENGINE ?? 'ml',
       aggregatedData: this.canonicalize(cleanedData),
     };
     const canonical = JSON.stringify(payload);
@@ -75,6 +77,10 @@ export class ScoreCacheService implements OnModuleDestroy {
     },
   ) {
     if (!this.redis) return;
+    // The rules scored only because the model errored (a missing file, a library fault): that is temporary, so do not
+    // pin it for the cache's lifetime. (A fallback for an out-of-range input or a disagreement is deterministic and is cached.)
+    const ra = value.riskAssessment as { scoringEngine?: unknown; engineNote?: unknown };
+    if (ra?.scoringEngine === 'rules_fallback' && String(ra.engineNote ?? '').startsWith('ml_error')) return;
     try {
       await this.redis.set(
         `score_cache:${keyHash}`,

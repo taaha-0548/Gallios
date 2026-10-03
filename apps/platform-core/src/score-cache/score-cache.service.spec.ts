@@ -41,4 +41,42 @@ describe('ScoreCacheService', () => {
     const res = await service.get('dummy-hash');
     expect(res).toBeNull();
   });
+
+  describe('scoring engine', () => {
+    const data: AggregatedData = {
+      schemaVersion: 1,
+      correlationId: 'c',
+      useCase: 'car_loan',
+      fetchedAt: '2026-08-03T12:00:00Z',
+      subjectContext: { customerId: '123', subjectType: 'individual' },
+      degraded_domains: [],
+    };
+    const original = process.env.SCORING_ENGINE;
+    afterEach(() => {
+      if (original === undefined) delete process.env.SCORING_ENGINE;
+      else process.env.SCORING_ENGINE = original;
+    });
+
+    it('keys the cache by the active scoring engine, so flipping it never serves scores from the other engine', () => {
+      process.env.SCORING_ENGINE = 'ml';
+      const ml = service.hash('car_loan', data);
+      process.env.SCORING_ENGINE = 'rules';
+      const rules = service.hash('car_loan', data);
+      expect(ml).not.toBe(rules);
+      process.env.SCORING_ENGINE = 'ml';
+      expect(service.hash('car_loan', data)).toBe(ml);
+    });
+
+    it('does not cache a fallback that happened only because the model errored (it is temporary)', async () => {
+      const set = jest.fn().mockResolvedValue('OK');
+      (service as unknown as { redis: unknown }).redis = { set };
+      const base = { explanation: '', reason: 'rules_fallback' };
+      await service.set('k1', { ...base, riskAssessment: { scoringEngine: 'rules_fallback', engineNote: 'ml_error:FileNotFoundError' } });
+      expect(set).not.toHaveBeenCalled();
+      // a fallback for an out-of-range input is deterministic, so it is cached like any other score
+      await service.set('k2', { ...base, riskAssessment: { scoringEngine: 'rules_fallback', engineNote: 'input_outside_training_range:credit_utilization' } });
+      await service.set('k3', { ...base, riskAssessment: { scoringEngine: 'ml' } });
+      expect(set).toHaveBeenCalledTimes(2);
+    });
+  });
 });
