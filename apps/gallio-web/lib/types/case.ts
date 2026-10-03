@@ -51,6 +51,8 @@ export interface CaseSummary {
   recommendation: RecommendationKey;
   /** True once an analyst has recorded a decision; Home's attention list only shows open cases. */
   decided: boolean;
+  /** A newly captured application that has not been scored yet: its recommendation is a placeholder. */
+  awaitingScoring?: boolean;
   checklistProgress: { done: number; total: number };
   ageDays: number;
   assignedTo: string | null;
@@ -331,6 +333,38 @@ export interface AuditEvent {
   inputHash?: string;
 }
 
+/** Product-specific scoring inputs captured at intake (the shapes platform-core's ScoringRequestDto expects). */
+export interface ProductDetails {
+  vehicleDetails?: {
+    vehiclePrice: number;
+    make: string;
+    model: string;
+    yearOfManufacture: number;
+    downPaymentAmount: number;
+    vehicleUse?: 'personal' | 'commercial';
+    natureOfVehicle?: 'new' | 'used_old';
+  };
+  propertyDetails?: {
+    propertyValue: number;
+    propertyType: 'house' | 'apartment' | 'plot';
+    location: string;
+    propertyArea: number;
+    ownershipType: string;
+  };
+  applicantFinancials?: {
+    totalAssets: number;
+    currentAssets: number;
+    totalLiabilities: number;
+    currentLiabilities: number;
+    shareholderEquity: number;
+    totalRevenue: number;
+    netProfit: number;
+    operatingCashFlow: number;
+    arAging: { current: number; days30: number; days60: number; days90Plus: number };
+    apAging: { current: number; days30: number; days60: number; days90Plus: number };
+  };
+}
+
 export interface CaseDetail {
   id: string;
   applicant: Applicant;
@@ -344,6 +378,12 @@ export interface CaseDetail {
   createdAt: string;
   updatedAt: string;
   backendUseCase?: BackendUseCase;
+  /** Monthly income the applicant declared at intake; the live scorer sends it as the declared income. */
+  declaredMonthlyIncomePKR?: number;
+  /** What scoring identifies this applicant by when it is not their CNIC (a business registration number for SME lending). */
+  scoringCustomerId?: string;
+  /** The extra details the product needs for scoring: vehicle, property or business financials. */
+  productDetails?: ProductDetails;
   checklist: ChecklistItem[];
   consents: ConsentRecord[];
   bankData: BankDataSummary | null;

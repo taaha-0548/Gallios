@@ -6,7 +6,7 @@
 // built regardless of the missing form: validation, autosave, the
 // consistency checks, the tenure-vs-policy gating, and wiring the consent
 // step into the actual working consent system (lib/consents.ts).
-import type { Segment } from '@/lib/types/case';
+import type { BackendUseCase, Segment } from '@/lib/types/case';
 
 export interface IntakeFacilityRow {
   lenderName: string;
@@ -16,7 +16,10 @@ export interface IntakeFacilityRow {
 }
 
 export interface IntakeFormState {
-  // Step 1 — Applicant & segment
+  // Step 1 — Loan product (decides which details the later steps ask for)
+  useCase: BackendUseCase | null;
+
+  // Step 2 — Applicant & segment
   segment: Segment;
   fullName: string;
   cnic: string;
@@ -56,15 +59,46 @@ export interface IntakeFormState {
   pricingType: 'fixed' | 'floating';
   repaymentMode: 'salary_deduction' | 'direct_debit';
 
-  // Step 7 — Bank accounts & consent
+  // Step 8 — Product details (only the group for the chosen product is used)
+  vehicle: {
+    make: string;
+    model: string;
+    yearOfManufacture: number;
+    vehiclePricePKR: number;
+    downPaymentPKR: number;
+    vehicleUse: 'personal' | 'commercial';
+    natureOfVehicle: 'new' | 'used_old';
+  };
+  property: {
+    propertyValuePKR: number;
+    propertyType: 'house' | 'apartment' | 'plot';
+    location: string;
+    areaSqYd: number;
+    ownershipType: string;
+  };
+  business: {
+    brn: string;
+    companyName: string;
+    totalRevenuePKR: number;
+    netProfitPKR: number;
+    operatingCashFlowPKR: number;
+    totalAssetsPKR: number;
+    currentAssetsPKR: number;
+    totalLiabilitiesPKR: number;
+    currentLiabilitiesPKR: number;
+    shareholderEquityPKR: number;
+  };
+  bnpl: { merchantName: string; purchaseDescription: string };
+
+  // Step 9 — Bank accounts & consent
   hasAblRelationship: boolean;
   ablAccountNumber: string;
   consentInstitutionIds: string[];
 
-  // Step 8 — Documents
+  // Step 10 — Documents
   documents: { name: string; fileName: string | null }[];
 
-  // Step 9 — Declarations
+  // Step 11 — Declarations
   declarationInfoAccurate: boolean;
   declarationConsentToShare: boolean;
 }
@@ -72,6 +106,7 @@ export interface IntakeFormState {
 export const REQUIRED_DOCUMENTS = ['CNIC copy', 'Salary slip / certificate', '6-month bank statement', 'Direct debit authority'];
 
 export const DEFAULT_INTAKE_FORM: IntakeFormState = {
+  useCase: null,
   segment: 'new_to_bank',
   fullName: '',
   cnic: '',
@@ -100,6 +135,10 @@ export const DEFAULT_INTAKE_FORM: IntakeFormState = {
   purpose: '',
   pricingType: 'fixed',
   repaymentMode: 'direct_debit',
+  vehicle: { make: '', model: '', yearOfManufacture: 2024, vehiclePricePKR: 0, downPaymentPKR: 0, vehicleUse: 'personal', natureOfVehicle: 'new' },
+  property: { propertyValuePKR: 0, propertyType: 'house', location: '', areaSqYd: 0, ownershipType: 'freehold' },
+  business: { brn: '', companyName: '', totalRevenuePKR: 0, netProfitPKR: 0, operatingCashFlowPKR: 0, totalAssetsPKR: 0, currentAssetsPKR: 0, totalLiabilitiesPKR: 0, currentLiabilitiesPKR: 0, shareholderEquityPKR: 0 },
+  bnpl: { merchantName: '', purchaseDescription: '' },
   hasAblRelationship: false,
   ablAccountNumber: '',
   consentInstitutionIds: [],

@@ -88,7 +88,7 @@ export default function HomePage() {
                   </div>
                 </div>
                 <span className="shrink-0 text-caption text-text-tertiary">Rs {c.amountPKR.toLocaleString()}</span>
-                <DecisionBadge recommendation={c.recommendation} />
+                <DecisionBadge recommendation={c.recommendation} pending={c.awaitingScoring} />
                 <span className={`shrink-0 text-caption ${c.ageDays > 3 ? 'text-warning' : 'text-text-tertiary'}`}>{c.ageDays}d</span>
               </Link>
             ))}

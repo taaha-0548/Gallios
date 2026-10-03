@@ -98,7 +98,7 @@ export function buildQueueColumns(onAssignToMe: (id: string) => void): ColumnDef
     {
       accessorKey: 'recommendation',
       header: 'Recommendation',
-      cell: ({ row }) => <DecisionBadge recommendation={row.original.recommendation} />,
+      cell: ({ row }) => <DecisionBadge recommendation={row.original.recommendation} pending={row.original.awaitingScoring} />,
     },
     {
       id: 'checklist',
@@ -212,7 +212,7 @@ function QueueCards({
                   {c.id} · {c.product}
                 </div>
               </div>
-              <DecisionBadge recommendation={c.recommendation} />
+              <DecisionBadge recommendation={c.recommendation} pending={c.awaitingScoring} />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-text-secondary">
               <span className="tabular-nums text-text">Rs {c.amountPKR.toLocaleString()}</span>

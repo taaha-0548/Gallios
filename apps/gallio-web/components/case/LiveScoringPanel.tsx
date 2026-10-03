@@ -196,7 +196,7 @@ export function LiveScoringPanel({
             <div className="grid grid-cols-2 gap-x-7 gap-y-3 sm:grid-cols-4">
               <Figure label="Credit score" value={String(risk.creditScore ?? risk.smeCreditScore ?? '-')} />
               <Figure label="Recommendation" value={getRiskSegmentLabel(risk.riskSegment)} />
-              <Figure label="Debt burden" value={`${(risk.debtBurdenRatio * 100).toFixed(1)}%`} />
+              <Figure label="Debt burden" value={typeof risk.debtBurdenRatio === 'number' ? `${(risk.debtBurdenRatio * 100).toFixed(1)}%` : 'n/a'} />
               <Figure label="Suggested tenure" value={risk.recommendedLoanTenure?.replace('_', ' ') ?? '-'} />
             </div>
             {risk.flags.length > 0 && (

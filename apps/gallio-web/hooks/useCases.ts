@@ -7,7 +7,8 @@
 // to change when a real per-case endpoint exists later — only queryFn would.
 import { useQuery } from '@tanstack/react-query';
 import { MOCK_CASES, MOCK_CASE_SUMMARIES, getMockCaseById } from '@/lib/mock/cases';
-import type { CaseDetail, ConsentRecord } from '@/lib/types/case';
+import { applicationToCaseDetail, applicationToSummary, getApplication, listApplications } from '@/lib/applications';
+import type { CaseDetail, CaseSummary, ConsentRecord } from '@/lib/types/case';
 
 export const caseKeys = {
   all: ['cases'] as const,
@@ -18,10 +19,15 @@ export const caseKeys = {
 
 /** Queue/Home list — brief §7.2/§7.3. */
 export function useCaseList() {
-  return useQuery({
+  return useQuery<CaseSummary[]>({
     queryKey: caseKeys.list(),
-    queryFn: async () => MOCK_CASE_SUMMARIES,
-    staleTime: Infinity,
+    queryFn: async () => {
+      // Applications captured at intake sit above the fixed demo cases. A failure to load them (backend down) must not
+      // hide the rest of the queue.
+      const created = await listApplications().catch(() => []);
+      return [...created.map(applicationToSummary), ...MOCK_CASE_SUMMARIES];
+    },
+    staleTime: 30_000,
   });
 }
 
@@ -49,8 +55,10 @@ export function useCaseDetail(id: string) {
     queryKey: caseKeys.detail(id),
     queryFn: async () => {
       const found = getMockCaseById(id);
-      if (!found) throw new Error(`No application found with ID "${id}".`);
-      return found;
+      if (found) return found;
+      const created = await getApplication(id).catch(() => null);
+      if (created) return applicationToCaseDetail(created);
+      throw new Error(`No application found with ID "${id}".`);
     },
     enabled: Boolean(id),
     staleTime: Infinity,

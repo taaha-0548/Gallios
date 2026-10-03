@@ -1,4 +1,5 @@
 import { MOCK_PARTNER_TOKEN, isMockMode } from './mockBackend';
+import type { ProductDetails } from './types/case';
 
 export interface ScoringResponse {
   correlationId: string;
@@ -72,7 +73,8 @@ export async function executeScoring(
   connections: Array<{ domain: string; institutionId: string }>,
   consents?: Array<{ consentId: string; institutionId: string }>,
   loanContext?: { requestedAmountPKR: number; declaredMonthlyIncomePKR: number; requestedTenureMonths: number },
-  carLoanExtras?: CarLoanExtras
+  carLoanExtras?: CarLoanExtras,
+  productDetails?: ProductDetails,
 ): Promise<ScoringResponse> {
   const response = await fetch(`${PLATFORM_CORE_BASE_URL}/v1/scoring/${useCase.replace("_", "-")}`, {
     method: "POST",
@@ -86,6 +88,10 @@ export async function executeScoring(
       ...(consents && consents.length > 0 ? { consents } : {}),
       ...(loanContext ? { loanContext } : {}),
       ...(carLoanExtras?.vehicleDetails ? { vehicleDetails: carLoanExtras.vehicleDetails } : {}),
+      // What the chosen product needs (captured at intake): vehicle, property or business financials.
+      ...(productDetails?.vehicleDetails ? { vehicleDetails: productDetails.vehicleDetails } : {}),
+      ...(productDetails?.propertyDetails ? { propertyDetails: productDetails.propertyDetails } : {}),
+      ...(productDetails?.applicantFinancials ? { applicantFinancials: productDetails.applicantFinancials } : {}),
       ...(carLoanExtras?.applicantIdentity ? { applicantIdentity: carLoanExtras.applicantIdentity } : {}),
       ...(carLoanExtras?.employment ? { employment: carLoanExtras.employment } : {}),
       ...(carLoanExtras?.acquisitionChannel ? { acquisitionChannel: carLoanExtras.acquisitionChannel } : {}),
