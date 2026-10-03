@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
+import { applyRegistryOverrides } from '@gallio/connector-contracts';
 
 export interface RegistryEntry {
   baseUrl: string;
@@ -34,6 +35,7 @@ export class RegistryService implements OnModuleInit {
       string,
       RegistryEntry
     >;
+    applyRegistryOverrides(raw, process.env);          // hosted platforms assign addresses at deploy time: see registry-overrides.ts
     for (const [key, value] of Object.entries(raw)) {
       this.map.set(key, value);
     }

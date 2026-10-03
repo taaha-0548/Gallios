@@ -4,12 +4,12 @@ import type {
   NormalizedFragment,
 } from '@gallio/connector-contracts';
 import { logOutboundExchange } from '@gallio/http-logging';
+import { serviceUrl } from '../common/service-url';
 
 @Injectable()
 export class ConnectorStubHttpClient {
   private readonly logger = new Logger(ConnectorStubHttpClient.name);
-  private baseUrl =
-    process.env.CONNECTOR_STUB_BASE_URL ?? 'http://localhost:8080';
+  private baseUrl = serviceUrl(process.env, 'CONNECTOR_STUB_BASE_URL', 'CONNECTOR_STUB_HOSTPORT', 'http://localhost:8080')!;
 
   async fetch(
     req: ConnectorFetchRequest,

@@ -122,9 +122,11 @@ export class ConsentStubController {
     verified: boolean,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    const base =
-      process.env.PLATFORM_CORE_BASE_URL?.replace(/\/$/, '') ??
-      'http://localhost:3000';
+    // A full URL, or the host:port a hosted platform hands out when one service references another.
+    const base = (
+      process.env.PLATFORM_CORE_BASE_URL?.trim() ||
+      (process.env.PLATFORM_CORE_HOSTPORT ? `http://${process.env.PLATFORM_CORE_HOSTPORT}` : 'http://localhost:3000')
+    ).replace(/\/$/, '');
     const secret =
       process.env.CONSENT_CALLBACK_SECRET?.trim() ||
       'change-me-consent-callback-local-only';

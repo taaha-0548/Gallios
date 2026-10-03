@@ -9,6 +9,7 @@ import type {
   UseCaseKey,
 } from '@gallio/connector-contracts';
 import { logOutboundExchange } from '@gallio/http-logging';
+import { serviceUrl } from '../common/service-url';
 
 export interface AiCoreClientInterface {
   score(
@@ -20,7 +21,7 @@ export interface AiCoreClientInterface {
 @Injectable()
 export class HttpAiCoreClient implements AiCoreClientInterface {
   private readonly logger = new Logger(HttpAiCoreClient.name);
-  private baseUrl = process.env.AI_CORE_URL ?? 'http://localhost:8000';
+  private baseUrl = serviceUrl(process.env, 'AI_CORE_URL', 'AI_CORE_HOSTPORT', 'http://localhost:8000')!;
 
   async score(
     useCase: UseCaseKey,
