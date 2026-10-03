@@ -14,6 +14,9 @@ export class DatabaseModule {
       database: process.env.DB_NAME,
       entities,
       synchronize: true,
+      // On a hosted platform the database can restart or come up after this service; wait for it (~2 min) instead of exiting.
+      retryAttempts: 40,
+      retryDelay: 3000,
       logging: false,
     });
   }
