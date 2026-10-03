@@ -69,6 +69,9 @@ def _tidy_ml(result: Dict[str, Any]) -> Dict[str, Any]:
     codes = [f for f in flags if isinstance(f, str) and FLAG_CODE.match(f)]
     sentences = [f for f in flags if f not in codes]
     factors = list(hybrid.get("explainableDecisionFactors", [])) + sentences
+    if not any("estimated default risk" in f for f in factors):                 # the agent did not list the model's drivers itself
+        drivers = hybrid.get("_ml_explainability") or {}
+        factors += list(drivers.get("risk_increasing", [])) + list(drivers.get("risk_reducing", []))
     hybrid["flags"] = codes
     if factors:
         hybrid["explainableDecisionFactors"] = factors
