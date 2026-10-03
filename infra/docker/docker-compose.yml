@@ -125,6 +125,8 @@ services:
       - ../../.env
     environment:
       GROQ_API_KEY: ${GROQ_API_KEY}
+      # ml (default): the trained model scores, the rules take over when it cannot be trusted; rules; or shadow.
+      SCORING_ENGINE: ${SCORING_ENGINE:-ml}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
