@@ -14,7 +14,7 @@ export function middleware(request: NextRequest) {
     pathname === '/login' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
-    pathname.startsWith('/brand/') ||
+    pathname.startsWith('/brand/') || pathname.startsWith('/promo/') ||
     PUBLIC_PATHS.includes(pathname)
   ) {
     return NextResponse.next();
