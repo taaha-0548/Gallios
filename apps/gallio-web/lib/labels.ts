@@ -182,6 +182,22 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
   },
 
   // ── Info — a data-availability note, not on its own concerning. ──
+  // Engine provenance: emitted by apps/ai-core/app/scoring/engine.py when the rules take over from the model.
+  scored_by_rules_fallback: {
+    label: 'Scored by the rules scorecard',
+    severity: 'info',
+    explanation: 'The trained model could not score this application, so the rules scorecard did.',
+  },
+  model_input_out_of_range: {
+    label: 'Outside what the model was trained on',
+    severity: 'info',
+    explanation: 'An input fell outside the range the model was trained on, so the rules scorecard scored it instead.',
+  },
+  model_disagrees_with_rules: {
+    label: 'Model and rules disagree',
+    severity: 'info',
+    explanation: 'The model and the rules scorecard landed two risk segments apart, so the rules scorecard decided.',
+  },
   declared_income_below_bank_estimate: {
     label: 'Declared income lower than bank records',
     severity: 'info',
@@ -220,6 +236,8 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
 // produced an automatic decline before the model ran.
 export const REASON_LABELS: Record<string, string> = {
   model_assessment: 'Assessed by credit model',
+  ml_model_assessment: 'Assessed by the trained model',
+  rules_fallback: 'Scored by the rules scorecard because the model could not be trusted for this application',
   dbr_exceeds_hard_limit: 'Debt burden exceeds the policy limit',
   bureau_90d_delinquency: '90-day delinquency on bureau record',
   active_default_present: 'Active default on record',

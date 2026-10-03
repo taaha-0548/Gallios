@@ -18,6 +18,11 @@ export interface ScoringResponse {
     riskSegment: "low_risk" | "medium_risk" | "high_risk" | "declined";
     flags: string[];
     explainableDecisionFactors: string[];
+    /** Which engine produced this score: the trained model, the rules scorecard, or the rules after the model was set aside. */
+    scoringEngine?: "ml" | "rules" | "rules_fallback";
+    modelVersion?: string;
+    /** Why the rules took over, when they did (e.g. "input_outside_training_range:credit_utilization"). */
+    engineNote?: string;
   };
   explanation: string;
   reason: string;
