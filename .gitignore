@@ -67,3 +67,6 @@ docs/PolychoronAI_Platform.md
 .claude/agent-memory-local
 .claude/first-run
 .claude/assistant-daemon-state.json
+
+# Raw dataset inputs for apps/ai-core/scripts/prepare_dataset.py (large; not needed to run, train or deploy)
+/data/

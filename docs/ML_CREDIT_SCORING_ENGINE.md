@@ -74,8 +74,8 @@ cutoffs: 700+ low risk, 560-699 medium, below 560 high.
 - **Retrain:** `pip install -r apps/ai-core/requirements-train.txt && python apps/ai-core/scripts/train_models.py`.
   Needs only `app/data/processed_ml_dataset.csv`. The bundles are pickled with a specific scikit-learn; `requirements.txt`
   pins it to the version they were trained with, so change the pin and retrain together.
-- **Regenerate the dataset** (`scripts/prepare_dataset.py`) needs the raw files in `data/`, which are tracked with Git LFS
-  (the transactions file is 1.26 GB, over GitHub's free LFS quota). They are not needed to retrain or run.
+- **Regenerate the dataset** (`scripts/prepare_dataset.py`) needs the raw files in `data/`. They are no longer tracked in git (they were LFS pointers, and a hosted clone tried to fetch the 1.26 GB file); get them from Kinza and keep them local. They are git-ignored.
+  The transactions file is 1.26 GB. They are not needed to retrain or run.
 
 ## Known limits and next steps
 
