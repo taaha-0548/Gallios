@@ -1,6 +1,6 @@
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   INVESTMENT_ENTITIES,
   DatabaseModule,
@@ -10,6 +10,9 @@ import {
   TEST_CNIC,
   DomainExportService,
   ExportController,
+  seedInvestmentPersonas,
+  generatePersonas,
+  personaCountFromEnv,
 } from '@gallio/provider-common';
 import { ExportService } from './export.service.js';
 
@@ -22,10 +25,20 @@ class InvestmentSeedRunner implements OnModuleInit {
     private readonly accounts: Repository<InvestmentAccountEntity>,
     @InjectRepository(InvestmentHoldingEntity)
     private readonly holdings: Repository<InvestmentHoldingEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedInvestmentPersonas({ investors: ds.getRepository(InvestorEntity), accounts: ds.getRepository(InvestmentAccountEntity), holdings: ds.getRepository(InvestmentHoldingEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     let investor = await this.investors.findOne({ where: { cnic: TEST_CNIC } });
     if (!investor) {
       investor = await this.investors.save(

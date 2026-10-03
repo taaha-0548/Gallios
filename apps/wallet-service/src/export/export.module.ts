@@ -1,6 +1,6 @@
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   WALLET_ENTITIES,
   DatabaseModule,
@@ -11,6 +11,9 @@ import {
   TEST_MOBILE,
   DomainExportService,
   ExportController,
+  seedWalletPersonas,
+  generatePersonas,
+  personaCountFromEnv,
 } from '@gallio/provider-common';
 import { ExportService } from './export.service.js';
 
@@ -23,10 +26,20 @@ class WalletSeedRunner implements OnModuleInit {
     private readonly wallets: Repository<WalletEntity>,
     @InjectRepository(WalletTransactionEntity)
     private readonly transactions: Repository<WalletTransactionEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedWalletPersonas({ customers: ds.getRepository(WalletCustomerEntity), wallets: ds.getRepository(WalletEntity), transactions: ds.getRepository(WalletTransactionEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     let customer = await this.customers.findOne({
       where: { cnic: TEST_CNIC },
     });

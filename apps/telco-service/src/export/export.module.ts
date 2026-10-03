@@ -1,6 +1,6 @@
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   TELCO_ENTITIES,
   DatabaseModule,
@@ -11,6 +11,10 @@ import {
   TEST_MOBILE,
   DomainExportService,
   ExportController,
+  seedTelcoPersonas,
+  generatePersonas,
+  personaCountFromEnv,
+  RechargeHistoryEntity,
 } from '@gallio/provider-common';
 import { ExportService } from './export.service.js';
 
@@ -23,10 +27,20 @@ class TelcoSeedRunner implements OnModuleInit {
     private readonly connections: Repository<MobileConnectionEntity>,
     @InjectRepository(PostpaidBillEntity)
     private readonly bills: Repository<PostpaidBillEntity>,
+    private readonly dataSource: DataSource,
   ) {}
+
+  /** SEED_PERSONAS=100 adds the synthetic applicants (see seed/personas.ts); unset leaves only the original identity. */
+  private async seedPersonas() {
+    const count = personaCountFromEnv();
+    if (count === 0) return;
+    const ds = this.dataSource;
+    await seedTelcoPersonas({ subscribers: ds.getRepository(SubscriberEntity), connections: ds.getRepository(MobileConnectionEntity), bills: ds.getRepository(PostpaidBillEntity), recharges: ds.getRepository(RechargeHistoryEntity) }, generatePersonas(count));
+  }
 
   async onModuleInit() {
     if (process.env.SEED_ON_STARTUP !== 'true') return;
+    await this.seedPersonas();
     let sub = await this.subscribers.findOne({ where: { cnic: TEST_CNIC } });
     if (!sub) {
       sub = await this.subscribers.save(

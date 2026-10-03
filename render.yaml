@@ -363,6 +363,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -422,6 +424,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -481,6 +485,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -542,6 +548,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -601,6 +609,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -660,6 +670,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -719,6 +731,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT
@@ -778,6 +792,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: SEED_PERSONAS
+        value: "100"
       - key: THROTTLE_LIMIT
         value: "120"
       - key: PLATFORM_CORE_HOSTPORT

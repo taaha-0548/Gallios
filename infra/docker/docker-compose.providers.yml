@@ -10,6 +10,8 @@ x-provider-env: &provider-env
   DB_USER: ${PROVIDER_POSTGRES_USER:-gallio}
   DB_PASSWORD: ${PROVIDER_POSTGRES_PASSWORD:-gallio}
   SEED_ON_STARTUP: "true"
+  SEED_PERSONAS: ${SEED_PERSONAS:-100}      # synthetic applicants (libs/provider-common/src/seed/personas.ts); 0 keeps only the original identity
+  THROTTLE_LIMIT: ${THROTTLE_LIMIT:-120}    # per-IP requests a minute; the default of 10 is below what platform-core and the connector send one provider
   PORT: "3000"
   CONSENT_RECEIPT_SECRET: ${CONSENT_RECEIPT_SECRET:-change-me-consent-receipt-local-only}
   CONSENT_CALLBACK_SECRET: ${CONSENT_CALLBACK_SECRET:-change-me-consent-callback-local-only}
