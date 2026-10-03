@@ -1,202 +1,114 @@
 """
-Multi-Model Training, Evaluation & Benchmarking Script
-=========================================================
-Trains, compares, and evaluates multiple candidate model families:
-1. Logistic Regression (Baseline)
-2. Random Forest Classifier
-3. XGBoost Classifier (Gradient Boosted Trees)
+MVP model training
+==================
+Trains the credit-risk model from the processed dataset (app/data/processed_ml_dataset.csv, a public US dataset in
+dollars) and writes one deployable bundle per use case.
 
-Selection metric is evaluated STRICTLY on Validation Data (X_val, y_val).
-Final test metrics are evaluated on unseen Test Data (X_test, y_test).
+What this model is, honestly
+----------------------------
+* Two unit-free features (debt burden ratio, credit utilisation), the same for all four use cases. Use-case specifics
+  (loan-to-value, tenure, business checks) stay in the rule-based hard stops. Per-use-case models would be the same
+  model four times.
+* Logistic regression only. XGBoost and random forest scored the same on these features and added xgboost/shap to the
+  runtime for nothing.
+* The label is a synthetic rule over the dataset's own columns (a bureau score under 600, a dark-web card, or heavy card
+  stress), not repayment outcomes. Test ROC-AUC is about 0.65-0.7. Treat it as a demo model, not a validated credit model.
+* The 300-900 score is calibrated to the training population: 600 points at the population's own good:bad odds, 50 points
+  to double the odds. (The usual bank-portfolio calibration, 620 at 100:1, scores every applicant of this population as
+  high risk.)
+
+Selection of the regularisation strength uses the validation split only; the test split is reported, never used to choose.
+Run:  python scripts/train_models.py        (needs pandas and scikit-learn: pip install -r requirements-train.txt)
 """
 
-import os
 import json
+import os
+import sys
+
 import joblib
-import pandas as pd
 import numpy as np
+import pandas as pd
+import sklearn
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from xgboost import XGBClassifier
-from sklearn.metrics import (
-    roc_auc_score,
-    average_precision_score,
-    f1_score,
-    accuracy_score,
-    brier_score_loss,
-)
-import statsmodels.api as sm
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from app.ml.features import MODEL_FEATURES, training_features  # noqa: E402
+
+USE_CASES = ["bnpl", "car_loan", "home_loan", "sme_lending"]
+PDO = 50.0
+BASE_SCORE = 600.0
+MODEL_VERSION = "3.0.0-mvp"
 
 
-# Refined Feature Sets (Strictly non-collinear, all VIF < 2.60)
-USE_CASE_FEATURES = {
-    "bnpl": [
-        "monthly_income",
-        "dbr",
-        "credit_utilization",
-        "cash_flow_stability",
-    ],
-    "car_loan": [
-        "monthly_income",
-        "dbr",
-        "car_ltv",
-        "credit_utilization",
-        "credit_history_length",
-    ],
-    "home_loan": [
-        "monthly_income",
-        "dbr",
-        "asset_coverage",
-        "credit_history_length",
-    ],
-    "sme_lending": [
-        "monthly_income",
-        "dbr",
-        "profit_margin",
-        "cash_flow_stability",
-        "credit_history_length",
-    ],
-}
+def ks_statistic(y_true, probs) -> float:
+    df = pd.DataFrame({"y": y_true, "p": probs}).sort_values("p", ascending=False)
+    ev = df["y"].cumsum() / max(1, df["y"].sum())
+    non = (1 - df["y"]).cumsum() / max(1, (1 - df["y"]).sum())
+    return float(np.max(np.abs(ev - non)))
 
 
-def calculate_ks_statistic(y_true, y_probs):
-    df = pd.DataFrame({"target": y_true, "prob": y_probs})
-    df = df.sort_values(by="prob", ascending=False)
-    cum_event = df["target"].cumsum() / max(1, df["target"].sum())
-    cum_non_event = (1 - df["target"]).cumsum() / max(1, (1 - df["target"]).sum())
-    ks = np.max(np.abs(cum_event - cum_non_event))
-    return float(ks)
+def vif(X: np.ndarray) -> list:
+    """Variance inflation factors from the inverse correlation matrix (no statsmodels needed)."""
+    corr = np.corrcoef(X, rowvar=False)
+    return [round(float(v), 3) for v in np.diag(np.linalg.inv(np.atleast_2d(corr)))]
 
 
-def train_and_benchmark(dataset_csv: str, output_dir: str):
-    print(f"Loading processed dataset from {dataset_csv}...")
-    df = pd.read_csv(dataset_csv)
-    y = df["target_default"].values
+def main() -> None:
+    base = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    csv = os.path.join(base, "app", "data", "processed_ml_dataset.csv")
+    out_dir = os.path.join(base, "app", "models")
+    os.makedirs(out_dir, exist_ok=True)
 
-    os.makedirs(output_dir, exist_ok=True)
-    all_benchmark_results = {}
-    selected_models_summary = {}
+    raw = pd.read_csv(csv)
+    X = training_features(raw)[MODEL_FEATURES].values
+    y = raw["target_default"].values
+    print(f"{len(raw)} rows, default rate {y.mean():.3f}, features {MODEL_FEATURES}")
 
-    for use_case, features in USE_CASE_FEATURES.items():
-        print(f"\n=======================================================")
-        print(f" BENCHMARKING & TRAINING: {use_case.upper()}")
-        print(f" Features ({len(features)}): {features}")
-        print(f"=======================================================")
+    Xtv, Xte, ytv, yte = train_test_split(X, y, test_size=0.15, random_state=42, stratify=y)
+    Xtr, Xva, ytr, yva = train_test_split(Xtv, ytv, test_size=0.1765, random_state=42, stratify=ytv)
+    scaler = StandardScaler().fit(Xtr)
+    Ztr, Zva, Zte = scaler.transform(Xtr), scaler.transform(Xva), scaler.transform(Xte)
 
-        X = df[features].values
+    # Regularisation strength is chosen on the validation split only. On weak-signal data the strongest shrinkage can win by a
+    # hair and flatten every score into a narrow band, so take the weakest shrinkage within 0.01 AUC of the best.
+    fits = []
+    for c in (0.01, 0.1, 1.0, 10.0):
+        clf = LogisticRegression(C=c, max_iter=1000, random_state=42).fit(Ztr, ytr)
+        fits.append((c, clf, roc_auc_score(yva, clf.predict_proba(Zva)[:, 1])))
+    top = max(v for _, _, v in fits)
+    c, clf, best_val = max((f for f in fits if f[2] >= top - 0.01), key=lambda f: f[0])
+    p_te = clf.predict_proba(Zte)[:, 1]
+    metrics = {
+        "C": c, "val_roc_auc": round(float(best_val), 4),
+        "test_roc_auc": round(float(roc_auc_score(yte, p_te)), 4), "test_pr_auc": round(float(average_precision_score(yte, p_te)), 4),
+        "test_brier_score": round(float(brier_score_loss(yte, p_te)), 4), "test_ks_stat": round(ks_statistic(yte, p_te), 4),
+        "default_rate": round(float(y.mean()), 4), "rows": int(len(raw)),
+    }
+    print("metrics", metrics)
 
-        # Split 70% Train, 15% Val, 15% Test
-        X_train_val, X_test, y_train_val, y_test = train_test_split(
-            X, y, test_size=0.15, random_state=42, stratify=y
-        )
-        X_train, X_val, y_train, y_val = train_test_split(
-            X_train_val, y_train_val, test_size=0.1765, random_state=42, stratify=y_train_val
-        )
+    base_odds = float((1 - y.mean()) / y.mean())          # the population's own good:bad odds anchor the score
+    ranges = {f: [round(float(np.percentile(Xtr[:, i], 1)), 4), round(float(np.percentile(Xtr[:, i], 99)), 4)] for i, f in enumerate(MODEL_FEATURES)}
+    coefs = {f: round(float(w), 4) for f, w in zip(MODEL_FEATURES, clf.coef_[0])}
+    bundle = {
+        "model": clf, "scaler": scaler, "features": MODEL_FEATURES, "model_type": "logistic_regression",
+        "feature_weights": clf.coef_[0].tolist(), "feature_ranges": ranges,
+        "pdo": {"base_score": BASE_SCORE, "base_odds": base_odds, "pdo": PDO},
+        "version": MODEL_VERSION, "metrics": metrics, "trained_with_sklearn": sklearn.__version__,
+    }
+    for uc in USE_CASES:
+        joblib.dump({**bundle, "use_case": uc}, os.path.join(out_dir, f"{uc}_model.joblib"))
+    print("saved bundles for", USE_CASES)
 
-        scaler = StandardScaler()
-        X_train_scaled = scaler.fit_transform(X_train)
-        X_val_scaled = scaler.transform(X_val)
-        X_test_scaled = scaler.transform(X_test)
-
-        candidate_models = {
-            "logistic_regression": LogisticRegression(random_state=42, C=1.0, max_iter=1000),
-            "random_forest": RandomForestClassifier(n_estimators=100, max_depth=5, random_state=42),
-            "xgboost": XGBClassifier(n_estimators=100, max_depth=3, learning_rate=0.05, eval_metric="logloss", random_state=42),
-        }
-
-        usecase_metrics = {}
-        best_model_name = None
-        best_val_score = -1.0
-        best_clf = None
-
-        for m_name, clf in candidate_models.items():
-            clf.fit(X_train_scaled, y_train)
-
-            train_probs = clf.predict_proba(X_train_scaled)[:, 1]
-            val_probs = clf.predict_proba(X_val_scaled)[:, 1]
-            test_probs = clf.predict_proba(X_test_scaled)[:, 1]
-
-            val_preds = (val_probs >= 0.5).astype(int)
-            test_preds = (test_probs >= 0.5).astype(int)
-
-            val_auc = float(roc_auc_score(y_val, val_probs))
-            val_ks = calculate_ks_statistic(y_val, val_probs)
-            val_brier = float(brier_score_loss(y_val, val_probs))
-
-            # Selection metric calculated STRICTLY on Validation Data
-            selection_score = val_auc + (val_ks * 0.2) - val_brier
-
-            roc_auc = float(roc_auc_score(y_test, test_probs))
-            pr_auc = float(average_precision_score(y_test, test_probs))
-            acc = float(accuracy_score(y_test, test_preds))
-            f1 = float(f1_score(y_test, test_preds, zero_division=0))
-            brier = float(brier_score_loss(y_test, test_probs))
-            ks = calculate_ks_statistic(y_test, test_probs)
-
-            usecase_metrics[m_name] = {
-                "val_roc_auc": round(val_auc, 4),
-                "val_ks_stat": round(val_ks, 4),
-                "test_roc_auc": round(roc_auc, 4),
-                "test_pr_auc": round(pr_auc, 4),
-                "test_accuracy": round(acc, 4),
-                "test_f1": round(f1, 4),
-                "test_brier_score": round(brier, 4),
-                "test_ks_stat": round(ks, 4),
-            }
-
-            print(f"  [{m_name:<20}] Val AUC: {val_auc:.4f} | Test ROC-AUC: {roc_auc:.4f} | Test PR-AUC: {pr_auc:.4f} | Acc: {acc:.4f}")
-
-            if selection_score > best_val_score:
-                best_val_score = selection_score
-                best_model_name = m_name
-                best_clf = clf
-
-        print(f"  ===> SELECTED DEPLOYMENT MODEL (Based on Validation Set): {best_model_name.upper()}")
-
-        all_benchmark_results[use_case] = usecase_metrics
-        selected_models_summary[use_case] = {
-            "selected_model": best_model_name,
-            "metrics": usecase_metrics[best_model_name],
-        }
-
-        # Extract model coefficients or feature importances for explainability
-        if hasattr(best_clf, "feature_importances_"):
-            importances = best_clf.feature_importances_.tolist()
-            feature_weights = importances
-        else:
-            feature_weights = best_clf.coef_[0].tolist()
-
-        # Save selected model artifact bundle
-        model_bundle = {
-            "model": best_clf,
-            "scaler": scaler,
-            "features": features,
-            "model_type": best_model_name,
-            "feature_weights": feature_weights,
-            "use_case": use_case,
-            "version": "2.1.0",
-        }
-        artifact_path = os.path.join(output_dir, f"{use_case}_model.joblib")
-        joblib.dump(model_bundle, artifact_path)
-        print(f"  Saved deployment artifact: {artifact_path}")
-
-    # Save benchmark JSON report
-    benchmark_path = os.path.join(output_dir, "model_comparison_benchmark.json")
-    with open(benchmark_path, "w") as f:
-        json.dump(all_benchmark_results, f, indent=2)
-
-    selected_path = os.path.join(output_dir, "selected_models_summary.json")
-    with open(selected_path, "w") as f:
-        json.dump(selected_models_summary, f, indent=2)
-
-    print(f"\nAll models benchmarked and deployment artifacts saved to {output_dir}")
-    return all_benchmark_results
+    json.dump({"version": MODEL_VERSION, "features": MODEL_FEATURES, "metrics": metrics, "coefficients_scaled": coefs,
+               "intercept": round(float(clf.intercept_[0]), 4), "feature_ranges_p1_p99": ranges,
+               "scaler_mean": [round(float(m), 4) for m in scaler.mean_], "scaler_scale": [round(float(s), 4) for s in scaler.scale_],
+               "pdo": bundle["pdo"], "vif": dict(zip(MODEL_FEATURES, vif(Xtr))),
+               "note": "Demo model: synthetic label, US-dollar dataset, two unit-free features. See docs/ML_CREDIT_SCORING_ENGINE.md."},
+              open(os.path.join(out_dir, "model_summary.json"), "w"), indent=2)
 
 
 if __name__ == "__main__":
-    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    dataset_csv = os.path.join(base_dir, "app", "data", "processed_ml_dataset.csv")
-    output_dir = os.path.join(base_dir, "app", "models")
-    train_and_benchmark(dataset_csv, output_dir)
+    main()

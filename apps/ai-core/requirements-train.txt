@@ -1,0 +1,3 @@
+# Offline model training (scripts/prepare_dataset.py, scripts/train_models.py). Not installed in the service image.
+-r requirements.txt
+pandas>=2.0.0

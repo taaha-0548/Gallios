@@ -1,7 +1,7 @@
 """
 Financial Entity Generation Engine
 =====================================
-Extracts and derives standardized financial entities from both:
+Extracts and derives standardized financial entities (the model itself only uses the unit-free ones in app.ml.features) from both:
 1. Aggregated JSON payloads (runtime agent invocations)
 2. Tabular dataset records (offline model training)
 """
@@ -25,6 +25,18 @@ def _get_consented_institution_features(aggregated_data: Dict[str, Any], domain:
         if holder_status.get("sharingAllowed") is True:
             return inst.get("features", {})
     return {}
+
+
+def _all_consented_features(aggregated_data: Dict[str, Any], domain: str) -> List[Dict[str, Any]]:
+    """Features of EVERY institution in the domain whose holder allows sharing (never the ones that do not)."""
+    insts = aggregated_data.get(domain, {}).get("institutions", [])
+    return [inst.get("features", {}) for inst in insts if inst.get("holderStatus", {}).get("sharingAllowed") is True]
+
+
+def _worst(features: List[Dict[str, Any]], keys: tuple, pick) -> float:
+    """The most conservative value of a bureau field across the consenting bureaus (pick = max or min)."""
+    values = [float(f.get(k) or 0.0) for f in features for k in keys if f.get(k) is not None]
+    return float(pick(values)) if values else 0.0
 
 
 def extract_runtime_entities(aggregated_data: Dict[str, Any], use_case: str) -> Dict[str, float]:
@@ -67,13 +79,14 @@ def extract_runtime_entities(aggregated_data: Dict[str, Any], use_case: str) -> 
     emi = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0.0
 
     # 2. Bureau domain extraction (consented features)
-    bureau = _get_consented_institution_features(aggregated_data, "bureau")
-    bureau_score = float(bureau.get("score") or bureau.get("bureauScore") or 0.0)
-    utilization_ratio = float(bureau.get("utilizationRatio") or 0.0)
-    delinq_30 = float(bureau.get("delinquencies30d") or 0.0)
-    delinq_90 = float(bureau.get("delinquencies90d") or 0.0)
-    active_defaults = float(bureau.get("activeDefaults") or 0.0)
-    total_outstanding = float(bureau.get("totalOutstanding") or (monthly_debt * 36.0))
+    # With several consenting bureaus, take the most conservative reading of each field.
+    bureaus = _all_consented_features(aggregated_data, "bureau")
+    bureau_score = _worst(bureaus, ("score", "bureauScore"), min)
+    utilization_ratio = _worst(bureaus, ("utilizationRatio",), max)
+    delinq_30 = _worst(bureaus, ("delinquencies30d",), max)
+    delinq_90 = _worst(bureaus, ("delinquencies90d",), max)
+    active_defaults = _worst(bureaus, ("activeDefaults",), max)
+    total_outstanding = _worst(bureaus, ("totalOutstanding",), max) or (monthly_debt * 36.0)
 
     # 3. Wallet domain extraction (consented features)
     wallet_f = _get_consented_institution_features(aggregated_data, "wallet")

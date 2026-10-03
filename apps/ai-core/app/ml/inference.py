@@ -1,22 +1,25 @@
 """
-ML Prediction & Scoring Inference Engine
-===========================================
-Loads trained model bundles (XGBoost / Random Forest / Logistic Regression) 
-and executes runtime risk scoring:
-1. Extract derived financial entities from runtime aggregated_data
-2. Vectorize and scale features
-3. Compute P(default)
-4. Transform P(default) -> creditScore (300-900 range)
-5. Generate model-driven risk-increasing and risk-reducing explainability factors
+ML prediction & scoring inference
+=================================
+Loads a trained bundle (scripts/train_models.py) and scores one application:
+1. derive the unit-free entities from the runtime payload (app.ml.entity_engine)
+2. vectorise and scale the model features (app.ml.features.MODEL_FEATURES)
+3. P(default) from the logistic regression
+4. P(default) -> score on the 300-900 scale, using the calibration stored IN the bundle
+5. signed per-feature contributions (coefficient x scaled value) as plain-language drivers
+
+Also exposes check_input_ranges(): whether this application's features lie inside the range the model was trained on.
+A model that is asked to extrapolate returns a confident number that means nothing, so callers fall back to the rules.
 """
 
 import os
+from typing import Any, Dict, List, Tuple
+
 import joblib
 import numpy as np
-from typing import Dict, Any, Tuple
+
 from app.ml.entity_engine import extract_runtime_entities
 
-# Model Bundle Cache
 _MODELS_CACHE: Dict[str, Any] = {}
 
 MODEL_MAPPING = {
@@ -26,129 +29,96 @@ MODEL_MAPPING = {
     "sme_lending": "sme_lending_model.joblib",
 }
 
+# Risk segments on the 300-900 scale: the same cutoffs as the platform's policy and the rule-based agents.
+LOW_RISK_MIN = 700
+MEDIUM_RISK_MIN = 560
+
 FEATURE_DISPLAY_NAMES = {
-    "monthly_income": "Monthly Income",
-    "dbr": "Debt Burden Ratio (DBR)",
-    "dti": "Debt to Income Ratio (DTI)",
-    "credit_utilization": "Credit Utilization",
-    "payment_success_rate": "Payment Success Rate",
-    "cash_flow_stability": "Cash Flow Stability",
-    "car_ltv": "Vehicle Loan-to-Value Ratio (LTV)",
-    "home_ltv": "Mortgage Loan-to-Value Ratio (LTV)",
-    "asset_coverage": "Asset Coverage Ratio",
-    "credit_history_length": "Credit History Length",
-    "de_ratio": "Debt-to-Equity Ratio",
-    "profit_margin": "Net Profit Margin",
+    "dbr": "Debt burden ratio",
+    "credit_utilization": "Credit utilisation",
 }
 
+# Used only if a bundle predates the stored calibration.
+_DEFAULT_PDO = {"base_score": 600.0, "base_odds": 7.89, "pdo": 50.0}
 
-def _get_models_dir() -> str:
+
+def _models_dir() -> str:
     return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
 
 
 def load_model_bundle(use_case: str) -> Dict[str, Any]:
     if use_case in _MODELS_CACHE:
         return _MODELS_CACHE[use_case]
-
     filename = MODEL_MAPPING.get(use_case)
     if not filename:
         raise ValueError(f"Unknown use case: {use_case}")
-
-    model_path = os.path.join(_get_models_dir(), filename)
-    if not os.path.exists(model_path):
-        raise FileNotFoundError(f"Model artifact not found at {model_path}. Run train_models.py first.")
-
-    bundle = joblib.load(model_path)
+    path = os.path.join(_models_dir(), filename)
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Model artifact not found at {path}. Run scripts/train_models.py first.")
+    bundle = joblib.load(path)
     _MODELS_CACHE[use_case] = bundle
     return bundle
 
 
-def predict_risk_and_score(
-    use_case: str,
-    aggregated_data: Dict[str, Any],
-) -> Dict[str, Any]:
-    """
-    Main entry point for ML prediction. Returns:
-    - creditScore (300-900)
-    - defaultProbability (0.0 - 1.0)
-    - riskSegment (low_risk | medium_risk | high_risk)
-    - riskIncreasingFactors list
-    - riskReducingFactors list
-    - entities dict
-    """
+def segment_for(score: int) -> str:
+    if score >= LOW_RISK_MIN:
+        return "low_risk"
+    if score >= MEDIUM_RISK_MIN:
+        return "medium_risk"
+    return "high_risk"
+
+
+def probability_to_score(p_default: float, pdo: Dict[str, float]) -> int:
+    """Points-to-double-the-odds scorecard: score = offset + factor * ln(good:bad odds), clamped to 300-900."""
+    p = float(np.clip(p_default, 0.0001, 0.9999))
+    odds = (1.0 - p) / p
+    factor = pdo["pdo"] / np.log(2.0)
+    offset = pdo["base_score"] - factor * np.log(pdo["base_odds"])
+    return int(round(max(300.0, min(900.0, offset + factor * np.log(odds)))))
+
+
+def check_input_ranges(use_case: str, aggregated_data: Dict[str, Any]) -> Tuple[bool, List[str]]:
+    """(all inside the training range, names of the features that are outside it)."""
     bundle = load_model_bundle(use_case)
-    clf = bundle["model"]
-    scaler = bundle["scaler"]
-    feature_names = bundle["features"]
-    feature_weights = bundle.get("feature_weights") or bundle.get("coefficients")
-
-    # 1. Extract Financial Entities
     entities = extract_runtime_entities(aggregated_data, use_case)
+    ranges = bundle.get("feature_ranges") or {}
+    outside = []
+    for name in bundle["features"]:
+        lo, hi = ranges.get(name, (-np.inf, np.inf))
+        if not (lo <= entities.get(name, 0.0) <= hi):
+            outside.append(name)
+    return (not outside, outside)
 
-    # 2. Vectorize Features
-    feature_vector = np.array([[entities.get(f, 0.0) for f in feature_names]], dtype=float)
 
-    # 3. Scale Features
-    scaled_vector = scaler.transform(feature_vector)
+def predict_risk_and_score(use_case: str, aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
+    bundle = load_model_bundle(use_case)
+    clf, scaler, names = bundle["model"], bundle["scaler"], bundle["features"]
 
-    # 4. Predict P(default)
-    p_default = float(clf.predict_proba(scaled_vector)[0, 1])
+    entities = extract_runtime_entities(aggregated_data, use_case)
+    vector = np.array([[entities.get(f, 0.0) for f in names]], dtype=float)
+    scaled = scaler.transform(vector)
 
-    # 5. Convert P(default) to Score (International Banking PDO Scorecard Alignment)
-    # Formula: Score = Offset + Factor * ln((1 - P(default)) / P(default))
-    # Parameters: PDO = 50 points, Base Score = 620 at 100:1 odds
-    p_bounded = float(np.clip(p_default, 0.0001, 0.9999))
-    good_bad_odds = (1.0 - p_bounded) / p_bounded
-    pdo_factor = 50.0 / np.log(2.0)
-    pdo_offset = 620.0 - pdo_factor * np.log(100.0)
+    p_default = float(clf.predict_proba(scaled)[0, 1])
+    credit_score = probability_to_score(p_default, bundle.get("pdo") or _DEFAULT_PDO)
 
-    raw_score = pdo_offset + pdo_factor * np.log(good_bad_odds)
-    credit_score = round(max(300, min(900, raw_score)))
-
-    # 6. Risk Segment Determination
-    if credit_score >= 700:
-        risk_segment = "low_risk"
-    elif credit_score >= 560:
-        risk_segment = "medium_risk"
-    else:
-        risk_segment = "high_risk"
-
-    # 7. Model-Based Signed Feature Contributions (TreeSHAP for Tree Models / Coefficients for Linear Models)
-    try:
-        if hasattr(clf, "feature_importances_"):
-            import shap
-            explainer = shap.TreeExplainer(clf)
-            shap_values = explainer.shap_values(scaled_vector)
-            if isinstance(shap_values, list) and len(shap_values) > 1:
-                contributions = np.array(shap_values[1][0])
-            elif isinstance(shap_values, list):
-                contributions = np.array(shap_values[0][0])
-            else:
-                contributions = np.array(shap_values[0])
-        elif feature_weights is not None:
-            coefs = np.array(feature_weights)
-            contributions = scaled_vector[0] * coefs
-        else:
-            contributions = scaled_vector[0]
-    except Exception:
-        contributions = scaled_vector[0]
-
-    risk_increasing = []
-    risk_reducing = []
-
-    for feat, contrib, val in zip(feature_names, contributions, feature_vector[0]):
-        display_name = FEATURE_DISPLAY_NAMES.get(feat, feat.replace("_", " ").title())
+    # For a linear model the contribution of each feature to the log-odds of default is exactly coefficient x scaled value.
+    contributions = scaled[0] * np.asarray(clf.coef_[0])
+    increasing, reducing = [], []
+    for name, contrib, value in zip(names, contributions, vector[0]):
+        label = FEATURE_DISPLAY_NAMES.get(name, name.replace("_", " ").capitalize())
+        shown = f"{value:.0%}"
         if contrib > 0.05:
-            risk_increasing.append(f"{display_name} (elevated risk contribution)")
+            increasing.append(f"{label} {shown} raises the estimated default risk")
         elif contrib < -0.05:
-            risk_reducing.append(f"{display_name} (favorable risk signal)")
+            reducing.append(f"{label} {shown} lowers the estimated default risk")
 
     return {
         "creditScore": credit_score,
         "defaultProbability": round(p_default, 4),
-        "riskSegment": risk_segment,
-        "riskIncreasingFactors": risk_increasing,
-        "riskReducingFactors": risk_reducing,
+        "riskSegment": segment_for(credit_score),
+        "riskIncreasingFactors": increasing,
+        "riskReducingFactors": reducing,
         "entities": entities,
         "modelType": bundle.get("model_type", "logistic_regression"),
+        "modelVersion": bundle.get("version", "unknown"),
     }

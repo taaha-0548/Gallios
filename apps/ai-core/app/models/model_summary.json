@@ -1,0 +1,50 @@
+{
+  "version": "3.0.0-mvp",
+  "features": [
+    "dbr",
+    "credit_utilization"
+  ],
+  "metrics": {
+    "C": 10.0,
+    "val_roc_auc": 0.7232,
+    "test_roc_auc": 0.654,
+    "test_pr_auc": 0.1813,
+    "test_brier_score": 0.0993,
+    "test_ks_stat": 0.2893,
+    "default_rate": 0.1125,
+    "rows": 2000
+  },
+  "coefficients_scaled": {
+    "dbr": 0.5378,
+    "credit_utilization": 0.3111
+  },
+  "intercept": -2.2876,
+  "feature_ranges_p1_p99": {
+    "dbr": [
+      0.0,
+      1.4057
+    ],
+    "credit_utilization": [
+      0.0,
+      1.0
+    ]
+  },
+  "scaler_mean": [
+    0.5824,
+    0.7788
+  ],
+  "scaler_scale": [
+    0.3659,
+    0.3578
+  ],
+  "pdo": {
+    "base_score": 600.0,
+    "base_odds": 7.888888888888888,
+    "pdo": 50.0
+  },
+  "vif": {
+    "dbr": 2.486,
+    "credit_utilization": 2.486
+  },
+  "note": "Demo model: synthetic label, US-dollar dataset, two unit-free features. See docs/ML_CREDIT_SCORING_ENGINE.md."
+}

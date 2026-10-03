@@ -4,6 +4,13 @@ Dataset Preparation & Feature Aggregation Script
 Processes raw tabular CSVs (users_data.csv, cards_data.csv, transactions_data.csv)
 to generate standardized user-level feature matrices for model training.
 
+What it writes
+--------------
+Only the columns the model needs (see OUTPUT_COLUMNS): amounts in the dataset's own currency (US dollars) and the
+synthetic default label. Names, addresses, coordinates and birth dates in the source are NOT carried over. The model
+turns the amounts into unit-free ratios itself (app/ml/features.py); the derived columns below are kept for exploration
+only and are not written out.
+
 Data Integrity & Consent:
 -------------------------
 Checks Git LFS smudging for large data files.
@@ -13,6 +20,9 @@ Defines non-leaking target outcomes Y_default explicitly excluding model feature
 import os
 import pandas as pd
 import numpy as np
+
+
+OUTPUT_COLUMNS = ["id", "yearly_income_num", "total_debt_num", "total_credit_limit", "target_default"]
 
 
 def _check_lfs_pointer(file_path: str):
@@ -136,7 +146,7 @@ def prepare_datasets(data_dir: str, output_csv: str) -> pd.DataFrame:
     print(f"Target distribution (Non-Leaking Synthetic Outcome): {df['target_default'].value_counts().to_dict()}")
 
     os.makedirs(os.path.dirname(output_csv), exist_ok=True)
-    df.to_csv(output_csv, index=False)
+    df[OUTPUT_COLUMNS].to_csv(output_csv, index=False)
     print(f"Prepared feature dataset saved to {output_csv}")
     return df
 
