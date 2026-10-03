@@ -10,7 +10,7 @@ function service() {
   let seq = 0;
   const repo = {
     create: (v: Partial<ApplicationEntity>) => ({ ...v }) as ApplicationEntity,
-    save: jest.fn(async (v: ApplicationEntity) => ({ id: 'id-1', createdAt: new Date(), updatedAt: new Date(), seq: v.seq ?? ++seq, ...v })),
+    save: jest.fn(async (v: ApplicationEntity) => ({ ...v, id: v.id ?? 'id-1', createdAt: v.createdAt ?? new Date(), updatedAt: v.updatedAt ?? new Date(), seq: v.seq ?? ++seq })),
     find: jest.fn(),
     findOne: jest.fn(),
   } as unknown as Repository<ApplicationEntity>;
