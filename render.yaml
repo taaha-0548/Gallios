@@ -216,6 +216,8 @@ services:
       - fromGroup: gallios-shared
       - key: SCORING_ENGINE
         value: "ml"
+      - key: THROTTLE_LIMIT
+        value: "600"
       - key: AI_CORE_STUB_MODE
         value: "live"
       - key: SCORE_CACHE_TTL_SECONDS
@@ -361,6 +363,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -418,6 +422,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -475,6 +481,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -534,6 +542,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -591,6 +601,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -648,6 +660,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -705,6 +719,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web
@@ -762,6 +778,8 @@ services:
           envVarKey: POSTGRES_PASSWORD
       - key: SEED_ON_STARTUP
         value: "true"
+      - key: THROTTLE_LIMIT
+        value: "120"
       - key: PLATFORM_CORE_HOSTPORT
         fromService:
           type: web

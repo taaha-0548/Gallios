@@ -1,6 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
+// A platform's health probe hits this every few seconds; rate-limiting it gets the instance restarted.
+@SkipThrottle()
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {

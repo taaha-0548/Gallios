@@ -15,7 +15,7 @@ export interface ProviderAppOptions {
 export class ProviderAppModule {
   static register(options: ProviderAppOptions): DynamicModule {
     const imports = [
-      ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]),
+      ThrottlerModule.forRoot([{ ttl: 60000, limit: Number(process.env.THROTTLE_LIMIT ?? 10) }]),
       DatabaseModule.forRoot(options.entities),
       HealthModule,
       options.exportModule,

@@ -147,6 +147,8 @@ secret('STAFF_SEED_ACCOUNTS', 'JSON array of { email, password, displayName, rol
 secret(`PROVIDER_PUBLIC_URL_BANK001`, "the public URL of gallios-bank001 (shown in its dashboard page): where a customer approves a bank consent");
 shared();
 kv('SCORING_ENGINE', 'ml');
+// Behind Render's proxy every portal user can look like one client, so the per-IP default of 100/min is shared by all of them.
+kv('THROTTLE_LIMIT', '600');
 kv('AI_CORE_STUB_MODE', 'live');
 kv('SCORE_CACHE_TTL_SECONDS', '86400');
 kv('REDIS_UNAVAILABLE_BEHAVIOR', 'bypass');
@@ -193,6 +195,7 @@ for (const p of PROVIDERS) {
   kv('DB_USER', 'gallio');
   refVar('DB_PASSWORD', 'pserv', 'gallios-providers-db', 'POSTGRES_PASSWORD');
   kv('SEED_ON_STARTUP', 'true');
+  kv('THROTTLE_LIMIT', '120');   // default is 10/min per IP; the connector calls every provider from one address
   ref('PLATFORM_CORE_HOSTPORT', 'web', 'gallios-platform-core', 'hostport');
   shared();
   w('');
