@@ -137,5 +137,7 @@ export async function findLatestConsent(
     partnerToken,
   );
   if (!response.ok) throw new Error(`Failed to look up consent (${response.status})`);
-  return response.json();
+  // platform-core answers 200 with an empty body when the customer has no consent yet.
+  const body = await response.text();
+  return body.trim() ? (JSON.parse(body) as ConsentView) : null;
 }
