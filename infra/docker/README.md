@@ -16,7 +16,7 @@ Connector-stubs uses [institution-registry.json](./institution-registry.json) (2
 ## Commands (repo root)
 
 ```bash
-cp .env.example .env   # optional
+cp .env.example .env   # required: stack:up and the compose files read it
 pnpm install
 pnpm stack:up          # production images (dist/, no hot reload)
 pnpm stack:up:dev      # watch mode — edit src on host, containers reload (recommended for daily dev)
@@ -49,7 +49,7 @@ On **Docker Desktop (Windows/macOS)**, dev compose sets `CHOKIDAR_USEPOLLING` / 
 
 - **Scoring subset (faster):** `pnpm stack:up:dev` — providers `--profile scoring` + platform stack  
 - **All 28 providers + watch:** `pnpm stack:up:dev:all`  
-- **Production-like stack (no watch):** `pnpm stack:up` or `pnpm dev:docker:prod`
+- **Built images, no watch:** `pnpm stack:up` or `pnpm dev:docker:prod`
 
 After changing **`package.json` dependencies** or adding workspace packages, rebuild dev images once:  
 `node tooling/scripts/compose-platform-dev-build.mjs` (platform) and provider dev compose `build`.

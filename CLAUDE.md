@@ -65,7 +65,7 @@ docs/                 srs-v2.md (v1 scope, source of truth), poly_docs/ (long-te
 
 ```bash
 pnpm install
-cp .env.example .env                 # then set JWT_SECRET to a non-default value (see gotchas)
+cp .env.example .env
 
 # Full stack (28 providers + platform-core + connector + ai-core + redis + both Postgres)
 pnpm stack:up                        # builds providers, then compose up
@@ -157,8 +157,9 @@ the commit message and update or remove its entry when it's fixed. The requireme
 
 ## Gotchas
 
-- `docker-compose.yml` runs platform-core with `NODE_ENV=production` and `JWT_SECRET` defaulting to
-  `change-me-local-only`, which `auth.module.ts` refuses in production. Set a different `JWT_SECRET` in `.env`.
+- `docker-compose.yml` runs platform-core with `NODE_ENV=development`: it accepts the local-only `JWT_SECRET` from
+  `.env.example`, and its 500 responses carry internal error messages. The image defaults to `NODE_ENV=production`, as
+  on Render, where `auth.module.ts` refuses that default `JWT_SECRET`. An empty one is refused in every mode.
 - `pnpm dev` loads the root `.env`, whose `DB_*` vars point at the **provider** Postgres (5434). platform-core reads
   `DB_*`, not `PLATFORM_DB_*`, so on the host it connects to the wrong database unless you override them.
 - `.env.example` and `pnpm dev` both default `AI_CORE_STUB_MODE=golden` → platform-core returns **hardcoded** scores

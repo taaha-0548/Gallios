@@ -15,7 +15,9 @@ Monorepo for the **Open Finance Data Aggregation & AI Credit/Risk Scoring Platfo
 
 ### 🚀 Commands to Start the Application
 
-#### Option A: Full Production Stack (All 28 Data Holders + Platform + AI Core + Web Portal)
+First time on a fresh clone: run `pnpm install` and `cp .env.example .env` (see [Step-by-Step Launch](#step-by-step-launch)).
+
+#### Option A: Full Stack (All 28 Data Holders + Platform + AI Core + Web Portal)
 ```bash
 # 1. Start all 28 Data Holder containers + Platform Core + AI Core + Redis
 pnpm stack:up
@@ -56,6 +58,7 @@ pnpm dev:web
    ```bash
    cp .env.example .env
    ```
+   Its secrets are local-only and work as-is locally; a deployed platform-core refuses the default `JWT_SECRET`.
    * **`GROQ_API_KEY`**: Set your live key from [console.groq.com](https://console.groq.com) for AI prose explanations.
    * **`API_KEY_*`**: Provider microservice API keys (mapped dynamically in `infra/docker/institution-registry.json`).
 
@@ -141,7 +144,7 @@ See `.env.example` for `HTTP_LOG_MAX_BODY_CHARS` and `HTTP_LOG_SKIP_PATHS`.
 |---|---|
 | `pnpm dev` / `pnpm dev:api` | Starts `platform-core` locally with watch mode (`nest start --watch`) |
 | `pnpm dev:web` / `pnpm --filter @gallio/gallio-web dev` | Starts commercial Web Portal on `http://localhost:3030` |
-| `pnpm build:providers` | Builds provider-common, export-to-features, eight `*-service` apps |
+| `pnpm build:providers` | Builds provider-common, export-to-features (and the packages it needs), eight `*-service` apps |
 | `pnpm stack:up` | Build providers + start all 28 + platform stack |
 | `pnpm stack:down` | Stop platform and provider composes |
 | `pnpm dev:docker` | Alias for `stack:up` |
