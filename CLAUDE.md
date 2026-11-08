@@ -87,6 +87,7 @@ pnpm --filter @gallio/platform-core test -- consent.service
 pnpm --filter @gallio/platform-core test:e2e
 pnpm --filter @gallio/gallio-web test -- QueueTable
 cd apps/ai-core && pytest tests/test_scoring_engine.py -k bnpl
+node --test tooling/scripts/platform-db-env.test.mjs   # not part of pnpm test
 
 # Retrain the demo model (writes app/models/*.joblib + model_summary.json)
 cd apps/ai-core && pip install -r requirements-train.txt && python scripts/train_models.py
@@ -159,8 +160,6 @@ the commit message and update or remove its entry when it's fixed. The requireme
 
 - `docker-compose.yml` runs platform-core with `NODE_ENV=production` and `JWT_SECRET` defaulting to
   `change-me-local-only`, which `auth.module.ts` refuses in production. Set a different `JWT_SECRET` in `.env`.
-- `pnpm dev` loads the root `.env`, whose `DB_*` vars point at the **provider** Postgres (5434). platform-core reads
-  `DB_*`, not `PLATFORM_DB_*`, so on the host it connects to the wrong database unless you override them.
 - `.env.example` and `pnpm dev` both default `AI_CORE_STUB_MODE=golden` → platform-core returns **hardcoded** scores
   even when ai-core is running (also in Docker, since `stack:up` passes `--env-file .env`). Set it to `live`.
 - `POST /internal/debug/aggregate` only works with `ENABLE_DEBUG_ROUTES=true` (default true under `pnpm dev`,

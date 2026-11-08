@@ -71,7 +71,6 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | B3 | High | Audit log records `200_ok` for every source, including failed ones |
 | B4 | High | EMI ignores interest in all 8 scorers; DBR badly understated |
 | B5 | Medium | LLM error text is returned to clients and cached for 24h |
-| B6 | Medium | `pnpm dev` points platform-core at the provider Postgres |
 | B7 | Medium | Connector has no provider timeout; timeout settings ignored and inconsistent |
 | B8 | Medium | Docs claim network isolation; platform-core is on the providers' network |
 | B9 | Low | Businesses (`BRN-`) labelled `individual` in aggregatedData |
@@ -483,21 +482,6 @@ On failure, return a deterministic template explanation built from flags and com
 **Done when** with Groq unreachable, the response contains a template explanation and no exception text, and a retry
 after Groq recovers returns an LLM explanation.
 
-### B6 — `pnpm dev` points platform-core at the provider Postgres · Medium · Read
-
-**Evidence**
-`tooling/scripts/dev-local.mjs:32` loads root `.env`, where `DB_HOST=localhost`, `DB_PORT=5434`, `DB_USER=gallio`
-(`.env.example:48-51`), i.e. the provider Postgres. platform-core reads `DB_*`
-(`apps/platform-core/src/app.module.ts:36-40`), not `PLATFORM_DB_*`. Compose maps `PLATFORM_DB_*` → `DB_*`, but dev-local doesn't.
-
-**Problem**
-On the host, platform-core connects to the wrong server with `synchronize: true`, or fails to connect.
-
-**Suggested fix**
-Have platform-core read `PLATFORM_DB_*` (falling back to `DB_*`), or have dev-local map them.
-
-**Done when** `pnpm dev` connects to `localhost:5433/platform_core_db`.
-
 ### B7 — Connector has no provider timeout; timeouts inconsistent · Medium · Read
 
 **Evidence**
@@ -735,7 +719,7 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 
 ## Suggested order
 
-1. **Make it run honestly:** B1, B2, B6 (the stack starts and scores are real).
+1. **Make it run honestly:** B1, B2 (the stack starts and scores are real).
 2. **Stop lying in records and outputs:** B3, B5, B4.
 3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
 4. **CI before the big refactor:** E1.
