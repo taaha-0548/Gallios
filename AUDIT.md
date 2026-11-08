@@ -84,7 +84,7 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | A2 | Medium | Rules effectively decide; the model only acts when it agrees |
 | A3 | Medium | LangGraph is a one-hop router; SRS's parallel rules+ML design is not implemented |
 | A4 | Medium | "Explainability" is LLM narration, not reason codes |
-| E1 | Medium | No CI; lint is a no-op in 6 packages |
+| E1 | Medium | Lint is a no-op in 6 packages, and CI doesn't run it |
 | E2 | Medium | TypeORM `synchronize: true` everywhere, no migrations |
 | E3 | Medium | Docs bloat and drift |
 | E4 | Low | ~14 MB of video committed to git |
@@ -653,18 +653,17 @@ text mentions no other factors.
 
 ## E. Engineering hygiene
 
-### E1 — No CI; lint is a no-op · Medium · Read
+### E1 — Lint is a no-op, and CI doesn't run it · Medium · Read
 
 **Evidence**
-No `.github/workflows`. `"lint": "echo \"lint skipped\""` in `apps/platform-core`, `apps/connector-stubs`,
-`libs/provider-common`, `packages/{use-case-config,http-logging,connector-contracts}`.
-Tests exist (44 files) but nothing runs them automatically.
+`"lint": "echo \"lint skipped\""` in `apps/platform-core`, `apps/connector-stubs`, `libs/provider-common`,
+`packages/{use-case-config,http-logging,connector-contracts}`. CI (`.github/workflows/ci.yml`, #20) already builds and
+runs every test suite on each PR, so only lint is left: the "Lint runs in CI" ticket (#21).
 
 **Suggested fix**
-A GitHub Actions workflow: `pnpm install` → `pnpm build` → `pnpm test` → `pytest apps/ai-core` → `pnpm verify:config`.
-Add ESLint with a minimal config for the Nest packages.
+Add ESLint with a minimal config for the Nest packages, and a lint step to the CI workflow.
 
-**Done when** every PR runs build + tests + lint, and the badge is green.
+**Done when** every PR runs lint as well as the build and tests, and the badge is green.
 
 ### E2 — `synchronize: true` everywhere, no migrations · Medium · Read
 

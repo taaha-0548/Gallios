@@ -1,5 +1,7 @@
 # Gallios — Open Finance & Risk Scoring Platform
 
+[![CI](https://github.com/taaha-0548/Gallios/actions/workflows/ci.yml/badge.svg)](https://github.com/taaha-0548/Gallios/actions/workflows/ci.yml)
+
 Monorepo for the **Open Finance Data Aggregation & AI Credit/Risk Scoring Platform** (compliant with Engineering **SRS v1.8**).
 
 ---
