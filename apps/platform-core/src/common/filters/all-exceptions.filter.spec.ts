@@ -1,4 +1,4 @@
-import { ArgumentsHost, BadRequestException, HttpStatus } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
 describe('AllExceptionsFilter', () => {
@@ -49,6 +49,17 @@ describe('AllExceptionsFilter', () => {
           path: '/v1/scoring/bnpl',
         }),
       }),
+    );
+  });
+
+  it('gives a bare-string HttpException, such as the throttler 429, a code from its status', () => {
+    const { host, statusMock, jsonMock } = createMockHost('test-correlation-123');
+
+    filter.catch(new HttpException('ThrottlerException: Too Many Requests', HttpStatus.TOO_MANY_REQUESTS), host);
+
+    expect(statusMock).toHaveBeenCalledWith(429);
+    expect(jsonMock).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.objectContaining({ code: 'TOO_MANY_REQUESTS', statusCode: 429 }) }),
     );
   });
 

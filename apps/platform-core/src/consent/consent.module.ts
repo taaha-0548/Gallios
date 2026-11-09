@@ -16,7 +16,7 @@ import { ConsentReceiptJwtService } from './consent-receipt-jwt.service';
 @Module({
   imports: [
     AuthModule,
-    FintechAccountsModule, // JwtAuthGuard asks it whether the fintech is still active
+    FintechAccountsModule, // JwtAuthGuard asks it whether the fintech is active and its credentials are current
     StaffAuthModule,
     TypeOrmModule.forFeature([
       ConsentEntity,

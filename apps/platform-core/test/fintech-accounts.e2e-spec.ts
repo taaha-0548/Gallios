@@ -16,6 +16,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
+import { DeveloperEntity } from '../src/fintech-accounts/developer.entity';
 import { FintechEntity } from '../src/fintech-accounts/fintech.entity';
 import { ScoringOrchestratorService } from '../src/scoring/scoring-orchestrator.service';
 
@@ -68,11 +69,11 @@ async function removeAllFintechs(): Promise<void> {
     username: process.env.DB_USER ?? 'postgres',
     password: process.env.DB_PASSWORD ?? 'postgres',
     database: process.env.DB_NAME ?? 'platform_core_db',
-    entities: [FintechEntity],
+    entities: [FintechEntity, DeveloperEntity],
     synchronize: true,
   });
   await dataSource.initialize();
-  await dataSource.getRepository(FintechEntity).clear();
+  await dataSource.query('TRUNCATE TABLE "developer", "fintech" CASCADE'); // developers reference fintechs
   await dataSource.destroy();
 }
 

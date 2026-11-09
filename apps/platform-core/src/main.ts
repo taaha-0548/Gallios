@@ -119,6 +119,15 @@ All errors follow a standardized envelope:
       },
       'JWT-auth',
     )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Developer session from POST /v1/developer/session. Not an access token.',
+      },
+      'developer-session',
+    )
     .addApiKey(
       {
         type: 'apiKey',
@@ -134,6 +143,8 @@ All errors follow a standardized envelope:
       'Banking AIS consent: create pending grant, poll status, bank callback, revoke. ' +
         'Allow UI is on the bank host, not this API. Pending ~48h vs access receipt 15–60 min.',
     )
+    .addTag('Fintechs', 'Sign a fintech up and get its sandbox credentials')
+    .addTag('Developer', 'Developer sign-in, the fintech account view and secret rotation')
     .addTag('Scoring', 'Risk scoring endpoints for BNPL, Car Loan, Home Loan, and SME Lending')
     .addTag('Health', 'Platform Core liveness check')
     .addTag(

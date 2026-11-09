@@ -16,7 +16,7 @@ import { ConsentModule } from '../consent/consent.module';
 @Module({
   imports: [
     AuthModule,
-    FintechAccountsModule, // JwtAuthGuard asks it whether the fintech is still active
+    FintechAccountsModule, // JwtAuthGuard asks it whether the fintech is active and its credentials are current
     ConnectionsModule,
     ConnectorsModule,
     AggregationModule,

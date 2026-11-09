@@ -6,12 +6,18 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 describe('JwtAuthGuard', () => {
   let guard: JwtAuthGuard;
   let jwtService: JwtService;
+  let isCredentialsCurrent: jest.Mock;
   let assertActive: jest.Mock;
+  const accessClaims = { typ: 'access', sub: 'fintech-1', fintechId: 'fintech-1', clientId: 'dev-partner', credentialsVersion: 1 };
 
   beforeEach(() => {
     jwtService = new JwtService({ secret: 'test-secret' });
+    isCredentialsCurrent = jest.fn().mockResolvedValue(true);
     assertActive = jest.fn().mockResolvedValue(undefined);
-    guard = new JwtAuthGuard(jwtService, { assertActive } as unknown as FintechAccountsService);
+    guard = new JwtAuthGuard(jwtService, {
+      isCredentialsCurrent,
+      assertActive,
+    } as unknown as FintechAccountsService);
   });
 
   function createMockContext(authorizationHeader?: string): ExecutionContext {
@@ -28,11 +34,12 @@ describe('JwtAuthGuard', () => {
   }
 
   it('should allow the request and attach the calling fintech for a valid Bearer token', async () => {
-    const validToken = jwtService.sign({ sub: 'fintech-1', fintechId: 'fintech-1', clientId: 'dev-partner' });
+    const validToken = jwtService.sign(accessClaims);
     const context = createMockContext(`Bearer ${validToken}`);
 
     const canActivate = await guard.canActivate(context);
     expect(canActivate).toBe(true);
+    expect(isCredentialsCurrent).toHaveBeenCalledWith('fintech-1', 1);
     expect(assertActive).toHaveBeenCalledWith('fintech-1');
 
     const req = context.switchToHttp().getRequest();
@@ -42,6 +49,32 @@ describe('JwtAuthGuard', () => {
   it('should throw UnauthorizedException for a signed token that names no fintech', async () => {
     const context = createMockContext(`Bearer ${jwtService.sign({ sub: 'dev-partner' })}`);
     await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('should throw UnauthorizedException for a developer session', async () => {
+    const session = jwtService.sign({ ...accessClaims, typ: 'developer' });
+    await expect(guard.canActivate(createMockContext(`Bearer ${session}`))).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('should throw UnauthorizedException for a token with no credentials version', async () => {
+    const { credentialsVersion: _omitted, ...claims } = accessClaims;
+    await expect(guard.canActivate(createMockContext(`Bearer ${jwtService.sign(claims)}`))).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('should throw UnauthorizedException for a token issued before the last rotation', async () => {
+    isCredentialsCurrent.mockResolvedValue(false);
+    await expect(guard.canActivate(createMockContext(`Bearer ${jwtService.sign(accessClaims)}`))).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('should not answer UNAUTHORIZED when the credentials check itself fails', async () => {
+    isCredentialsCurrent.mockRejectedValue(new Error('database down'));
+    await expect(guard.canActivate(createMockContext(`Bearer ${jwtService.sign(accessClaims)}`))).rejects.toThrow(
+      'database down',
+    );
   });
 
   it('should throw UnauthorizedException when authorization header is missing', async () => {
@@ -61,8 +94,7 @@ describe('JwtAuthGuard', () => {
 
   it('should pass on the refusal when the fintech is disabled, and not attach it to the request', async () => {
     assertActive.mockRejectedValue(new ForbiddenException());
-    const token = jwtService.sign({ sub: 'fintech-1', fintechId: 'fintech-1', clientId: 'dev-partner' });
-    const context = createMockContext(`Bearer ${token}`);
+    const context = createMockContext(`Bearer ${jwtService.sign(accessClaims)}`);
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
     expect(context.switchToHttp().getRequest().fintech).toBeUndefined();

@@ -20,6 +20,7 @@ import { ScoringOrchestratorService } from '../src/scoring/scoring-orchestrator.
 
 const DEMO = { clientId: 'dev-partner', clientSecret: 'dev-secret-change-me' };
 const OTHER = { clientId: 'other-fintech', clientSecret: 'other-fintech-secret' };
+const PASSWORD = 'a-long-enough-password';
 const SCORING_BODY = {
   customerId: '42101-1234567-1',
   dataHolderConnections: [
@@ -61,6 +62,16 @@ function token(credentials: { clientId: string; clientSecret: string }) {
   return request(app.getHttpServer()).post('/v1/auth/token').send(credentials);
 }
 
+let counter = 0;
+
+/** Signs a fintech up through the API, so it has a real developer row. */
+async function signUp() {
+  counter += 1;
+  const body = { name: 'Acme Lending', email: `Dev-${Date.now()}-${counter}@Example.com`, password: PASSWORD };
+  const res = await request(app.getHttpServer()).post('/v1/fintechs').send(body).expect(201);
+  return { email: body.email, password: body.password, clientId: res.body.clientId, clientSecret: res.body.clientSecret };
+}
+
 function score(accessToken: string) {
   return request(app.getHttpServer())
     .post('/v1/scoring/bnpl')
@@ -84,7 +95,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await dataSource.query('DROP TABLE IF EXISTS "developer"');
   await app?.close();
 });
 
@@ -107,8 +117,8 @@ describe('Operator script: list', () => {
     const listed = operator('list');
 
     expect(listed.status).toBe(0);
-    expect(listed.stdout).toMatch(/Demo fintech\s+dev-partner\s+active/);
-    expect(listed.stdout).toMatch(/Other Fintech\s+other-fintech\s+disabled/);
+    expect(listed.stdout).toMatch(/Demo fintech\s+dev-partner\s+active\s+bnpl, car_loan, home_loan, sme_lending/);
+    expect(listed.stdout).toMatch(/Other Fintech\s+other-fintech\s+disabled\s+-$/m);
   });
 });
 
@@ -157,7 +167,13 @@ describe('Operator script: disable and re-enable by client ID', () => {
   it('refuses an access token whose fintech no longer exists, as unauthorized', async () => {
     const orphan = app
       .get(JwtService)
-      .sign({ sub: 'gone', fintechId: '00000000-0000-4000-8000-0000000000aa', clientId: 'gone' });
+      .sign({
+        typ: 'access',
+        sub: 'gone',
+        fintechId: '00000000-0000-4000-8000-0000000000aa',
+        clientId: 'gone',
+        credentialsVersion: 1,
+      });
 
     const res = await score(orphan).expect(401);
 
@@ -179,30 +195,15 @@ describe('Operator script: disable and re-enable by client ID', () => {
 });
 
 describe('Operator script: disable and re-enable by email', () => {
-  beforeEach(async () => {
-    // The developer table belongs to sign-up (#24). Create just enough of it when this branch does not have it yet.
-    await dataSource.query(`CREATE TABLE IF NOT EXISTS "developer" (
-      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      "email" varchar(255) NOT NULL UNIQUE,
-      "password_hash" varchar(255) NOT NULL,
-      "fintech_id" uuid NOT NULL,
-      "created_at" timestamptz NOT NULL DEFAULT now()
-    )`);
-    await dataSource.query('DELETE FROM "developer"');
-    const [other] = await dataSource.query(`SELECT id FROM "fintech" WHERE client_id = $1`, [OTHER.clientId]);
-    await dataSource.query(`INSERT INTO "developer" (email, password_hash, fintech_id) VALUES ($1, 'x', $2)`, [
-      'dev@other.example',
-      other.id,
-    ]);
-  });
-
   it('finds the fintech by its developer email, whatever the case', async () => {
-    expect(operator('disable', 'Dev@Other.example').status).toBe(0);
-    const refused = await token(OTHER).expect(403);
+    const fintech = await signUp();
+
+    expect(operator('disable', fintech.email.toUpperCase()).status).toBe(0);
+    const refused = await token(fintech).expect(403);
     expect(refused.body.error.code).toBe('FINTECH_DISABLED');
 
-    expect(operator('enable', 'dev@other.example').status).toBe(0);
-    await token(OTHER).expect(201);
+    expect(operator('enable', fintech.email.toLowerCase()).status).toBe(0);
+    await token(fintech).expect(201);
   });
 
   it('fails clearly for an email nobody registered', async () => {
@@ -210,5 +211,45 @@ describe('Operator script: disable and re-enable by email', () => {
 
     expect(res.status).not.toBe(0);
     expect(res.stderr).toContain('No fintech found for nobody@example.com');
+  });
+});
+
+describe('A disabled fintech\'s developer', () => {
+  it('keeps signing in and sees the status, so they know why their calls are refused', async () => {
+    const fintech = await signUp();
+    operator('disable', fintech.clientId);
+
+    const session = await request(app.getHttpServer())
+      .post('/v1/developer/session')
+      .send({ email: fintech.email, password: fintech.password })
+      .expect(201);
+    const account = await request(app.getHttpServer())
+      .get('/v1/developer/fintech')
+      .set('Authorization', `Bearer ${session.body.sessionToken}`)
+      .expect(200);
+
+    expect(account.body.status).toBe('disabled');
+  });
+});
+
+describe('Disabling together with rotation', () => {
+  it('keeps an access token from before a rotation dead after re-enable, and the new secret works', async () => {
+    const fintech = await signUp();
+    const { accessToken } = (await token(fintech).expect(201)).body;
+    const session = await request(app.getHttpServer())
+      .post('/v1/developer/session')
+      .send({ email: fintech.email, password: fintech.password })
+      .expect(201);
+    operator('disable', fintech.clientId);
+    const rotated = await request(app.getHttpServer())
+      .post('/v1/developer/fintech/secret')
+      .set('Authorization', `Bearer ${session.body.sessionToken}`)
+      .expect(201);
+
+    operator('enable', fintech.clientId);
+
+    const stale = await score(accessToken).expect(401);
+    expect(stale.body.error.code).toBe('UNAUTHORIZED');
+    await token({ clientId: fintech.clientId, clientSecret: rotated.body.clientSecret }).expect(201);
   });
 });

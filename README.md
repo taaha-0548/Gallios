@@ -141,14 +141,15 @@ See `.env.example` for `HTTP_LOG_MAX_BODY_CHARS` and `HTTP_LOG_SKIP_PATHS`.
 ### Operator: list, disable and re-enable a fintech
 
 ```bash
-pnpm --filter @gallio/platform-core fintechs list                          # name, client ID, status
+pnpm --filter @gallio/platform-core fintechs list                          # name, client ID, status, subscriptions
 pnpm --filter @gallio/platform-core fintechs disable <client ID or email>  # email = the developer's sign-up email
 pnpm --filter @gallio/platform-core fintechs enable  <client ID or email>
 ```
 
 A disabled fintech gets `403 FINTECH_DISABLED` from `POST /v1/auth/token` (once its secret checks out) and from every
 call made with an access token it already holds, on the very next call. Re-enabling restores access with the same
-credentials and tokens. The script connects with `DB_*` like the app does, so on the host point those at the platform
+credentials and tokens (unless the secret was rotated meanwhile). A disabled fintech's developer can still sign in and
+see the status. The script connects with `DB_*` like the app does, so on the host point those at the platform
 Postgres (`DB_PORT=5433 DB_USER=platform DB_PASSWORD=platform-secret DB_NAME=platform_core_db`), not the provider one the
 root `.env` sets.
 

@@ -25,6 +25,7 @@ import { StaffAuthModule } from './staff-auth/staff-auth.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { ApplicationEntity } from './applications/application.entity';
 import { FintechEntity } from './fintech-accounts/fintech.entity';
+import { DeveloperEntity } from './fintech-accounts/developer.entity';
 import { FintechAccountsModule } from './fintech-accounts/fintech-accounts.module';
 
 @Module({
@@ -48,6 +49,7 @@ import { FintechAccountsModule } from './fintech-accounts/fintech-accounts.modul
           StaffUserEntity,
           ApplicationEntity,
           FintechEntity,
+          DeveloperEntity,
         ],
         synchronize: true,
         logging: false,

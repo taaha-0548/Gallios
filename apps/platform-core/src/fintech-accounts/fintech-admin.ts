@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
+import { DeveloperEntity } from './developer.entity';
 import { FintechEntity, FintechStatus } from './fintech.entity';
 
 /**
@@ -26,8 +27,8 @@ function pad(cells: string[], widths: number[]): string {
 
 function table(fintechs: FintechEntity[]): string {
   if (fintechs.length === 0) return 'No fintechs.';
-  const header = ['NAME', 'CLIENT ID', 'STATUS'];
-  const rows = fintechs.map((f) => [f.name, f.clientId, f.status]);
+  const header = ['NAME', 'CLIENT ID', 'STATUS', 'SUBSCRIPTIONS'];
+  const rows = fintechs.map((f) => [f.name, f.clientId, f.status, f.subscriptions.join(', ') || '-']);
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((row) => row[i].length)));
   return [pad(header, widths), ...rows.map((row) => pad(row, widths))].join('\n');
 }
@@ -37,13 +38,11 @@ async function findFintech(dataSource: DataSource, identifier: string): Promise<
   const fintechs = dataSource.getRepository(FintechEntity);
   if (!identifier.includes('@')) return fintechs.findOne({ where: { clientId: identifier } });
 
-  // The developer table exists once developers can sign up, so look for it rather than assume it.
-  const [{ present }] = await dataSource.query(`SELECT to_regclass('developer') IS NOT NULL AS present`);
-  if (!present) return null;
-  const [developer] = await dataSource.query(`SELECT fintech_id FROM developer WHERE email = $1`, [
-    identifier.toLowerCase(),
-  ]);
-  return developer ? fintechs.findOne({ where: { id: developer.fintech_id } }) : null;
+  const developer = await dataSource.getRepository(DeveloperEntity).findOne({
+    where: { email: identifier.trim().toLowerCase() },
+    relations: { fintech: true },
+  });
+  return developer?.fintech ?? null;
 }
 
 async function setStatus(dataSource: DataSource, identifier: string, status: FintechStatus): Promise<string> {
@@ -73,8 +72,8 @@ async function main() {
     username: process.env.DB_USER ?? 'postgres',
     password: process.env.DB_PASSWORD ?? 'postgres',
     database: process.env.DB_NAME ?? 'platform_core_db',
-    entities: [FintechEntity],
-    synchronize: true, // adds the status column when this runs before the app has started on this database
+    entities: [FintechEntity, DeveloperEntity],
+    synchronize: true, // creates what is missing when this runs before the app has started on this database
   });
   try {
     // Check usage before touching the database, so a typo never needs a connection.
