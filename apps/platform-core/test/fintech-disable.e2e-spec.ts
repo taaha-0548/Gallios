@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import { JwtService } from '@nestjs/jwt';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { FintechEntity } from '../src/fintech-accounts/fintech.entity';
@@ -151,6 +152,16 @@ describe('Operator script: disable and re-enable by client ID', () => {
     expect(enabled.stdout).toContain('active');
     await token(DEMO).expect(201);
     await score(accessToken).expect(201);
+  });
+
+  it('refuses an access token whose fintech no longer exists, as unauthorized', async () => {
+    const orphan = app
+      .get(JwtService)
+      .sign({ sub: 'gone', fintechId: '00000000-0000-4000-8000-0000000000aa', clientId: 'gone' });
+
+    const res = await score(orphan).expect(401);
+
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
   });
 
   it('fails clearly for a client ID that does not exist', async () => {
