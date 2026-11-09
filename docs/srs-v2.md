@@ -116,7 +116,7 @@ behaves against the requirement. Missing = not built.
 
 | ID | Requirement | Pri | Status | AUDIT |
 |---|---|---|---|---|
-| ACC-1 | A fintech can register and get its own sandbox credentials without the Gallios team editing config | Must | Partial: credentials are checked against a fintech table, with a seeded demo fintech and no shared config secret (#23). Missing: sign-up | P1 |
+| ACC-1 | A fintech can register and get its own sandbox credentials without the Gallios team editing config | Must | Partial: exists through the API: `POST /v1/fintechs` takes a name, email and password and returns sandbox credentials, the secret shown once (#24). Credentials are checked against a fintech table, with a seeded demo fintech and no shared config secret (#23). Missing: the sign-up page, which comes in the developer portal (spec 5) | P1 |
 | ACC-2 | Secrets never reach a browser, and a fintech can rotate its own | Must | Wrong: the portal ships its secret in the browser bundle. Secrets are stored hashed and checked in constant time (S10, fixed in #23). Missing: rotation | S4 |
 | ACC-3 | Sign-up needs no product. A fintech then subscribes to any number of products, whenever it likes, and can call only those. Products will be sold separately; v1 charges nothing (§9) | Should | Missing | P1 |
 | ACC-4 | Interactive docs cover every call, including the consent flow, with working examples | Must | Partial: Swagger exists; the README example fails | P1, B13 |

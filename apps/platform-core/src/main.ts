@@ -134,6 +134,7 @@ All errors follow a standardized envelope:
       'Banking AIS consent: create pending grant, poll status, bank callback, revoke. ' +
         'Allow UI is on the bank host, not this API. Pending ~48h vs access receipt 15–60 min.',
     )
+    .addTag('Fintechs', 'Sign a fintech up and get its sandbox credentials')
     .addTag('Scoring', 'Risk scoring endpoints for BNPL, Car Loan, Home Loan, and SME Lending')
     .addTag('Health', 'Platform Core liveness check')
     .addTag(
