@@ -737,7 +737,7 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 1. **Make it run honestly:** B1, B2, B6 (the stack starts and scores are real).
 2. **Stop lying in records and outputs:** B3, B5, B4.
 3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
-4. **CI before the big refactor:** E1.
+4. **Lint in CI before the big refactor:** E1.
 5. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
    Link flow, client registry), then P2 (Link UI + developer console), then P3 (SRS update).
 6. **AI credibility:** A1, A4, A3, A2.

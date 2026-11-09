@@ -92,10 +92,9 @@ cd apps/ai-core && pytest tests/test_scoring_engine.py -k bnpl
 cd apps/ai-core && pip install -r requirements-train.txt && python scripts/train_models.py
 ```
 
-`lint` is a no-op (`echo "lint skipped"`) in most packages. CI (`.github/workflows/ci.yml`) runs on every PR, whatever
-branch it targets, and on pushes to `dev`, `dev_shazan` and `main`: `pnpm verify:config`, `pnpm build`, `pnpm test`,
-platform-core's e2e suite against a Postgres service (locally, point its `DB_*` vars at a Postgres), and the ai-core
-tests. It doesn't run lint yet, or anything that needs the providers, the connector or ai-core running.
+`lint` is a no-op (`echo "lint skipped"`) in most packages. CI (`.github/workflows/ci.yml`) builds and tests every PR and
+every push to `dev`, `dev_shazan` and `main`, but doesn't run lint, or anything that needs the providers, the connector
+or ai-core running. Its platform-core e2e step needs a Postgres: locally, point `DB_*` at one.
 
 Swagger: platform-core `:3000/docs` (+ `/docs/export`), connector `:8080/docs`, each provider `:30xx/docs`,
 ai-core `:8000/docs`.
