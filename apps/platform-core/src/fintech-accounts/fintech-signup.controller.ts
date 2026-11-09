@@ -46,6 +46,12 @@ class SignUpResponseSchema {
 const SIGNUP_THROTTLE_TTL_MS = 60_000;
 const SIGNUP_THROTTLE_DEFAULT_LIMIT = 10;
 
+/** SIGNUP_THROTTLE_LIMIT, read per request; unset or not a positive number means the default. */
+function signUpLimit(): number {
+  const configured = Number(process.env.SIGNUP_THROTTLE_LIMIT);
+  return Number.isFinite(configured) && configured > 0 ? configured : SIGNUP_THROTTLE_DEFAULT_LIMIT;
+}
+
 function errorExample(code: string, message: string | string[], statusCode: number) {
   return {
     error: {
@@ -68,7 +74,7 @@ export class FintechSignupController {
   @Throttle({
     default: {
       ttl: SIGNUP_THROTTLE_TTL_MS,
-      limit: () => Number(process.env.SIGNUP_THROTTLE_LIMIT ?? SIGNUP_THROTTLE_DEFAULT_LIMIT),
+      limit: signUpLimit,
     },
   })
   @Post()

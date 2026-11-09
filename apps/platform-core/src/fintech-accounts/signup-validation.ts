@@ -1,6 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { isEmail } from 'class-validator';
-import type { SignUpInput } from './fintech-accounts.service';
+
+/** A validated sign-up: the name and email are trimmed, and the email is lower-cased so it compares case-insensitively. */
+export type SignUpInput = { name: string; email: string; password: string };
 
 export const NAME_MAX_LENGTH = 120;
 export const EMAIL_MAX_LENGTH = 255;
@@ -31,5 +33,5 @@ export function parseSignUp(body: unknown): SignUpInput {
   else if (Buffer.byteLength(password) > PASSWORD_MAX_BYTES) problems.push(`password must be at most ${PASSWORD_MAX_BYTES} bytes`);
 
   if (problems.length > 0) throw new BadRequestException({ code: 'VALIDATION_FAILED', message: problems });
-  return { name, email, password: password as string };
+  return { name, email: email.toLowerCase(), password: password as string };
 }

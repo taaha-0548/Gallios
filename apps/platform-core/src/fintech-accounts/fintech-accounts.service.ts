@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { hashPassword } from '../staff-auth/password.util';
 import { generateCredentials } from './credentials';
+import type { SignUpInput } from './signup-validation';
 import { DeveloperEntity } from './developer.entity';
 import { demoFintechToSeed } from './demo-fintech';
 import { FintechEntity } from './fintech.entity';
@@ -10,16 +11,10 @@ import { hashSecret, secretMatchesHash } from './secret-hash';
 
 export type FintechIdentity = { id: string; clientId: string };
 
-export type SignUpInput = { name: string; email: string; password: string };
 export type SignUpResult = { fintechId: string; clientId: string; clientSecret: string };
 
 // Checked against when the client ID is unknown, so an unknown ID costs the same as a wrong secret.
 const NO_SUCH_FINTECH_HASH = hashSecret('no-such-fintech');
-
-/** Emails are compared case-insensitively and without surrounding spaces. */
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
 
 const PG_UNIQUE_VIOLATION = '23505';
 
@@ -59,18 +54,17 @@ export class FintechAccountsService implements OnApplicationBootstrap {
     return fintech && matches ? { id: fintech.id, clientId: fintech.clientId } : null;
   }
 
-  /** Creates a fintech with its developer and sandbox credentials. The secret is returned here and never again. */
+  /** Creates a fintech with its developer and sandbox credentials. `input` is already validated (see parseSignUp). The secret is returned here and never again. */
   async signUp(input: SignUpInput): Promise<SignUpResult> {
     const { clientId, clientSecret } = generateCredentials();
     const passwordHash = await hashPassword(input.password);
-    const email = normalizeEmail(input.email);
     let fintech: FintechEntity;
     try {
       fintech = await this.dataSource.transaction(async (manager) => {
         const created = await manager.save(
           manager.create(FintechEntity, { name: input.name, clientId, secretHash: hashSecret(clientSecret) }),
         );
-        await manager.save(manager.create(DeveloperEntity, { email, passwordHash, fintech: created }));
+        await manager.save(manager.create(DeveloperEntity, { email: input.email, passwordHash, fintech: created }));
         return created;
       });
     } catch (err) {
