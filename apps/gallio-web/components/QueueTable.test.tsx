@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { QueueTable } from './QueueTable';
 import { MOCK_CASE_SUMMARIES } from '@/lib/mock/cases';
@@ -7,6 +7,10 @@ import { MOCK_CASE_SUMMARIES } from '@/lib/mock/cases';
 // against the dev server can't verify (it never executes client JS, so it
 // only ever sees the pre-hydration loading skeleton). This confirms the
 // TanStack Table wiring actually turns CaseSummary[] into real rows.
+// Phones get a card per case as well, and jsdom applies no CSS, so both
+// layouts render: these tests look inside the table.
+const table = () => within(screen.getByRole('table'));
+
 describe('QueueTable', () => {
   it('renders a row with real applicant data for every mock case', () => {
     render(
@@ -18,9 +22,9 @@ describe('QueueTable', () => {
         onRowSelectionChange={() => {}}
       />,
     );
-    expect(screen.getByText('Ahmed Raza')).toBeInTheDocument();
-    expect(screen.getByText('APP-2026-00481')).toBeInTheDocument();
-    expect(screen.getAllByText(/•••••••/).length).toBeGreaterThan(0);
+    expect(table().getByText('Ahmed Raza')).toBeInTheDocument();
+    expect(table().getByText('APP-2026-00481')).toBeInTheDocument();
+    expect(table().getAllByText(/•••••••/).length).toBeGreaterThan(0);
   });
 
   it('never renders a full, unmasked CNIC', () => {
@@ -52,7 +56,7 @@ describe('QueueTable', () => {
         onRowSelectionChange={() => {}}
       />,
     );
-    screen.getByText('Ahmed Raza').closest('tr')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    table().getByText('Ahmed Raza').closest('tr')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onRowClick).toHaveBeenCalledWith(MOCK_CASE_SUMMARIES[0]);
   });
 
@@ -67,8 +71,8 @@ describe('QueueTable', () => {
         onRowSelectionChange={() => {}}
       />,
     );
-    expect(screen.getByText('Unassigned')).toBeInTheDocument();
-    expect(screen.getByText('Assign to me')).toBeInTheDocument();
+    expect(table().getByText('Unassigned')).toBeInTheDocument();
+    expect(table().getByText('Assign to me')).toBeInTheDocument();
   });
 
   it('renders loading skeleton rows, not data, while isLoading is true', () => {
