@@ -7,10 +7,11 @@ on:
   push:
     branches: [dev, dev_shazan, main]
 
-# A newer push to the same pull request or branch cancels the run it makes stale.
+# A newer push to a pull request cancels the run it makes stale. A run on a shared branch is never cancelled
+# by the next push, so the branch's status always comes from a finished run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
