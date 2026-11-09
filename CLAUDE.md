@@ -110,8 +110,8 @@ ai-core `:8000/docs`.
    `loanContext`, `vehicleDetails`, `propertyDetails`, `applicantFinancials`.
 6. `ScoreCacheService` — SHA-256 of use case + variants + `SCORING_ENGINE` + canonical aggregatedData (minus
    `correlationId`/`fetchedAt`/`timestamp`). **Cache is checked after the provider fetch**, so a hit only skips ai-core.
-7. On miss → ai-core (`HttpAiCoreClient`, 12 s timeout, 1 retry) unless `AI_CORE_STUB_MODE=golden`, in which case
-   `StubAiCoreClient` returns **hardcoded** scores.
+7. On miss → ai-core (`HttpAiCoreClient`, 12 s timeout, 1 retry) unless `AI_CORE_STUB_MODE=golden` (tests
+   only; platform-core warns at startup), in which case `StubAiCoreClient` returns **hardcoded** scores.
 8. Banking receipt marked used (single-use), audit row written to `scoring_audit_log` (fire-and-forget).
 
 Banking consent: staff `POST /v1/consents` (partner JWT + `x-staff-token`) → platform asks the bank stub to start OTP →
@@ -162,8 +162,6 @@ the commit message and update or remove its entry when it's fixed. The requireme
   on Render, where `auth.module.ts` refuses that default `JWT_SECRET`. An empty one is refused in every mode.
 - `pnpm dev` loads the root `.env`, whose `DB_*` vars point at the **provider** Postgres (5434). platform-core reads
   `DB_*`, not `PLATFORM_DB_*`, so on the host it connects to the wrong database unless you override them.
-- `.env.example` and `pnpm dev` both default `AI_CORE_STUB_MODE=golden` → platform-core returns **hardcoded** scores
-  even when ai-core is running (also in Docker, since `stack:up` passes `--env-file .env`). Set it to `live`.
 - `POST /internal/debug/aggregate` only works with `ENABLE_DEBUG_ROUTES=true` (default true under `pnpm dev`,
   false in Docker/Render). It does not spend consent receipts.
 - `HOLDER_HTTP_TIMEOUT_MS` / `CONNECTOR_LATENCY_MS_*` are passed in compose but never read by connector-stubs.

@@ -178,7 +178,7 @@ behaves against the requirement. Missing = not built.
 | ID | Requirement | Pri | Status | AUDIT |
 |---|---|---|---|---|
 | DEM-1 | The demo fintech app uses only the public API, the consent screens and its own credentials, and is labelled as a demo | Must | Wrong: the portal is a staff tool holding Gallios's secret, and falls back to a mock session when the backend is down | P2, S4, S5 |
-| DEM-2 | The deployed demo shows real backend results, and anything mocked is labelled | Must | Wrong: the deploy runs on client-side mock data, and the default local setup returns hardcoded scores | P2, B2, E6 |
+| DEM-2 | The deployed demo shows real backend results, and anything mocked is labelled | Must | Wrong: the deploy runs on client-side mock data | P2, E6 |
 | DEM-3 | Each product has a scripted demo with three applicants: a low-risk thin-file applicant, a high-risk applicant, and one with insufficient data | Should | Missing | none |
 
 AUDIT items not tied to a requirement are engineering hygiene and don't change scope: S6, S9, S11, B1, B6, B8, B12,
