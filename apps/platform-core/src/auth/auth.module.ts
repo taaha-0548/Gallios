@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { JwtAuthGuard } from './jwt-auth.guard';
 
 const DEFAULT_SECRET = 'change-me-local-only';
 
@@ -27,7 +26,6 @@ function resolveJwtSecret(): string {
       signOptions: { expiresIn: '1h' },
     }),
   ],
-  providers: [JwtAuthGuard],
-  exports: [JwtModule, JwtAuthGuard],
+  exports: [JwtModule],
 })
 export class AuthModule {}

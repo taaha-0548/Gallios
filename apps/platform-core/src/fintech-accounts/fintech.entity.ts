@@ -1,5 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
+export type FintechStatus = 'active' | 'disabled';
+
 @Entity('fintech')
 export class FintechEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -15,6 +17,9 @@ export class FintechEntity {
   /** SHA-256 of the secret, hex. The secret itself is never stored. */
   @Column({ type: 'varchar', length: 64, name: 'secret_hash' })
   secretHash!: string;
+
+  @Column({ type: 'varchar', length: 20, default: 'active' })
+  status!: FintechStatus;
 
   @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
   createdAt!: Date;

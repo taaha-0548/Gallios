@@ -95,7 +95,8 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 ### P1 — No fintech-facing open API (Plaid-style) · Critical · Read
 
 **Status:** fintech accounts have started (#23). Access tokens now come from a `fintech` table (client ID, hashed secret),
-with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. Still open: sign-up, rotation,
+with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. The operator can disable and
+re-enable a fintech with a script (OPS-4, #27). Still open: sign-up, rotation,
 subscriptions, per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
 before this change.
 
