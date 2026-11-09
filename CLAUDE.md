@@ -87,6 +87,7 @@ pnpm --filter @gallio/platform-core test -- consent.service
 pnpm --filter @gallio/platform-core test:e2e
 pnpm --filter @gallio/gallio-web test -- QueueTable
 cd apps/ai-core && pytest tests/test_scoring_engine.py -k bnpl
+node --test tooling/scripts/platform-db-env.test.mjs   # not part of pnpm test
 
 # Retrain the demo model (writes app/models/*.joblib + model_summary.json)
 cd apps/ai-core && pip install -r requirements-train.txt && python scripts/train_models.py
@@ -101,7 +102,7 @@ ai-core `:8000/docs`.
 
 ## Request flow (POST /v1/scoring/{bnpl|car-loan|home-loan|sme-lending})
 
-1. `JwtAuthGuard` — partner JWT from `POST /v1/auth/token` (single client id/secret from env).
+1. `JwtAuthGuard` — access token from `POST /v1/auth/token`, issued for a fintech's client ID and secret (`fintech` table, secret stored as a SHA-256 hash). The guard sets `req.fintech` (`@CurrentFintech()`). Platform-core seeds a demo fintech on start-up: `dev-partner` / `dev-secret-change-me` locally, `DEMO_FINTECH_CLIENT_ID`/`DEMO_FINTECH_CLIENT_SECRET` when `NODE_ENV=production`.
 2. `ConnectionsValidatorService` — every domain in `use_case_config.json[useCase].domains` must be present in
    `dataHolderConnections`; institutions must exist in `institution-registry.json`.
 3. `ConsentService.assertBankingReceipts` — each **banking** connection needs a `consents[]` entry whose consent is
@@ -162,8 +163,6 @@ the commit message and update or remove its entry when it's fixed. The requireme
 - `docker-compose.yml` runs platform-core with `NODE_ENV=development`: it accepts the local-only `JWT_SECRET` from
   `.env.example`, and its 500 responses carry internal error messages. The image defaults to `NODE_ENV=production`, as
   on Render, where `auth.module.ts` refuses that default `JWT_SECRET`. An empty one is refused in every mode.
-- `pnpm dev` loads the root `.env`, whose `DB_*` vars point at the **provider** Postgres (5434). platform-core reads
-  `DB_*`, not `PLATFORM_DB_*`, so on the host it connects to the wrong database unless you override them.
 - `.env.example` and `pnpm dev` both default `AI_CORE_STUB_MODE=golden` → platform-core returns **hardcoded** scores
   even when ai-core is running (also in Docker, since `stack:up` passes `--env-file .env`). Set it to `live`.
 - `POST /internal/debug/aggregate` only works with `ENABLE_DEBUG_ROUTES=true` (default true under `pnpm dev`,

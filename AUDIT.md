@@ -63,14 +63,12 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S7 | Medium | Receipt check-then-spend is not atomic (double spend) |
 | S8 | Medium | Debug aggregate route never spends receipts (replay while enabled) |
 | S9 | Medium | connector-stubs `/v1/fetch` has no authentication |
-| S10 | Low | Non-constant-time secret comparisons |
 | S11 | Low | Frontend route guard is a client-set cookie hint |
 | S12 | Low | Normalizer passes raw provider records through (data minimization) |
 | B2 | High | README stack and `pnpm dev`: scores are hardcoded stubs (`AI_CORE_STUB_MODE=golden`) |
 | B3 | High | Audit log records `200_ok` for every source, including failed ones |
 | B4 | High | EMI ignores interest in all 8 scorers; DBR badly understated |
 | B5 | Medium | LLM error text is returned to clients and cached for 24h |
-| B6 | Medium | `pnpm dev` points platform-core at the provider Postgres |
 | B7 | Medium | Connector has no provider timeout; timeout settings ignored and inconsistent |
 | B8 | Medium | Docs claim network isolation; platform-core is on the providers' network |
 | B9 | Low | Businesses (`BRN-`) labelled `individual` in aggregatedData |
@@ -95,6 +93,12 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 ## P. Product and API shape
 
 ### P1 — No fintech-facing open API (Plaid-style) · Critical · Read
+
+**Status:** fintech accounts have started (#23, #24). Access tokens now come from a `fintech` table (client ID, hashed secret),
+with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. A fintech can sign itself up with
+`POST /v1/fintechs` and get sandbox credentials (#24). A developer signs in and rotates the secret (#25). A fintech subscribes to any of the four products and calls only those (#26). The operator can disable and re-enable a fintech with a script (OPS-4, #27).
+Still open: per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
+before this change.
 
 **Evidence**
 - One hardcoded partner: `apps/platform-core/src/auth/auth.controller.ts:101-103` compares the body to a single
@@ -341,18 +345,6 @@ Stop publishing 8080 on the host except in dev.
 
 **Done when** `/v1/fetch` without the service credential returns 401.
 
-### S10 — Non-constant-time secret comparisons · Low · Read
-
-**Evidence**
-`apps/platform-core/src/auth/auth.controller.ts:103` (`!==` on the client secret);
-`libs/provider-common/src/auth/api-key.guard.ts:18`.
-
-**Suggested fix**
-Use `crypto.timingSafeEqual` with a length check (the pattern already exists in `consent/bank-callback.guard.ts`).
-After P1, compare a hash of the client secret instead.
-
-**Done when** no secret is compared with `===` / `!==`.
-
 ### S11 — Frontend route guard is a client-set cookie hint · Low · Read
 
 **Evidence**
@@ -463,21 +455,6 @@ On failure, return a deterministic template explanation built from flags and com
 
 **Done when** with Groq unreachable, the response contains a template explanation and no exception text, and a retry
 after Groq recovers returns an LLM explanation.
-
-### B6 — `pnpm dev` points platform-core at the provider Postgres · Medium · Read
-
-**Evidence**
-`tooling/scripts/dev-local.mjs:32` loads root `.env`, where `DB_HOST=localhost`, `DB_PORT=5434`, `DB_USER=gallio`
-(`.env.example:48-51`), i.e. the provider Postgres. platform-core reads `DB_*`
-(`apps/platform-core/src/app.module.ts:36-40`), not `PLATFORM_DB_*`. Compose maps `PLATFORM_DB_*` → `DB_*`, but dev-local doesn't.
-
-**Problem**
-On the host, platform-core connects to the wrong server with `synchronize: true`, or fails to connect.
-
-**Suggested fix**
-Have platform-core read `PLATFORM_DB_*` (falling back to `DB_*`), or have dev-local map them.
-
-**Done when** `pnpm dev` connects to `localhost:5433/platform_core_db`.
 
 ### B7 — Connector has no provider timeout; timeouts inconsistent · Medium · Read
 
@@ -715,11 +692,11 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 
 ## Suggested order
 
-1. **Make it run honestly:** B2, B6 (the stack starts and scores are real).
+1. **Make it run honestly:** B2 (scores are real).
 2. **Stop lying in records and outputs:** B3, B5, B4.
 3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
 4. **Lint in CI before the big refactor:** E1.
 5. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
    Link flow, client registry), then P2 (Link UI + developer console), then P3 (SRS update).
 6. **AI credibility:** A1, A4, A3, A2.
-7. **Cleanup:** E2, E3, B7, B8, B9–B14, S10–S12, E4–E6.
+7. **Cleanup:** E2, E3, B7, B8, B9–B14, S11–S12, E4–E6.

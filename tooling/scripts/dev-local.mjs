@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Hybrid dev: Redis + connector-stubs in Docker, platform-core on host (nest --watch).
- * Gallios providers + Postgres: start separately (pnpm providers:up:lite).
+ * Hybrid dev: Redis + connector-stubs + the platform Postgres (:5433) in Docker, platform-core on host (nest --watch).
+ * Gallios providers and their Postgres: start separately (pnpm providers:up:lite).
  *
  *   pnpm dev
  *   DEV_CONNECTOR_WATCH=1 pnpm dev   # connector also hot-reloads (dev Dockerfile)
@@ -10,6 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
+import { platformDbEnv } from './platform-db-env.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -53,7 +54,7 @@ Fix:
 
 If it still fails: Quit Docker Desktop → wsl --shutdown → start Docker Desktop again.
 
-Platform-only (no Redis/connector in Docker — scoring will not work end-to-end):
+Platform-only (no Redis/connector/Postgres in Docker — scoring will not work end-to-end):
   $env:SKIP_DOCKER_DEPS=1; pnpm dev
 `);
   if (err.includes('500 Internal Server Error')) {
@@ -114,18 +115,18 @@ if (!skipDocker) {
     compose.push('-f', join(root, 'infra/docker/docker-compose.dev.yml'));
   }
 
-  const upArgs = [...compose, 'up', '-d', 'redis', 'connector-stubs'];
+  const upArgs = [...compose, 'up', '-d', 'redis', 'connector-stubs', 'postgres'];
   if (process.env.DEV_CONNECTOR_WATCH === '1') {
     upArgs.push('--build');
   }
 
-  console.log('[dev] starting redis + connector-stubs in Docker…');
+  console.log('[dev] starting redis + connector-stubs + platform Postgres in Docker…');
   run('docker', upArgs);
 
   warnIfNoProviders();
 } else {
   console.warn(
-    '[dev] SKIP_DOCKER_DEPS=1 — not starting Redis/connector. Use only for Swagger/platform work.\n',
+    '[dev] SKIP_DOCKER_DEPS=1 — not starting Redis/connector/Postgres. Use only for Swagger/platform work.\n',
   );
 }
 
@@ -143,10 +144,10 @@ const env = {
   CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS ?? 'http://localhost:3030',
   ENABLE_DEBUG_ROUTES: process.env.ENABLE_DEBUG_ROUTES ?? 'true',
   JWT_SECRET: process.env.JWT_SECRET ?? 'change-me-local-only',
-  AUTH_CLIENT_ID: process.env.AUTH_CLIENT_ID ?? 'dev-partner',
-  AUTH_CLIENT_SECRET: process.env.AUTH_CLIENT_SECRET ?? 'dev-secret-change-me',
   REDIS_UNAVAILABLE_BEHAVIOR: process.env.REDIS_UNAVAILABLE_BEHAVIOR ?? 'bypass',
   PORT: process.env.PORT ?? '3000',
+  // After ...process.env, so the root .env's DB_* (the provider Postgres) never reach platform-core.
+  ...platformDbEnv(process.env),
 };
 
 console.log('[dev] starting platform-core on host :3000 (nest --watch)…\n');
