@@ -140,6 +140,7 @@ const env = {
   REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
   AI_CORE_STUB_MODE: process.env.AI_CORE_STUB_MODE ?? 'golden',
   AI_CORE_URL: process.env.AI_CORE_URL ?? 'http://localhost:8000',
+  CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS ?? 'http://localhost:3030',
   ENABLE_DEBUG_ROUTES: process.env.ENABLE_DEBUG_ROUTES ?? 'true',
   JWT_SECRET: process.env.JWT_SECRET ?? 'change-me-local-only',
   AUTH_CLIENT_ID: process.env.AUTH_CLIENT_ID ?? 'dev-partner',

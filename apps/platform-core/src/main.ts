@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
+import { configureCors } from './common/cors';
 import { loadExportOpenApiDocument } from './swagger/load-export-openapi';
 
 async function bootstrap() {
@@ -15,13 +16,7 @@ async function bootstrap() {
   const { json } = await import('express');
   app.use(json({ limit: process.env.BODY_LIMIT ?? '256kb' }));
 
-  // Dev/PoC only: allows browser-based tools (e.g. apps/gallio-web) running on a
-  // different origin/port to call this API directly. Tighten to an explicit allow-list
-  // (CORS_ALLOWED_ORIGINS) before any production deployment.
-  app.enableCors({
-    origin: process.env.CORS_ALLOWED_ORIGINS?.split(',') ?? true,
-    credentials: true,
-  });
+  configureCors(app);
 
   app.useGlobalPipes(
     new ValidationPipe({

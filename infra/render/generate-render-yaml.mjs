@@ -142,7 +142,7 @@ w('    envVars:');
 gen('JWT_SECRET');
 kv('AUTH_CLIENT_ID', 'dev-partner');
 secret('AUTH_CLIENT_SECRET', 'the partner secret the portal sends for its API token; set the same value in the portal (see docs)');
-secret('CORS_ALLOWED_ORIGINS', 'the portal origin(s), comma separated, e.g. https://your-app.vercel.app');
+secret('CORS_ALLOWED_ORIGINS', 'the sites a browser may call the API from, comma separated, e.g. https://your-app.vercel.app; leave it empty and no site can');
 secret('STAFF_SEED_ACCOUNTS', 'JSON array of { email, password, displayName, role } for the portal sign-in');
 secret(`PROVIDER_PUBLIC_URL_BANK001`, "the public URL of gallios-bank001 (shown in its dashboard page): where a customer approves a bank consent");
 shared();
