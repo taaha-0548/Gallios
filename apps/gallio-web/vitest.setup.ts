@@ -44,12 +44,12 @@ window.matchMedia =
 // too, because Vitest checks that each named import exists on the mock.
 vi.mock('next/font/google', () => {
   const stubFontLoader = () => ({ className: 'mock-font', variable: '--mock-font', style: {} });
-  const isFontName = (key: string | symbol) => typeof key === 'string' && key !== 'then';
+  const isStubbedExport = (key: string | symbol) => typeof key === 'string' && key !== 'then';
   return new Proxy(
     {},
     {
-      get: (_target, key) => (isFontName(key) ? stubFontLoader : undefined),
-      has: (_target, key) => isFontName(key),
+      get: (_target, key) => (isStubbedExport(key) ? stubFontLoader : undefined),
+      has: (_target, key) => isStubbedExport(key),
     },
   );
 });
