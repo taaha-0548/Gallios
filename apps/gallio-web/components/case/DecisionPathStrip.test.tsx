@@ -47,11 +47,12 @@ describe('DecisionPathStrip', () => {
 
   it('takes the top lane for an approve and the bottom lane for everything else', () => {
     const nodes = getDecisionPath(getMockCaseById('APP-2026-00470')!).nodes;
+    // The outcome's dot is the fork's circle; the steps' status marks draw circles too.
     const approve = render(<DecisionPathStrip nodes={nodes} outcome="approve" />);
-    const approveDot = approve.container.querySelector('circle')!;
+    const approveDot = approve.getByRole('img', { name: /^Outcome:/ }).querySelector('circle')!;
     approve.unmount();
     const refer = render(<DecisionPathStrip nodes={nodes} outcome="refer" />);
-    const referDot = refer.container.querySelector('circle')!;
+    const referDot = refer.getByRole('img', { name: /^Outcome:/ }).querySelector('circle')!;
 
     expect(Number(approveDot.getAttribute('cy'))).toBeLessThan(Number(referDot.getAttribute('cy')));
   });

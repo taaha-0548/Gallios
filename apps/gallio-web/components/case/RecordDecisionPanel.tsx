@@ -114,7 +114,9 @@ export function RecordDecisionPanel({
     return (
       <DecisionCard id="section-record" title="Record decision" size="md">
         <p className="text-body text-text">
-          {meta.label} by {decision.decidedBy}.
+          {/* A name like "Aisha K." already ends the sentence. */}
+          {meta.label} by {decision.decidedBy}
+          {decision.decidedBy?.endsWith('.') ? '' : '.'}
         </p>
         <p className="text-caption text-text-tertiary">
           Recorded {new Date(decision.decidedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.

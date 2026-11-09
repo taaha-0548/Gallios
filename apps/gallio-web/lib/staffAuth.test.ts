@@ -5,9 +5,12 @@ import { staffLogin } from './staffAuth';
 describe('staffLogin', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn());
+    // These cover the live sign-in. Mock mode, the default, never calls the backend.
+    vi.stubEnv('NEXT_PUBLIC_DATA_SOURCE', 'live');
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('posts credentials to /v1/staff-auth/login and returns the session', async () => {

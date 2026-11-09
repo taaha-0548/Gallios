@@ -93,7 +93,9 @@ node --test tooling/scripts/platform-db-env.test.mjs   # not part of pnpm test
 cd apps/ai-core && pip install -r requirements-train.txt && python scripts/train_models.py
 ```
 
-`lint` is a no-op (`echo "lint skipped"`) in most packages. There is no CI — run tests locally before pushing.
+`lint` is a no-op (`echo "lint skipped"`) in most packages. CI (`.github/workflows/ci.yml`) builds and tests every PR and
+every push to `dev`, `dev_shazan` and `main`, but doesn't run lint, or anything that needs the providers, the connector
+or ai-core running. Its platform-core e2e step needs a Postgres: locally, point `DB_*` at one.
 
 Swagger: platform-core `:3000/docs` (+ `/docs/export`), connector `:8080/docs`, each provider `:30xx/docs`,
 ai-core `:8000/docs`.

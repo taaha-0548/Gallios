@@ -38,9 +38,20 @@ window.matchMedia =
 // future layout-level test would hit the same thing. A Proxy stub covers
 // every font name (Inter, IBM_Plex_Sans, Instrument_Sans, ...) without
 // having to enumerate and keep them in sync with the app's actual fonts.
+// `then` stays undefined: Vitest awaits the factory's result, and a module
+// that answers `then` looks like a promise that never settles, which hung
+// every test importing GalliosLogo (AppShell's, for one). `has` is needed
+// too, because Vitest checks that each named import exists on the mock.
 vi.mock('next/font/google', () => {
   const stubFontLoader = () => ({ className: 'mock-font', variable: '--mock-font', style: {} });
-  return new Proxy({}, { get: () => stubFontLoader });
+  const isStubbedExport = (key: string | symbol) => typeof key === 'string' && key !== 'then';
+  return new Proxy(
+    {},
+    {
+      get: (_target, key) => (isStubbedExport(key) ? stubFontLoader : undefined),
+      has: (_target, key) => isStubbedExport(key),
+    },
+  );
 });
 
 vi.mock('next/navigation', () => ({

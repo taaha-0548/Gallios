@@ -1,0 +1,75 @@
+# Builds and tests every pull request, whatever branch it targets, and every push to the shared branches.
+# Tests that need the provider stubs, the connector or ai-core running stay out of CI for now.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, dev_shazan, main]
+
+# A newer push to a pull request cancels the run it makes stale. A run on a shared branch is never cancelled
+# by the next push, so the branch's status always comes from a finished run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # platform-core's e2e suite boots the whole app, and the app connects to its database on start.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: platform
+          POSTGRES_PASSWORD: platform-secret
+          POSTGRES_DB: platform_core_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U platform -d platform_core_db"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the pnpm version pinned in package.json's packageManager field.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20 # what the services' node:20-alpine images run
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check use-case config
+        run: pnpm verify:config
+      - run: pnpm build
+      - run: pnpm test
+      - name: platform-core e2e
+        run: pnpm --filter @gallio/platform-core test:e2e
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: platform
+          DB_PASSWORD: platform-secret
+          DB_NAME: platform_core_db
+
+  ai-core:
+    name: ai-core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11' # what ai-core's python:3.11-slim image runs
+          cache: pip
+          cache-dependency-path: apps/ai-core/requirements.txt
+      - run: pip install -r apps/ai-core/requirements.txt
+      - name: pytest
+        working-directory: apps/ai-core
+        run: python -m pytest
