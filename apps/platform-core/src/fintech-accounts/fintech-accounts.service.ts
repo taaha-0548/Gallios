@@ -1,20 +1,44 @@
-import { ConflictException, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
-import { hashPassword } from '../staff-auth/password.util';
-import { generateCredentials } from './credentials';
+import { hashPassword, verifyPassword } from '../staff-auth/password.util';
+import { generateCredentials, generateSecret } from './credentials';
 import type { SignUpInput } from './signup-validation';
 import { DeveloperEntity } from './developer.entity';
-import { demoFintechToSeed } from './demo-fintech';
+import { demoDeveloperToSeed, demoFintechToSeed } from './demo-fintech';
 import { FintechEntity } from './fintech.entity';
 import { hashSecret, secretMatchesHash } from './secret-hash';
 
 export type FintechIdentity = { id: string; clientId: string };
 
+/** The fintech these credentials belong to, and the credentials version they hold now (an access token carries it). */
+export type AuthenticatedFintech = FintechIdentity & { credentialsVersion: number };
+
+export type DeveloperIdentity = { developerId: string; fintechId: string };
+
+/** What a developer sees of their fintech. Never the secret. */
+export type AccountView = {
+  fintechId: string;
+  name: string;
+  clientId: string;
+  status: string;
+  subscriptions: string[];
+  lastRotatedAt: string | null;
+};
+
+export type RotationResult = { clientId: string; clientSecret: string; rotatedAt: string };
+
 export type SignUpResult = { fintechId: string; clientId: string; clientSecret: string };
 
 // Checked against when the client ID is unknown, so an unknown ID costs the same as a wrong secret.
 const NO_SUCH_FINTECH_HASH = hashSecret('no-such-fintech');
+
+// Checked against when the email is unknown, so an unknown email costs the same as a wrong password.
+let noSuchDeveloperHash: Promise<string> | undefined;
+function noSuchDeveloper(): Promise<string> {
+  noSuchDeveloperHash ??= hashPassword('no-such-developer');
+  return noSuchDeveloperHash;
+}
 
 const PG_UNIQUE_VIOLATION = '23505';
 
@@ -30,6 +54,7 @@ export class FintechAccountsService implements OnApplicationBootstrap {
 
   constructor(
     @InjectRepository(FintechEntity) private readonly fintechs: Repository<FintechEntity>,
+    @InjectRepository(DeveloperEntity) private readonly developers: Repository<DeveloperEntity>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -44,14 +69,86 @@ export class FintechAccountsService implements OnApplicationBootstrap {
       .orIgnore()
       .execute();
     this.logger.log(`demo fintech ready: ${demo.clientId}`);
+    await this.seedDemoDeveloper(demo.clientId);
+  }
+
+  /** Gives the demo fintech its well-known developer login, locally only. Never overwrites. */
+  private async seedDemoDeveloper(clientId: string): Promise<void> {
+    const demo = demoDeveloperToSeed(process.env);
+    if (!demo) return;
+    const fintech = await this.fintechs.findOne({ where: { clientId } });
+    if (!fintech || (await this.developers.exist({ where: { fintech: { id: fintech.id } } }))) return;
+    await this.developers
+      .createQueryBuilder()
+      .insert()
+      .values({ email: demo.email, passwordHash: await hashPassword(demo.password), fintech: { id: fintech.id } })
+      .orIgnore()
+      .execute();
+    this.logger.log(`demo developer ready: ${demo.email}`);
   }
 
   /** The fintech these credentials belong to, or null. */
-  async authenticate(clientId: unknown, clientSecret: unknown): Promise<FintechIdentity | null> {
+  async authenticate(clientId: unknown, clientSecret: unknown): Promise<AuthenticatedFintech | null> {
     if (typeof clientId !== 'string' || typeof clientSecret !== 'string' || !clientId || !clientSecret) return null;
     const fintech = await this.fintechs.findOne({ where: { clientId } });
     const matches = secretMatchesHash(clientSecret, fintech?.secretHash ?? NO_SUCH_FINTECH_HASH);
-    return fintech && matches ? { id: fintech.id, clientId: fintech.clientId } : null;
+    return fintech && matches
+      ? { id: fintech.id, clientId: fintech.clientId, credentialsVersion: fintech.credentialsVersion }
+      : null;
+  }
+
+  /** Whether an access token issued under this credentials version still works, which is false once the secret is rotated. */
+  async isCredentialsCurrent(fintechId: string, credentialsVersion: number): Promise<boolean> {
+    const fintech = await this.fintechs.findOne({ where: { id: fintechId }, select: { id: true, credentialsVersion: true } });
+    return fintech?.credentialsVersion === credentialsVersion;
+  }
+
+  /** The developer with this email and password, or null. */
+  async authenticateDeveloper(email: unknown, password: unknown): Promise<DeveloperIdentity | null> {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) return null;
+    const developer = await this.developers.findOne({
+      where: { email: email.trim().toLowerCase() },
+      relations: { fintech: true },
+    });
+    const matches = await verifyPassword(password, developer?.passwordHash ?? (await noSuchDeveloper()));
+    return developer && matches ? { developerId: developer.id, fintechId: developer.fintech.id } : null;
+  }
+
+  /** The account view for a developer's fintech. */
+  async getAccount(fintechId: string): Promise<AccountView> {
+    const fintech = await this.fintechs.findOne({ where: { id: fintechId } });
+    if (!fintech) throw new UnauthorizedException();
+    return {
+      fintechId: fintech.id,
+      name: fintech.name,
+      clientId: fintech.clientId,
+      status: fintech.status,
+      subscriptions: fintech.subscriptions,
+      lastRotatedAt: fintech.secretRotatedAt?.toISOString() ?? null,
+    };
+  }
+
+  /**
+   * Replaces the fintech's secret. The old secret stops working, and so does every access token issued before now,
+   * because the credentials version goes up in the same statement. The new secret is returned here and never again.
+   */
+  async rotateSecret(fintechId: string): Promise<RotationResult> {
+    const clientSecret = generateSecret();
+    const rotatedAt = new Date();
+    const result = await this.fintechs
+      .createQueryBuilder()
+      .update()
+      .set({
+        secretHash: hashSecret(clientSecret),
+        secretRotatedAt: rotatedAt,
+        credentialsVersion: () => 'credentials_version + 1',
+      })
+      .where('id = :fintechId', { fintechId })
+      .returning('client_id AS "clientId"')
+      .execute();
+    const row = (result.raw as Array<{ clientId: string }>)[0];
+    if (!row) throw new UnauthorizedException();
+    return { clientId: row.clientId, clientSecret, rotatedAt: rotatedAt.toISOString() };
   }
 
   /** Creates a fintech with its developer and sandbox credentials. `input` is already validated (see parseSignUp). The secret is returned here and never again. */

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
+import { FintechAccountsModule } from '../fintech-accounts/fintech-accounts.module';
 import { StaffAuthModule } from '../staff-auth/staff-auth.module';
 import { ConsentEntity } from './consent.entity';
 import { GrantEventEntity } from './grant-event.entity';
@@ -15,6 +16,7 @@ import { ConsentReceiptJwtService } from './consent-receipt-jwt.service';
 @Module({
   imports: [
     AuthModule,
+    FintechAccountsModule, // JwtAuthGuard asks it whether an access token's credentials are current
     StaffAuthModule,
     TypeOrmModule.forFeature([
       ConsentEntity,
