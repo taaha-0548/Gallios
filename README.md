@@ -58,7 +58,7 @@ pnpm dev:web
    ```bash
    cp .env.example .env
    ```
-   Its secrets are local-only and work as-is locally; a deployed platform-core refuses the default `JWT_SECRET`.
+   Its placeholder secrets (`JWT_SECRET`, `API_KEY_*`) are local-only and work as-is locally; a deployed platform-core refuses the default `JWT_SECRET`.
    * **`GROQ_API_KEY`**: Set your live key from [console.groq.com](https://console.groq.com) for AI prose explanations.
    * **`API_KEY_*`**: Provider microservice API keys (mapped dynamically in `infra/docker/institution-registry.json`).
 

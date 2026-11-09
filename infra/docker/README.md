@@ -18,7 +18,7 @@ Connector-stubs uses [institution-registry.json](./institution-registry.json) (2
 ```bash
 cp .env.example .env   # required: stack:up and the compose files read it
 pnpm install
-pnpm stack:up          # production images (dist/, no hot reload)
+pnpm stack:up          # built images (dist/, no hot reload)
 pnpm stack:up:dev      # watch mode — edit src on host, containers reload (recommended for daily dev)
 pnpm stack:down
 ```
