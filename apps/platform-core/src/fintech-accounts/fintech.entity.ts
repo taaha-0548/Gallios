@@ -1,8 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-export const FINTECH_ACTIVE = 'active';
-export const FINTECH_DISABLED = 'disabled';
-export type FintechStatus = typeof FINTECH_ACTIVE | typeof FINTECH_DISABLED;
+export type FintechStatus = 'active' | 'disabled';
 
 @Entity('fintech')
 export class FintechEntity {
@@ -28,7 +26,7 @@ export class FintechEntity {
   @Column({ type: 'timestamptz', name: 'secret_rotated_at', nullable: true })
   secretRotatedAt!: Date | null;
 
-  @Column({ type: 'varchar', length: 20, default: FINTECH_ACTIVE })
+  @Column({ type: 'varchar', length: 20, default: 'active' })
   status!: FintechStatus;
 
   /** Product keys from the shared product config. A new fintech has none. */

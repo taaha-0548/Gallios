@@ -9,6 +9,7 @@ import {
   FintechAccountsService,
   type FintechIdentity,
 } from '../fintech-accounts/fintech-accounts.service';
+import { verifiedBearerClaims } from './bearer-claims';
 import { ACCESS_TOKEN_TYPE } from './token-types';
 
 /**
@@ -24,16 +25,7 @@ export class JwtAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest();
-    const header = req.headers.authorization as string | undefined;
-    if (!header?.startsWith('Bearer ')) {
-      throw new UnauthorizedException();
-    }
-    let claims: Record<string, unknown>;
-    try {
-      claims = this.jwt.verify(header.slice(7));
-    } catch {
-      throw new UnauthorizedException();
-    }
+    const claims = verifiedBearerClaims(this.jwt, req.headers.authorization);
     if (
       claims.typ !== ACCESS_TOKEN_TYPE ||
       typeof claims.fintechId !== 'string' ||

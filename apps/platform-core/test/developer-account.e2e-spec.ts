@@ -304,7 +304,7 @@ describe('POST /v1/developer/fintech/secret: rotate', () => {
 });
 
 describe('the seeded demo developer', () => {
-  it('can sign in locally and rotate the demo fintech secret', async () => {
+  it('can sign in locally and see the demo fintech account', async () => {
     const server = await startApp({ DEMO_FINTECH_CLIENT_ID: undefined, DEMO_FINTECH_CLIENT_SECRET: undefined });
 
     const session = await sessionFor(server, DEMO_DEVELOPER);

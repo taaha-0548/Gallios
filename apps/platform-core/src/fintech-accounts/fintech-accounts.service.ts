@@ -34,10 +34,10 @@ export type SignUpResult = { fintechId: string; clientId: string; clientSecret: 
 const NO_SUCH_FINTECH_HASH = hashSecret('no-such-fintech');
 
 // Checked against when the email is unknown, so an unknown email costs the same as a wrong password.
-let noSuchDeveloperHash: Promise<string> | undefined;
-function noSuchDeveloper(): Promise<string> {
-  noSuchDeveloperHash ??= hashPassword('no-such-developer');
-  return noSuchDeveloperHash;
+let dummyHash: Promise<string> | undefined;
+function dummyPasswordHash(): Promise<string> {
+  dummyHash ??= hashPassword('no-such-developer');
+  return dummyHash;
 }
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -110,7 +110,7 @@ export class FintechAccountsService implements OnApplicationBootstrap {
       where: { email: email.trim().toLowerCase() },
       relations: { fintech: true },
     });
-    const matches = await verifyPassword(password, developer?.passwordHash ?? (await noSuchDeveloper()));
+    const matches = await verifyPassword(password, developer?.passwordHash ?? (await dummyPasswordHash()));
     return developer && matches ? { developerId: developer.id, fintechId: developer.fintech.id } : null;
   }
 
