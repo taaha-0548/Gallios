@@ -96,8 +96,8 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 
 **Status:** fintech accounts have started (#23, #24). Access tokens now come from a `fintech` table (client ID, hashed secret),
 with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. A fintech can sign itself up with
-`POST /v1/fintechs` and get sandbox credentials (#24). A developer signs in and rotates the secret (#25).
-Still open: subscriptions, per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
+`POST /v1/fintechs` and get sandbox credentials (#24). A developer signs in and rotates the secret (#25). A fintech subscribes to any of the four products and calls only those (#26).
+Still open: per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
 before this change.
 
 **Evidence**

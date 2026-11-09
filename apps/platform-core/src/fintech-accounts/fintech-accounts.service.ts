@@ -1,5 +1,6 @@
-import { ConflictException, Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { getUseCaseKeys } from '@gallio/use-case-config';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { hashPassword, verifyPassword } from '../staff-auth/password.util';
 import { generateCredentials, generateSecret } from './credentials';
@@ -58,7 +59,7 @@ export class FintechAccountsService implements OnApplicationBootstrap {
     private readonly dataSource: DataSource,
   ) {}
 
-  /** Seeds the demo fintech on start-up, so a fresh local stack works with no extra step. Never overwrites. */
+  /** Seeds the demo fintech on start-up, so a fresh local stack works with no extra step. Never overwrites its credentials. */
   async onApplicationBootstrap(): Promise<void> {
     const demo = demoFintechToSeed(process.env);
     if (!demo) return;
@@ -67,6 +68,14 @@ export class FintechAccountsService implements OnApplicationBootstrap {
       .insert()
       .values({ name: demo.name, clientId: demo.clientId, secretHash: hashSecret(demo.clientSecret) })
       .orIgnore()
+      .execute();
+    // Subscribes the demo fintech to every product while it has none, so gallio-web works on a fresh stack and on a
+    // database seeded before subscriptions existed. A demo fintech that keeps any subscription is left as it is.
+    await this.fintechs
+      .createQueryBuilder()
+      .update()
+      .set({ subscriptions: getUseCaseKeys() })
+      .where('client_id = :clientId AND subscriptions = :none::jsonb', { clientId: demo.clientId, none: '[]' })
       .execute();
     this.logger.log(`demo fintech ready: ${demo.clientId}`);
     await this.seedDemoDeveloper(demo.clientId);
@@ -101,6 +110,24 @@ export class FintechAccountsService implements OnApplicationBootstrap {
   async isCredentialsCurrent(fintechId: string, credentialsVersion: number): Promise<boolean> {
     const fintech = await this.fintechs.findOne({ where: { id: fintechId }, select: { id: true, credentialsVersion: true } });
     return fintech?.credentialsVersion === credentialsVersion;
+  }
+
+  /** Throws PRODUCT_NOT_SUBSCRIBED unless the fintech subscribes to this product. One read, and nothing is fetched before it. */
+  async assertSubscribed(fintechId: string, product: string): Promise<void> {
+    const fintech = await this.fintechs.findOne({ where: { id: fintechId }, select: { id: true, subscriptions: true } });
+    if (!fintech?.subscriptions.includes(product)) {
+      throw new ForbiddenException({
+        code: 'PRODUCT_NOT_SUBSCRIBED',
+        message: `This fintech does not subscribe to ${product}. Subscribe at PUT /v1/developer/fintech/subscriptions.`,
+      });
+    }
+  }
+
+  /** Replaces the fintech's subscribed products. `products` is already validated (see parseSubscriptions). Applies from the next call. */
+  async setSubscriptions(fintechId: string, products: string[]): Promise<string[]> {
+    const result = await this.fintechs.update({ id: fintechId }, { subscriptions: products });
+    if (!result.affected) throw new UnauthorizedException();
+    return products;
   }
 
   /** The developer with this email and password, or null. */

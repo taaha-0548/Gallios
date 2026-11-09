@@ -10,7 +10,9 @@ import type {
   ScoringRequestBody,
   UseCaseKey,
 } from '@gallio/connector-contracts';
+import { CurrentFintech } from '../auth/current-fintech.decorator';
 import { Protected } from '../auth/protected.decorator';
+import { FintechAccountsService, type FintechIdentity } from '../fintech-accounts/fintech-accounts.service';
 import { ConnectionsValidatorService } from '../connections/connections-validator.service';
 import { ConnectorStubHttpClient } from '../connectors/connector-stub.client';
 import { AggregationService } from '../aggregation/aggregation.service';
@@ -209,6 +211,7 @@ export class DebugScoringController {
     private readonly connector: ConnectorStubHttpClient,
     private readonly aggregation: AggregationService,
     private readonly consent: ConsentService,
+    private readonly fintechAccounts: FintechAccountsService,
   ) {}
 
   @Post('aggregate')
@@ -247,6 +250,7 @@ Disabled unless \`ENABLE_DEBUG_ROUTES=true\`.
   @ApiResponse({ status: 404, description: 'Debug routes disabled' })
   async debugAggregate(
     @Body() body: ScoringRequestBody & { useCase: UseCaseKey },
+    @CurrentFintech() fintech: FintechIdentity,
     @Headers('x-correlation-id') correlationHeader?: string,
   ) {
     if (process.env.ENABLE_DEBUG_ROUTES !== 'true') {
@@ -254,6 +258,8 @@ Disabled unless \`ENABLE_DEBUG_ROUTES=true\`.
     }
 
     const useCase = body.useCase ?? 'bnpl';
+    // The product comes from the body, so the guard can't check it: refuse before any institution's data is read.
+    await this.fintechAccounts.assertSubscribed(fintech.id, useCase);
     const correlationId = correlationHeader ?? randomUUID();
     const tasks = this.validator.validate(
       useCase,

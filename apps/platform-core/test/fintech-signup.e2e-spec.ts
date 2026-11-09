@@ -83,11 +83,13 @@ describe('POST /v1/fintechs: sign up', () => {
       .expect(201);
     expect(tokenRes.body).toEqual({ accessToken: expect.any(String), expiresIn: 3600 });
 
-    await request(server.getHttpServer())
+    // The product API accepts the token and reaches the subscription check: sign-up subscribes to no product.
+    const scored = await request(server.getHttpServer())
       .post('/v1/scoring/bnpl')
       .set('Authorization', `Bearer ${tokenRes.body.accessToken}`)
       .send(SCORING_BODY)
-      .expect(201);
+      .expect(403);
+    expect(scored.body.error.code).toBe('PRODUCT_NOT_SUBSCRIBED');
   });
 
   it('gives each fintech its own credentials', async () => {
