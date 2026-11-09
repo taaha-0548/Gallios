@@ -83,8 +83,11 @@ All **28** providers: ports **3001–3028** (\`/docs\` on each). **All domain \`
 Registry: \`infra/docker/institution-registry.json\`.
 
 ## Rate Limiting
-- **100 requests / 60 seconds** per client IP (configurable via \`THROTTLE_TTL\` / \`THROTTLE_LIMIT\` env vars).
-- Exceeded requests receive \`429 Too Many Requests\` with a \`Retry-After\` header.
+- **Product API calls** (scoring, consents, applications) are limited per fintech: **100 requests / 60 seconds** by
+  default, one allowance across all of the fintech's products (\`FINTECH_THROTTLE_LIMIT\`).
+- **Sign-up, sign-in and the token call** are limited per client IP (\`THROTTLE_TTL\` / \`THROTTLE_LIMIT\`, and the
+  stricter limits stated on each call).
+- Exceeded requests receive \`429 Too Many Requests\` (\`TOO_MANY_REQUESTS\`) with a \`Retry-After\` header.
 
 ## Error Response Shape
 All errors follow a standardized envelope:

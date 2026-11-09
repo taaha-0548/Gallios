@@ -122,7 +122,7 @@ behaves against the requirement. Missing = not built.
 | ACC-4 | Interactive docs cover every call, including the consent flow, with working examples | Must | Partial: Swagger exists; the README example fails | P1, B13 |
 | ACC-5 | Documented sandbox applicants for every product and outcome, including insufficient-data cases and thin-file applicants: a new archetype with years of bank, wallet, telco and bill history and little or no bureau history, built from the fields the stubs already have (Q3) | Must | Partial: 100 seeded people and about 20 businesses exist but aren't documented as a sandbox. The "thin" archetype has short relationships everywhere, so thin-file applicants aren't represented | none |
 | ACC-6 | The developer portal shows the fintech's credentials (never the secret) and a log of its requests (product, outcome, time taken, failed providers) | Should | Missing | P2 |
-| ACC-7 | Rate limits apply per fintech | Could | Partial: global limits only | none |
+| ACC-7 | Rate limits apply per fintech | Could | Exists: product API calls are limited per fintech, 100 a minute by default (`FINTECH_THROTTLE_LIMIT`), one allowance across all its products. Sign-up, sign-in and the token call stay limited per IP address (#29) | none |
 
 ### CON: Consent (OFDP L2)
 

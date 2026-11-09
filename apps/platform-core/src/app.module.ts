@@ -1,7 +1,8 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { IpRateLimitGuard } from './auth/rate-limit.guards';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { ConnectorsModule } from './connectors/connectors.module';
@@ -85,7 +86,7 @@ import { FintechAccountsModule } from './fintech-accounts/fintech-accounts.modul
     },
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: IpRateLimitGuard,
     },
     {
       provide: APP_INTERCEPTOR,
