@@ -31,7 +31,7 @@ sleep after 15 minutes and cold-start slowly, which hurts the consent flow).
 1. Push the branch. In Render: **New → Blueprint**, pick the repo and branch, point at `render.yaml`.
 2. Render asks for every `sync: false` value:
    - `CORS_ALLOWED_ORIGINS`: your Vercel origin, e.g. `https://gallios.vercel.app`
-   - `AUTH_CLIENT_SECRET`: choose a strong value (the portal needs the same one)
+   - `DEMO_FINTECH_CLIENT_SECRET`: choose a strong value (the portal needs the same one); `DEMO_FINTECH_CLIENT_ID` is preset to `dev-partner`. platform-core seeds this demo fintech on start-up, and refuses the well-known dev secret in production
    - `STAFF_SEED_ACCOUNTS`: JSON array, e.g. `[{"email":"analyst@bank.pk","password":"…","displayName":"Analyst","role":"underwriter"}]`
    - `GROQ_API_KEY`, `LANGFUSE_*`: optional; without Groq, scoring works and the explanation says it was skipped
    - `PROVIDER_PUBLIC_URL_BANK001`: not known until the first deploy. Put a placeholder, then set it to the

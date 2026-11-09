@@ -12,7 +12,7 @@ describe('JwtAuthGuard', () => {
   });
 
   function createMockContext(authorizationHeader?: string): ExecutionContext {
-    const req: { headers: { authorization?: string }; user?: unknown } = {
+    const req: { headers: { authorization?: string }; fintech?: unknown } = {
       headers: {
         authorization: authorizationHeader,
       },
@@ -24,16 +24,20 @@ describe('JwtAuthGuard', () => {
     } as unknown as ExecutionContext;
   }
 
-  it('should allow request and attach decoded user for valid Bearer token', () => {
-    const validToken = jwtService.sign({ sub: 'dev-partner' });
+  it('should allow the request and attach the calling fintech for a valid Bearer token', () => {
+    const validToken = jwtService.sign({ sub: 'fintech-1', fintechId: 'fintech-1', clientId: 'dev-partner' });
     const context = createMockContext(`Bearer ${validToken}`);
 
     const canActivate = guard.canActivate(context);
     expect(canActivate).toBe(true);
 
     const req = context.switchToHttp().getRequest();
-    expect(req.user).toBeDefined();
-    expect((req.user as { sub: string }).sub).toBe('dev-partner');
+    expect(req.fintech).toEqual({ id: 'fintech-1', clientId: 'dev-partner' });
+  });
+
+  it('should throw UnauthorizedException for a signed token that names no fintech', () => {
+    const context = createMockContext(`Bearer ${jwtService.sign({ sub: 'dev-partner' })}`);
+    expect(() => guard.canActivate(context)).toThrow(UnauthorizedException);
   });
 
   it('should throw UnauthorizedException when authorization header is missing', () => {

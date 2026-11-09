@@ -143,8 +143,6 @@ const env = {
   AI_CORE_URL: process.env.AI_CORE_URL ?? 'http://localhost:8000',
   ENABLE_DEBUG_ROUTES: process.env.ENABLE_DEBUG_ROUTES ?? 'true',
   JWT_SECRET: process.env.JWT_SECRET ?? 'change-me-local-only',
-  AUTH_CLIENT_ID: process.env.AUTH_CLIENT_ID ?? 'dev-partner',
-  AUTH_CLIENT_SECRET: process.env.AUTH_CLIENT_SECRET ?? 'dev-secret-change-me',
   REDIS_UNAVAILABLE_BEHAVIOR: process.env.REDIS_UNAVAILABLE_BEHAVIOR ?? 'bypass',
   PORT: process.env.PORT ?? '3000',
   // After ...process.env, so the root .env's DB_* (the provider Postgres) never reach platform-core.

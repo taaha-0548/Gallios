@@ -140,8 +140,9 @@ w('    # Creates the staff accounts from STAFF_SEED_ACCOUNTS before each deploy 
 w('    preDeployCommand: node dist/staff-auth/seed-staff-users.js');
 w('    envVars:');
 gen('JWT_SECRET');
-kv('AUTH_CLIENT_ID', 'dev-partner');
-secret('AUTH_CLIENT_SECRET', 'the partner secret the portal sends for its API token; set the same value in the portal (see docs)');
+// The demo fintech platform-core seeds on start-up (the well-known dev credentials are never seeded in production).
+kv('DEMO_FINTECH_CLIENT_ID', 'dev-partner');
+secret('DEMO_FINTECH_CLIENT_SECRET', 'the demo fintech secret the portal sends for its API token; set the same value in the portal (see docs)');
 secret('CORS_ALLOWED_ORIGINS', 'the portal origin(s), comma separated, e.g. https://your-app.vercel.app');
 secret('STAFF_SEED_ACCOUNTS', 'JSON array of { email, password, displayName, role } for the portal sign-in');
 secret(`PROVIDER_PUBLIC_URL_BANK001`, "the public URL of gallios-bank001 (shown in its dashboard page): where a customer approves a bank consent");

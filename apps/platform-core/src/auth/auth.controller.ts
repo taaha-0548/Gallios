@@ -4,6 +4,7 @@ import {
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
+import { FintechAccountsService } from '../fintech-accounts/fintech-accounts.service';
 import { JwtService } from '@nestjs/jwt';
 import {
   ApiBody,
@@ -18,13 +19,13 @@ import {
 class TokenRequestSchema {
   @ApiProperty({
     example: 'dev-partner',
-    description: 'Partner client ID (set via AUTH_CLIENT_ID env var, default: dev-partner)',
+    description: "The fintech's client ID. Locally, the seeded demo fintech's is dev-partner.",
   })
   clientId!: string;
 
   @ApiProperty({
     example: 'dev-secret-change-me',
-    description: 'Partner client secret (set via AUTH_CLIENT_SECRET env var)',
+    description: "The fintech's client secret. Locally, the seeded demo fintech's is dev-secret-change-me.",
   })
   clientSecret!: string;
 }
@@ -45,26 +46,25 @@ class TokenResponseSchema {
 @ApiTags('Auth')
 @Controller('v1/auth')
 export class AuthController {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly fintechAccounts: FintechAccountsService,
+  ) {}
 
   @Post('token')
   @ApiOperation({
     summary: 'Obtain Partner JWT Access Token',
     description: `
-Issues a short-lived **JWT** (1 hour) for a registered partner client.
+Issues a short-lived **JWT** (1 hour) for a fintech, in exchange for the fintech's own credentials.
 
 The token must be passed as \`Authorization: Bearer <token>\` on all \`/v1/scoring/*\` endpoints.
 
-**Default dev credentials** (change in production via env vars):
+**Demo fintech.** Local environments seed one on start-up with the credentials below. Hosted environments seed it
+from \`DEMO_FINTECH_CLIENT_ID\` / \`DEMO_FINTECH_CLIENT_SECRET\`, and never with these:
 - \`clientId\`: \`dev-partner\`
 - \`clientSecret\`: \`dev-secret-change-me\`
 
-**Environment variables**:
-| Var | Default | Purpose |
-|-----|---------|---------|
-| \`AUTH_CLIENT_ID\` | \`dev-partner\` | Expected client identifier |
-| \`AUTH_CLIENT_SECRET\` | \`dev-secret-change-me\` | Expected client secret |
-| \`JWT_SECRET\` | \`change-me-local-only\` | HMAC-SHA256 signing key |
+\`JWT_SECRET\` (default \`change-me-local-only\`) is the HMAC-SHA256 signing key.
 `,
   })
   @ApiBody({
@@ -83,7 +83,7 @@ The token must be passed as \`Authorization: Bearer <token>\` on all \`/v1/scori
   })
   @ApiResponse({
     status: 401,
-    description: 'Invalid clientId or clientSecret',
+    description: 'Wrong clientId or clientSecret',
     schema: {
       example: {
         error: {
@@ -97,13 +97,12 @@ The token must be passed as \`Authorization: Bearer <token>\` on all \`/v1/scori
       },
     },
   })
-  token(@Body() body: { clientId?: string; clientSecret?: string }) {
-    const id = process.env.AUTH_CLIENT_ID ?? 'dev-partner';
-    const secret = process.env.AUTH_CLIENT_SECRET ?? 'dev-secret-change-me';
-    if (body.clientId !== id || body.clientSecret !== secret) {
+  async token(@Body() body: { clientId?: string; clientSecret?: string }) {
+    const fintech = await this.fintechAccounts.authenticate(body.clientId, body.clientSecret);
+    if (!fintech) {
       throw new UnauthorizedException();
     }
-    const accessToken = this.jwt.sign({ sub: body.clientId });
+    const accessToken = this.jwt.sign({ sub: fintech.id, fintechId: fintech.id, clientId: fintech.clientId });
     return { accessToken, expiresIn: 3600 };
   }
 }

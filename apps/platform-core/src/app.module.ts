@@ -24,6 +24,8 @@ import { StaffUserEntity } from './staff-auth/staff-user.entity';
 import { StaffAuthModule } from './staff-auth/staff-auth.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { ApplicationEntity } from './applications/application.entity';
+import { FintechEntity } from './fintech-accounts/fintech.entity';
+import { FintechAccountsModule } from './fintech-accounts/fintech-accounts.module';
 
 @Module({
   imports: [
@@ -45,6 +47,7 @@ import { ApplicationEntity } from './applications/application.entity';
           AccessReceiptEntity,
           StaffUserEntity,
           ApplicationEntity,
+          FintechEntity,
         ],
         synchronize: true,
         logging: false,
@@ -61,6 +64,7 @@ import { ApplicationEntity } from './applications/application.entity';
       ],
     }),
     AuthModule,
+    FintechAccountsModule,
     HealthModule,
     ConnectorsModule,
     AggregationModule,

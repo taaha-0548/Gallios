@@ -341,7 +341,7 @@ Key variables (see `.env.example`):
 | Variable | Default | Purpose |
 |---|---|---|
 | `JWT_SECRET` | — (startup fails if unset/default in production) | Signs platform JWTs |
-| `AUTH_CLIENT_ID` / `AUTH_CLIENT_SECRET` | `dev-partner` / `dev-secret-change-me` | Partner credentials for `POST /v1/auth/token` |
+| `DEMO_FINTECH_CLIENT_ID` / `DEMO_FINTECH_CLIENT_SECRET` | unset (local: seeds `dev-partner` / `dev-secret-change-me`) | Demo fintech credentials for `POST /v1/auth/token`; required on a hosted environment |
 | `GROQ_API_KEY` | — | LLM explainability (ai-core) |
 | `LANGFUSE_*` | — | LLM tracing |
 | `API_KEY_*` | per-institution | Provider `x-api-key` values (28) |

@@ -102,7 +102,7 @@ ai-core `:8000/docs`.
 
 ## Request flow (POST /v1/scoring/{bnpl|car-loan|home-loan|sme-lending})
 
-1. `JwtAuthGuard` — partner JWT from `POST /v1/auth/token` (single client id/secret from env).
+1. `JwtAuthGuard` — access token from `POST /v1/auth/token`, issued for a fintech's client ID and secret (`fintech` table, secret stored as a SHA-256 hash). The guard sets `req.fintech` (`@CurrentFintech()`). Platform-core seeds a demo fintech on start-up: `dev-partner` / `dev-secret-change-me` locally, `DEMO_FINTECH_CLIENT_ID`/`DEMO_FINTECH_CLIENT_SECRET` when `NODE_ENV=production`.
 2. `ConnectionsValidatorService` — every domain in `use_case_config.json[useCase].domains` must be present in
    `dataHolderConnections`; institutions must exist in `institution-registry.json`.
 3. `ConsentService.assertBankingReceipts` — each **banking** connection needs a `consents[]` entry whose consent is

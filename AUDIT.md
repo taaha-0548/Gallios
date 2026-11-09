@@ -63,7 +63,6 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S7 | Medium | Receipt check-then-spend is not atomic (double spend) |
 | S8 | Medium | Debug aggregate route never spends receipts (replay while enabled) |
 | S9 | Medium | connector-stubs `/v1/fetch` has no authentication |
-| S10 | Low | Non-constant-time secret comparisons |
 | S11 | Low | Frontend route guard is a client-set cookie hint |
 | S12 | Low | Normalizer passes raw provider records through (data minimization) |
 | B2 | High | README stack and `pnpm dev`: scores are hardcoded stubs (`AI_CORE_STUB_MODE=golden`) |
@@ -94,6 +93,11 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 ## P. Product and API shape
 
 ### P1 — No fintech-facing open API (Plaid-style) · Critical · Read
+
+**Status:** fintech accounts have started (#23). Access tokens now come from a `fintech` table (client ID, hashed secret),
+with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. Still open: sign-up, rotation,
+subscriptions, per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
+before this change.
 
 **Evidence**
 - One hardcoded partner: `apps/platform-core/src/auth/auth.controller.ts:101-103` compares the body to a single
@@ -339,18 +343,6 @@ Require a service token from platform-core (shared secret header compared in con
 Stop publishing 8080 on the host except in dev.
 
 **Done when** `/v1/fetch` without the service credential returns 401.
-
-### S10 — Non-constant-time secret comparisons · Low · Read
-
-**Evidence**
-`apps/platform-core/src/auth/auth.controller.ts:103` (`!==` on the client secret);
-`libs/provider-common/src/auth/api-key.guard.ts:18`.
-
-**Suggested fix**
-Use `crypto.timingSafeEqual` with a length check (the pattern already exists in `consent/bank-callback.guard.ts`).
-After P1, compare a hash of the client secret instead.
-
-**Done when** no secret is compared with `===` / `!==`.
 
 ### S11 — Frontend route guard is a client-set cookie hint · Low · Read
 
@@ -706,4 +698,4 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 5. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
    Link flow, client registry), then P2 (Link UI + developer console), then P3 (SRS update).
 6. **AI credibility:** A1, A4, A3, A2.
-7. **Cleanup:** E2, E3, B7, B8, B9–B14, S10–S12, E4–E6.
+7. **Cleanup:** E2, E3, B7, B8, B9–B14, S11–S12, E4–E6.
