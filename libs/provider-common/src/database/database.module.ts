@@ -1,10 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Module, type Type } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { EntitySchema } from 'typeorm';
 
 @Module({})
 export class DatabaseModule {
-  static forRoot(entities: (Function | EntitySchema)[]) {
+  static forRoot(entities: (Type<unknown> | EntitySchema)[]) {
     return TypeOrmModule.forRoot({
       type: 'postgres',
       host: process.env.DB_HOST ?? 'localhost',
@@ -21,7 +21,7 @@ export class DatabaseModule {
     });
   }
 
-  static forFeature(entities: (Function | EntitySchema)[]) {
+  static forFeature(entities: (Type<unknown> | EntitySchema)[]) {
     return TypeOrmModule.forFeature(entities);
   }
 }

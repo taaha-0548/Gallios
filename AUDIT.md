@@ -84,7 +84,6 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | A2 | Medium | Rules effectively decide; the model only acts when it agrees |
 | A3 | Medium | LangGraph is a one-hop router; SRS's parallel rules+ML design is not implemented |
 | A4 | Medium | "Explainability" is LLM narration, not reason codes |
-| E1 | Medium | Lint is a no-op in 6 packages, and CI doesn't run it |
 | E2 | Medium | TypeORM `synchronize: true` everywhere, no migrations |
 | E3 | Medium | Docs bloat and drift |
 | E4 | Low | ~14 MB of video committed to git |
@@ -653,18 +652,6 @@ text mentions no other factors.
 
 ## E. Engineering hygiene
 
-### E1 — Lint is a no-op, and CI doesn't run it · Medium · Read
-
-**Evidence**
-`"lint": "echo \"lint skipped\""` in `apps/platform-core`, `apps/connector-stubs`, `libs/provider-common`,
-`packages/{use-case-config,http-logging,connector-contracts}`. CI (`.github/workflows/ci.yml`, #20) already builds and
-runs every test suite on each PR, so only lint is left: the "Lint runs in CI" ticket (#21).
-
-**Suggested fix**
-Add ESLint with a minimal config for the Nest packages, and a lint step to the CI workflow.
-
-**Done when** every PR runs lint as well as the build and tests, and the badge is green.
-
 ### E2 — `synchronize: true` everywhere, no migrations · Medium · Read
 
 **Evidence**
@@ -737,8 +724,7 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 1. **Make it run honestly:** B1, B2, B6 (the stack starts and scores are real).
 2. **Stop lying in records and outputs:** B3, B5, B4.
 3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
-4. **Lint in CI before the big refactor:** E1.
-5. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
+4. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
    Link flow, client registry), then P2 (Link UI + developer console), then P3 (SRS update).
-6. **AI credibility:** A1, A4, A3, A2.
-7. **Cleanup:** E2, E3, B7, B8, B9–B14, S10–S12, E4–E6.
+5. **AI credibility:** A1, A4, A3, A2.
+6. **Cleanup:** E2, E3, B7, B8, B9–B14, S10–S12, E4–E6.

@@ -47,6 +47,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check use-case config
         run: pnpm verify:config
+      # ESLint in the six Nest and library packages. The portal's `next lint` has no config yet, so it is left out.
+      - run: pnpm lint
       - run: pnpm build
       - run: pnpm test
       - name: platform-core e2e

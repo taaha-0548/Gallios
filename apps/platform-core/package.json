@@ -8,7 +8,7 @@
     "start:prod": "node dist/main.js",
     "test": "jest --testPathPattern=\\.spec\\.ts$",
     "test:e2e": "jest --config jest.e2e.json --runInBand --forceExit",
-    "lint": "echo \"lint skipped\"",
+    "lint": "eslint .",
     "seed:staff": "ts-node -r tsconfig-paths/register src/staff-auth/seed-staff-users.ts"
   },
   "dependencies": {
