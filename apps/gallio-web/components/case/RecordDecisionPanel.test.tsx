@@ -76,4 +76,10 @@ describe('RecordDecisionPanel', () => {
     expect(screen.getByText('Approved by Aisha K.')).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
+
+  it('ends the sentence with one full stop after a name that does not end in one', () => {
+    const decided = { ...referDecision(), decidedAt: '2026-09-27T10:00:00+05:00', decidedBy: 'Aisha Khan', decidedAction: 'approve' as const };
+    render(<RecordDecisionPanel decision={decided} onRecord={vi.fn()} />);
+    expect(screen.getByText('Approved by Aisha Khan.')).toBeInTheDocument();
+  });
 });

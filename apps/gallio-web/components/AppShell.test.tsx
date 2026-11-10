@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AppShell } from './AppShell';
 import { setStaffSession, clearStaffSession } from '@/lib/session';
@@ -7,6 +7,10 @@ import { setStaffSession, clearStaffSession } from '@/lib/session';
 // items are icon buttons identified by aria-label/title, not visible text,
 // and the signed-in staff member is an avatar-initials button rather than
 // a visible name (the full name only appears inside its dropdown menu).
+// Phones get a bottom tab bar and a top-bar account button as well, and jsdom
+// applies no CSS, so both layouts render: these tests look inside the rail.
+const rail = () => within(screen.getByRole('complementary'));
+
 describe('AppShell', () => {
   beforeEach(() => {
     clearStaffSession();
@@ -19,13 +23,13 @@ describe('AppShell', () => {
   it('renders every icon-rail item', () => {
     render(<AppShell><div>content</div></AppShell>);
     for (const label of ['Home', 'Queue', 'New application', 'Decision flow', 'Analytics', 'Consents']) {
-      expect(screen.getByLabelText(label)).toBeInTheDocument();
+      expect(rail().getByLabelText(label)).toBeInTheDocument();
     }
   });
 
   it('renders the signed-in staff member as an initials avatar', () => {
     render(<AppShell><div>content</div></AppShell>);
-    const trigger = screen.getByLabelText('Account menu');
+    const trigger = rail().getByLabelText('Account menu');
     expect(trigger).toBeInTheDocument();
     expect(trigger).toHaveTextContent('AK');
   });
