@@ -102,6 +102,7 @@ async function bootAuthModule(env: { NODE_ENV: string | undefined; JWT_SECRET: s
   setEnv('JWT_SECRET', env.JWT_SECRET);
   let authModule: typeof import('./auth.module').AuthModule | undefined;
   jest.isolateModules(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- isolateModules needs a synchronous load
     authModule = (require('./auth.module') as typeof import('./auth.module')).AuthModule;
   });
   await Test.createTestingModule({ imports: [authModule!] }).compile();

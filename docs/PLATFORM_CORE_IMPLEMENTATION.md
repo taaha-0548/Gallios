@@ -355,7 +355,7 @@ Stub must **not** block local E2E when AI Core container is omitted from Compose
 **`POST /v1/auth/token`** (public):
 
 - Request: `{ clientId, clientSecret }` (or API key pair — team convention)
-- v1 validation: compare to env `AUTH_CLIENT_ID` / `AUTH_CLIENT_SECRET` (or JSON map in env)
+- v1 validation: look the client ID up in the platform database and compare a hash of the secret (`fintech` table)
 - Response: `{ accessToken, expiresIn }` JWT signed with `JWT_SECRET`
 - JWT claims: `sub` = partnerId, `iat`, `exp`
 
@@ -469,7 +469,7 @@ Do **not** use 403 for holder consent denial.
 | Variable | Service | Required | Description |
 |----------|---------|----------|-------------|
 | `JWT_SECRET` | platform-core | yes | JWT signing |
-| `AUTH_CLIENT_ID` / `AUTH_CLIENT_SECRET` | platform-core | dev | Token endpoint |
+| `DEMO_FINTECH_CLIENT_ID` / `DEMO_FINTECH_CLIENT_SECRET` | platform-core | hosted | Demo fintech seeded for the token endpoint (local: well-known dev pair) |
 | `CONNECTOR_STUB_BASE_URL` | platform-core | yes | e.g. `http://connector-stubs:8080` |
 | `REDIS_URL` | platform-core | yes | e.g. `redis://redis:6379` |
 | `SCORE_CACHE_TTL_SECONDS` | platform-core | no | Default 86400 |

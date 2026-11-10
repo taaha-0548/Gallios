@@ -93,16 +93,18 @@ node --test tooling/scripts/platform-db-env.test.mjs   # not part of pnpm test
 cd apps/ai-core && pip install -r requirements-train.txt && python scripts/train_models.py
 ```
 
-`lint` is a no-op (`echo "lint skipped"`) in most packages. CI (`.github/workflows/ci.yml`) builds and tests every PR and
-every push to `dev`, `dev_shazan` and `main`, but doesn't run lint, or anything that needs the providers, the connector
-or ai-core running. Its platform-core e2e step needs a Postgres: locally, point `DB_*` at one.
+`pnpm lint` runs ESLint (one shared `eslint.config.mjs` at the root) in platform-core, connector-stubs, provider-common,
+use-case-config, http-logging and connector-contracts. It skips gallio-web, whose `next lint` has no config yet. CI
+(`.github/workflows/ci.yml`) lints, builds and tests every PR and every push to `dev`, `dev_shazan` and `main`, but
+doesn't run anything that needs the providers, the connector or ai-core running. Its platform-core e2e step needs a
+Postgres: locally, point `DB_*` at one.
 
 Swagger: platform-core `:3000/docs` (+ `/docs/export`), connector `:8080/docs`, each provider `:30xx/docs`,
 ai-core `:8000/docs`.
 
 ## Request flow (POST /v1/scoring/{bnpl|car-loan|home-loan|sme-lending})
 
-1. `JwtAuthGuard` — partner JWT from `POST /v1/auth/token` (single client id/secret from env).
+1. `JwtAuthGuard` — access token from `POST /v1/auth/token`, issued for a fintech's client ID and secret (`fintech` table, secret stored as a SHA-256 hash). The guard sets `req.fintech` (`@CurrentFintech()`). Platform-core seeds a demo fintech on start-up: `dev-partner` / `dev-secret-change-me` locally, `DEMO_FINTECH_CLIENT_ID`/`DEMO_FINTECH_CLIENT_SECRET` when `NODE_ENV=production`.
 2. `ConnectionsValidatorService` — every domain in `use_case_config.json[useCase].domains` must be present in
    `dataHolderConnections`; institutions must exist in `institution-registry.json`.
 3. `ConsentService.assertBankingReceipts` — each **banking** connection needs a `consents[]` entry whose consent is
@@ -113,8 +115,8 @@ ai-core `:8000/docs`.
    `loanContext`, `vehicleDetails`, `propertyDetails`, `applicantFinancials`.
 6. `ScoreCacheService` — SHA-256 of use case + variants + `SCORING_ENGINE` + canonical aggregatedData (minus
    `correlationId`/`fetchedAt`/`timestamp`). **Cache is checked after the provider fetch**, so a hit only skips ai-core.
-7. On miss → ai-core (`HttpAiCoreClient`, 12 s timeout, 1 retry) unless `AI_CORE_STUB_MODE=golden`, in which case
-   `StubAiCoreClient` returns **hardcoded** scores.
+7. On miss → ai-core (`HttpAiCoreClient`, 12 s timeout, 1 retry) unless `AI_CORE_STUB_MODE=golden` (tests
+   only; platform-core warns at startup), in which case `StubAiCoreClient` returns **hardcoded** scores.
 8. Banking receipt marked used (single-use), audit row written to `scoring_audit_log` (fire-and-forget).
 
 Banking consent: staff `POST /v1/consents` (partner JWT + `x-staff-token`) → platform asks the bank stub to start OTP →
@@ -163,8 +165,6 @@ the commit message and update or remove its entry when it's fixed. The requireme
 - `docker-compose.yml` runs platform-core with `NODE_ENV=development`: it accepts the local-only `JWT_SECRET` from
   `.env.example`, and its 500 responses carry internal error messages. The image defaults to `NODE_ENV=production`, as
   on Render, where `auth.module.ts` refuses that default `JWT_SECRET`. An empty one is refused in every mode.
-- `.env.example` and `pnpm dev` both default `AI_CORE_STUB_MODE=golden` → platform-core returns **hardcoded** scores
-  even when ai-core is running (also in Docker, since `stack:up` passes `--env-file .env`). Set it to `live`.
 - `POST /internal/debug/aggregate` only works with `ENABLE_DEBUG_ROUTES=true` (default true under `pnpm dev`,
   false in Docker/Render). It does not spend consent receipts.
 - `HOLDER_HTTP_TIMEOUT_MS` / `CONNECTOR_LATENCY_MS_*` are passed in compose but never read by connector-stubs.

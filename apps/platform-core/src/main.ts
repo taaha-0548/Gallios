@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
+import { configureCors } from './common/cors';
 import { loadExportOpenApiDocument } from './swagger/load-export-openapi';
 
 async function bootstrap() {
@@ -15,13 +16,7 @@ async function bootstrap() {
   const { json } = await import('express');
   app.use(json({ limit: process.env.BODY_LIMIT ?? '256kb' }));
 
-  // Dev/PoC only: allows browser-based tools (e.g. apps/gallio-web) running on a
-  // different origin/port to call this API directly. Tighten to an explicit allow-list
-  // (CORS_ALLOWED_ORIGINS) before any production deployment.
-  app.enableCors({
-    origin: process.env.CORS_ALLOWED_ORIGINS?.split(',') ?? true,
-    credentials: true,
-  });
+  configureCors(app);
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -88,8 +83,11 @@ All **28** providers: ports **3001–3028** (\`/docs\` on each). **All domain \`
 Registry: \`infra/docker/institution-registry.json\`.
 
 ## Rate Limiting
-- **100 requests / 60 seconds** per client IP (configurable via \`THROTTLE_TTL\` / \`THROTTLE_LIMIT\` env vars).
-- Exceeded requests receive \`429 Too Many Requests\` with a \`Retry-After\` header.
+- **Product API calls** (scoring, consents, applications) are limited per fintech: **100 requests / 60 seconds** by
+  default, one allowance across all of the fintech's products (\`FINTECH_THROTTLE_LIMIT\`).
+- **Sign-up, sign-in and the token call** are limited per client IP (\`THROTTLE_TTL\` / \`THROTTLE_LIMIT\`, and the
+  stricter limits stated on each call).
+- Exceeded requests receive \`429 Too Many Requests\` (\`TOO_MANY_REQUESTS\`) with a \`Retry-After\` header.
 
 ## Error Response Shape
 All errors follow a standardized envelope:
@@ -119,6 +117,15 @@ All errors follow a standardized envelope:
       },
       'JWT-auth',
     )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Developer session from POST /v1/developer/session. Not an access token.',
+      },
+      'developer-session',
+    )
     .addApiKey(
       {
         type: 'apiKey',
@@ -134,6 +141,8 @@ All errors follow a standardized envelope:
       'Banking AIS consent: create pending grant, poll status, bank callback, revoke. ' +
         'Allow UI is on the bank host, not this API. Pending ~48h vs access receipt 15–60 min.',
     )
+    .addTag('Fintechs', 'Sign a fintech up and get its sandbox credentials')
+    .addTag('Developer', 'Developer sign-in, the fintech account view and secret rotation')
     .addTag('Scoring', 'Risk scoring endpoints for BNPL, Car Loan, Home Loan, and SME Lending')
     .addTag('Health', 'Platform Core liveness check')
     .addTag(

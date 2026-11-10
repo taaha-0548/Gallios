@@ -57,16 +57,14 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S1 | Critical | Non-banking domains are fetched with no consent at all |
 | S2 | Critical | Consent receipts are not bound to the customer (or the bank) at the bank or connector |
 | S3 | High | Inverted trust model: the aggregator mints the token the bank trusts, with one shared HMAC secret |
-| S4 | High | Partner client secret shipped in the browser bundle; CORS allows any origin |
+| S4 | High | Partner client secret shipped in the browser bundle (the CORS half is fixed) |
 | S5 | High | Staff login fails open to a mock session when the backend is unreachable |
 | S6 | Medium | Staff JWT, receipt and callback secrets silently fall back to public defaults in production |
 | S7 | Medium | Receipt check-then-spend is not atomic (double spend) |
 | S8 | Medium | Debug aggregate route never spends receipts (replay while enabled) |
 | S9 | Medium | connector-stubs `/v1/fetch` has no authentication |
-| S10 | Low | Non-constant-time secret comparisons |
 | S11 | Low | Frontend route guard is a client-set cookie hint |
 | S12 | Low | Normalizer passes raw provider records through (data minimization) |
-| B2 | High | README stack and `pnpm dev`: scores are hardcoded stubs (`AI_CORE_STUB_MODE=golden`) |
 | B3 | High | Audit log records `200_ok` for every source, including failed ones |
 | B4 | High | EMI ignores interest in all 8 scorers; DBR badly understated |
 | B5 | Medium | LLM error text is returned to clients and cached for 24h |
@@ -82,7 +80,6 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | A2 | Medium | Rules effectively decide; the model only acts when it agrees |
 | A3 | Medium | LangGraph is a one-hop router; SRS's parallel rules+ML design is not implemented |
 | A4 | Medium | "Explainability" is LLM narration, not reason codes |
-| E1 | Medium | Lint is a no-op in 6 packages, and CI doesn't run it |
 | E2 | Medium | TypeORM `synchronize: true` everywhere, no migrations |
 | E3 | Medium | Docs bloat and drift |
 | E4 | Low | ~14 MB of video committed to git |
@@ -94,6 +91,12 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 ## P. Product and API shape
 
 ### P1 — No fintech-facing open API (Plaid-style) · Critical · Read
+
+**Status:** fintech accounts have started (#23, #24). Access tokens now come from a `fintech` table (client ID, hashed secret),
+with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. A fintech can sign itself up with
+`POST /v1/fintechs` and get sandbox credentials (#24). A developer signs in and rotates the secret (#25). A fintech subscribes to any of the four products and calls only those (#26). The operator can disable and re-enable a fintech with a script (OPS-4, #27).
+Still open: per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
+before this change.
 
 **Evidence**
 - One hardcoded partner: `apps/platform-core/src/auth/auth.controller.ts:101-103` compares the body to a single
@@ -241,12 +244,14 @@ with the shared secret (platform, connector, any of the 5 banks) can forge conse
 **Done when** no secret is shared between platform-core and providers for consent, providers only trust tokens they
 issued, and the consent flow is a redirect + code exchange.
 
-### S4 — Partner client secret in the browser; permissive CORS · High · Read
+### S4 — Partner client secret in the browser · High · Read
+
+**CORS half: fixed (#28).** Browsers may call platform-core only from sites on `CORS_ALLOWED_ORIGINS`; the default list
+is empty. The local setup lists `http://localhost:3030` (`gallio-web`). The browser-secret half stays for spec 6.
 
 **Evidence**
 - `apps/gallio-web/lib/api.ts:37-42`: `fetchJwtToken()` posts `clientId: "dev-partner"`, `clientSecret: "dev-secret-change-me"`
   from client-side code.
-- `apps/platform-core/src/main.ts:21-24`: `origin: CORS_ALLOWED_ORIGINS ?? true` with `credentials: true`.
 
 **Problem**
 Anyone who opens the site can read the secret and mint partner tokens. With S1/S2, that is broad data access.
@@ -254,10 +259,8 @@ Anyone who opens the site can read the secret and mint partner tokens. With S1/S
 **Suggested fix**
 - Browser code never holds a client secret. Use Next.js route handlers (`app/api/*`) as a backend-for-frontend that holds
   the secret server-side, or (after P1) have the browser use only a `link_token`.
-- Default CORS to an explicit allow-list; fail closed when unset in production.
 
-**Done when** `grep -r clientSecret apps/gallio-web` finds nothing in client bundles, and CORS rejects unknown origins
-in production mode.
+**Done when** `grep -r clientSecret apps/gallio-web` finds nothing in client bundles.
 
 ### S5 — Staff login fails open to a mock session · High · Read
 
@@ -340,18 +343,6 @@ Stop publishing 8080 on the host except in dev.
 
 **Done when** `/v1/fetch` without the service credential returns 401.
 
-### S10 — Non-constant-time secret comparisons · Low · Read
-
-**Evidence**
-`apps/platform-core/src/auth/auth.controller.ts:103` (`!==` on the client secret);
-`libs/provider-common/src/auth/api-key.guard.ts:18`.
-
-**Suggested fix**
-Use `crypto.timingSafeEqual` with a length check (the pattern already exists in `consent/bank-callback.guard.ts`).
-After P1, compare a hash of the client secret instead.
-
-**Done when** no secret is compared with `===` / `!==`.
-
 ### S11 — Frontend route guard is a client-set cookie hint · Low · Read
 
 **Evidence**
@@ -381,24 +372,6 @@ Return only the features the scorers read. Check each scorer's inputs before rem
 ---
 
 ## B. Correctness bugs
-
-### B2 — README stack and `pnpm dev`: scores are hardcoded stubs · High · Ran
-
-**Evidence**
-- `.env.example:9` sets `AI_CORE_STUB_MODE=golden`. `pnpm stack:up` passes `--env-file .env`; `docker compose config`
-  shows platform-core resolving `AI_CORE_STUB_MODE: golden`.
-- `tooling/scripts/dev-local.mjs:141` defaults to `golden` too.
-- `apps/platform-core/src/ai-core/ai-core.module.ts:11-12`: golden → `StubAiCoreClient`, which returns fixed scores
-  (`apps/platform-core/src/ai-core/stub-ai-core.client.ts`), even when ai-core is running.
-
-**Problem**
-Following the README produces fake scores that look real (680 BNPL, 720 car, …). The only hint is `reason: stub_golden_mode`.
-
-**Suggested fix**
-Default to `live` in `.env.example` and `dev-local.mjs`. Keep `golden` for unit tests only. Log a loud warning at boot
-when the stub client is selected.
-
-**Done when** the README flow returns `reason` ≠ `stub_golden_mode` and the score varies between test identities.
 
 ### B3 — Audit log records `200_ok` for every source · High · Read
 
@@ -618,18 +591,6 @@ text mentions no other factors.
 
 ## E. Engineering hygiene
 
-### E1 — Lint is a no-op, and CI doesn't run it · Medium · Read
-
-**Evidence**
-`"lint": "echo \"lint skipped\""` in `apps/platform-core`, `apps/connector-stubs`, `libs/provider-common`,
-`packages/{use-case-config,http-logging,connector-contracts}`. CI (`.github/workflows/ci.yml`, #20) already builds and
-runs every test suite on each PR, so only lint is left: the "Lint runs in CI" ticket (#21).
-
-**Suggested fix**
-Add ESLint with a minimal config for the Nest packages, and a lint step to the CI workflow.
-
-**Done when** every PR runs lint as well as the build and tests, and the badge is green.
-
 ### E2 — `synchronize: true` everywhere, no migrations · Medium · Read
 
 **Evidence**
@@ -699,11 +660,9 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 
 ## Suggested order
 
-1. **Make it run honestly:** B2 (scores are real).
-2. **Stop lying in records and outputs:** B3, B5, B4.
-3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
-4. **Lint in CI before the big refactor:** E1.
-5. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
+1. **Stop lying in records and outputs:** B3, B5, B4.
+2. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
+3. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
    Link flow, client registry), then P2 (Link UI + developer console), then P3 (SRS update).
-6. **AI credibility:** A1, A4, A3, A2.
-7. **Cleanup:** E2, E3, B7, B8, B9–B14, S10–S12, E4–E6.
+4. **AI credibility:** A1, A4, A3, A2.
+5. **Cleanup:** E2, E3, B7, B8, B9–B14, S11–S12, E4–E6.

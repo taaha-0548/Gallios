@@ -116,13 +116,13 @@ behaves against the requirement. Missing = not built.
 
 | ID | Requirement | Pri | Status | AUDIT |
 |---|---|---|---|---|
-| ACC-1 | A fintech can register and get its own sandbox credentials without the Gallios team editing config | Must | Missing: one id and secret, shared by every caller, set in env | P1 |
-| ACC-2 | Secrets never reach a browser, and a fintech can rotate its own | Must | Wrong: the portal ships its secret in the browser bundle | S4, S10 |
-| ACC-3 | Sign-up needs no product. A fintech then subscribes to any number of products, whenever it likes, and can call only those. Products will be sold separately; v1 charges nothing (§9) | Should | Missing | P1 |
+| ACC-1 | A fintech can register and get its own sandbox credentials without the Gallios team editing config | Must | Partial: exists through the API: `POST /v1/fintechs` takes a name, email and password and returns sandbox credentials, the secret shown once (#24). Credentials are checked against a fintech table, with a seeded demo fintech and no shared config secret (#23). Missing: the sign-up page, which comes in the developer portal (spec 5) | P1 |
+| ACC-2 | Secrets never reach a browser, and a fintech can rotate its own | Must | Partial: secrets are stored hashed and checked in constant time (S10, fixed in #23). A fintech rotates its own secret through the API: a developer signs in with email and password, and a rotation stops the old secret and every access token issued before it at once (#25). Browsers may call the API only from sites on `CORS_ALLOWED_ORIGINS` (empty by default, so no browser access) (#28). Still wrong: the demo app still ships its secret in the browser bundle until spec 6 | S4 |
+| ACC-3 | Sign-up needs no product. A fintech then subscribes to any number of products, whenever it likes, and can call only those. Products will be sold separately; v1 charges nothing (§9) | Should | Exists | P1 |
 | ACC-4 | Interactive docs cover every call, including the consent flow, with working examples | Must | Partial: Swagger exists; the README example fails | P1, B13 |
 | ACC-5 | Documented sandbox applicants for every product and outcome, including insufficient-data cases and thin-file applicants: a new archetype with years of bank, wallet, telco and bill history and little or no bureau history, built from the fields the stubs already have (Q3) | Must | Partial: 100 seeded people and about 20 businesses exist but aren't documented as a sandbox. The "thin" archetype has short relationships everywhere, so thin-file applicants aren't represented | none |
 | ACC-6 | The developer portal shows the fintech's credentials (never the secret) and a log of its requests (product, outcome, time taken, failed providers) | Should | Missing | P2 |
-| ACC-7 | Rate limits apply per fintech | Could | Partial: global limits only | none |
+| ACC-7 | Rate limits apply per fintech | Could | Exists: product API calls are limited per fintech, 100 a minute by default (`FINTECH_THROTTLE_LIMIT`), one allowance across all its products. Sign-up, sign-in and the token call stay limited per IP address (#29) | none |
 
 ### CON: Consent (OFDP L2)
 
@@ -170,7 +170,7 @@ behaves against the requirement. Missing = not built.
 | OPS-1 | Errors use stable codes a fintech can handle | Must | Exists | none |
 | OPS-2 | The fintech is notified when a consent completes, is revoked or expires, and when an assessment is ready | Should | Missing | P1 |
 | OPS-3 | Every data pull leaves an audit record: which fintech, whose data, which consent, which institution, and the real outcome (success, failed, refused) | Must | Wrong: every source is recorded as successful, and non-banking pulls have no consent to record | B3, S1 |
-| OPS-4 | The operator can disable and re-enable a fintech (a script is fine for v1) | Should | Missing | P1 |
+| OPS-4 | The operator can disable and re-enable a fintech (a script is fine for v1) | Should | Exists: the `fintechs` script (README); a disabled fintech gets `FINTECH_DISABLED` for a token and for its existing access tokens (#27) | P1 |
 | OPS-5 | The operator can see failure rates per provider | Could | Missing | none |
 
 ### DEM: Demo
@@ -178,7 +178,7 @@ behaves against the requirement. Missing = not built.
 | ID | Requirement | Pri | Status | AUDIT |
 |---|---|---|---|---|
 | DEM-1 | The demo fintech app uses only the public API, the consent screens and its own credentials, and is labelled as a demo | Must | Wrong: the portal is a staff tool holding Gallios's secret, and falls back to a mock session when the backend is down | P2, S4, S5 |
-| DEM-2 | The deployed demo shows real backend results, and anything mocked is labelled | Must | Wrong: the deploy runs on client-side mock data, and the default local setup returns hardcoded scores | P2, B2, E6 |
+| DEM-2 | The deployed demo shows real backend results, and anything mocked is labelled | Must | Wrong: the deploy runs on client-side mock data | P2, E6 |
 | DEM-3 | Each product has a scripted demo with three applicants: a low-risk thin-file applicant, a high-risk applicant, and one with insufficient data | Should | Missing | none |
 
 AUDIT items not tied to a requirement are engineering hygiene and don't change scope: S6, S9, S11, B1, B6, B8, B12,
