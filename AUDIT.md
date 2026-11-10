@@ -57,7 +57,7 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S1 | Critical | Non-banking domains are fetched with no consent at all |
 | S2 | Critical | Consent receipts are not bound to the customer (or the bank) at the bank or connector |
 | S3 | High | Inverted trust model: the aggregator mints the token the bank trusts, with one shared HMAC secret |
-| S4 | High | Partner client secret shipped in the browser bundle; CORS allows any origin |
+| S4 | High | Partner client secret shipped in the browser bundle (the CORS half is fixed) |
 | S5 | High | Staff login fails open to a mock session when the backend is unreachable |
 | S6 | Medium | Staff JWT, receipt and callback secrets silently fall back to public defaults in production |
 | S7 | Medium | Receipt check-then-spend is not atomic (double spend) |
@@ -246,12 +246,14 @@ with the shared secret (platform, connector, any of the 5 banks) can forge conse
 **Done when** no secret is shared between platform-core and providers for consent, providers only trust tokens they
 issued, and the consent flow is a redirect + code exchange.
 
-### S4 — Partner client secret in the browser; permissive CORS · High · Read
+### S4 — Partner client secret in the browser · High · Read
+
+**CORS half: fixed (#28).** Browsers may call platform-core only from sites on `CORS_ALLOWED_ORIGINS`; the default list
+is empty. The local setup lists `http://localhost:3030` (`gallio-web`). The browser-secret half stays for spec 6.
 
 **Evidence**
 - `apps/gallio-web/lib/api.ts:37-42`: `fetchJwtToken()` posts `clientId: "dev-partner"`, `clientSecret: "dev-secret-change-me"`
   from client-side code.
-- `apps/platform-core/src/main.ts:21-24`: `origin: CORS_ALLOWED_ORIGINS ?? true` with `credentials: true`.
 
 **Problem**
 Anyone who opens the site can read the secret and mint partner tokens. With S1/S2, that is broad data access.
@@ -259,10 +261,8 @@ Anyone who opens the site can read the secret and mint partner tokens. With S1/S
 **Suggested fix**
 - Browser code never holds a client secret. Use Next.js route handlers (`app/api/*`) as a backend-for-frontend that holds
   the secret server-side, or (after P1) have the browser use only a `link_token`.
-- Default CORS to an explicit allow-list; fail closed when unset in production.
 
-**Done when** `grep -r clientSecret apps/gallio-web` finds nothing in client bundles, and CORS rejects unknown origins
-in production mode.
+**Done when** `grep -r clientSecret apps/gallio-web` finds nothing in client bundles.
 
 ### S5 — Staff login fails open to a mock session · High · Read
 

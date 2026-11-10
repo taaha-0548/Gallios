@@ -89,6 +89,8 @@ services:
       AI_CORE_URL: http://ai-core:8000
       SCORING_ENGINE: ${SCORING_ENGINE:-ml}                 # part of the score-cache key; set it the same as for ai-core
       ENABLE_DEBUG_ROUTES: ${ENABLE_DEBUG_ROUTES:-false}
+      # The sites a browser may call this API from. Local default: gallio-web.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3030}
       # Not "postgres": platform-core is on both networks and the providers' Postgres has that alias too, so the name
       # resolved to either database and the login failed at random. This name exists only on the platform network.
       # Not taken from PLATFORM_DB_HOST/PLATFORM_DB_PORT either: in .env those are the host's way in (localhost:5433),
