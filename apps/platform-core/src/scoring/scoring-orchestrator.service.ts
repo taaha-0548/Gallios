@@ -83,9 +83,10 @@ export class ScoringOrchestratorService {
             );
           }
           return { domain, institutionId, fragment };
-        } catch (err: any) {
+        } catch (err: unknown) {
           clearTimeout(timer);
-          const statusText = err?.status ? `${err.status}_degraded` : 'degraded';
+          const status = (err as { status?: number } | null)?.status;
+          const statusText = status ? `${status}_degraded` : 'degraded';
           dataSourcesStatus.push({ domain, institutionId, status: statusText });
           return { domain, institutionId, fragment: null };
         }
@@ -131,9 +132,9 @@ export class ScoringOrchestratorService {
       useCase,
       dataSources: dataSourcesStatus,
       cacheResult,
-      riskSegment: (riskAssessment as any).riskSegment ?? null,
-      creditScore: (riskAssessment as any).creditScore ?? null,
-      flags: (riskAssessment as any).flags ?? null,
+      riskSegment: (riskAssessment.riskSegment as string | undefined) ?? null,
+      creditScore: (riskAssessment.creditScore as number | undefined) ?? null,
+      flags: (riskAssessment.flags as string[] | undefined) ?? null,
       reason: result.reason ?? 'unknown',
       durationMs,
     }).catch(() => {});
