@@ -1,4 +1,11 @@
-import { ConflictException, ForbiddenException, Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { getUseCaseKeys } from '@gallio/use-case-config';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
@@ -11,6 +18,14 @@ import { FintechEntity } from './fintech.entity';
 import { hashSecret, secretMatchesHash } from './secret-hash';
 
 export type FintechIdentity = { id: string; clientId: string };
+
+/** The operator has disabled this fintech: no new access tokens, and the ones it holds stop working. */
+export function fintechDisabled(): ForbiddenException {
+  return new ForbiddenException({
+    code: 'FINTECH_DISABLED',
+    message: 'This fintech has been disabled. Contact Gallios.',
+  });
+}
 
 /** The fintech these credentials belong to, and the credentials version they hold now (an access token carries it). */
 export type AuthenticatedFintech = FintechIdentity & { credentialsVersion: number };
@@ -96,14 +111,24 @@ export class FintechAccountsService implements OnApplicationBootstrap {
     this.logger.log(`demo developer ready: ${demo.email}`);
   }
 
-  /** The fintech these credentials belong to, or null. */
+  /**
+   * The fintech these credentials belong to, or null for wrong credentials. Throws FINTECH_DISABLED for a disabled
+   * fintech, but only once the secret has matched, so a wrong guess learns nothing about the account.
+   */
   async authenticate(clientId: unknown, clientSecret: unknown): Promise<AuthenticatedFintech | null> {
     if (typeof clientId !== 'string' || typeof clientSecret !== 'string' || !clientId || !clientSecret) return null;
     const fintech = await this.fintechs.findOne({ where: { clientId } });
     const matches = secretMatchesHash(clientSecret, fintech?.secretHash ?? NO_SUCH_FINTECH_HASH);
-    return fintech && matches
-      ? { id: fintech.id, clientId: fintech.clientId, credentialsVersion: fintech.credentialsVersion }
-      : null;
+    if (!fintech || !matches) return null;
+    if (fintech.status === 'disabled') throw fintechDisabled();
+    return { id: fintech.id, clientId: fintech.clientId, credentialsVersion: fintech.credentialsVersion };
+  }
+
+  /** Checked on every call an access token makes, so a disable takes effect at once. */
+  async assertActive(fintechId: string): Promise<void> {
+    const fintech = await this.fintechs.findOne({ where: { id: fintechId }, select: { id: true, status: true } });
+    if (!fintech) throw new UnauthorizedException();
+    if (fintech.status === 'disabled') throw fintechDisabled();
   }
 
   /** Whether an access token issued under this credentials version still works, which is false once the secret is rotated. */

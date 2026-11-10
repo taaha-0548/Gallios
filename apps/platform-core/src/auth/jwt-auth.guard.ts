@@ -14,7 +14,8 @@ import { ACCESS_TOKEN_TYPE } from './token-types';
 
 /**
  * Guards the product API. The token must be an access token (not a developer session) for a fintech, and issued under
- * the fintech's current credentials version, so a rotation cuts off every earlier token.
+ * the fintech's current credentials version, so a rotation cuts off every earlier token. A disabled fintech is refused
+ * with FINTECH_DISABLED on every call, and its tokens work again once it is re-enabled.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -38,6 +39,7 @@ export class JwtAuthGuard implements CanActivate {
     if (!(await this.fintechAccounts.isCredentialsCurrent(claims.fintechId, claims.credentialsVersion))) {
       throw new UnauthorizedException();
     }
+    await this.fintechAccounts.assertActive(claims.fintechId);
     req.user = claims;
     req.fintech = { id: claims.fintechId, clientId: claims.clientId } satisfies FintechIdentity;
     return true;

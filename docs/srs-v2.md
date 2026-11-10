@@ -170,7 +170,7 @@ behaves against the requirement. Missing = not built.
 | OPS-1 | Errors use stable codes a fintech can handle | Must | Exists | none |
 | OPS-2 | The fintech is notified when a consent completes, is revoked or expires, and when an assessment is ready | Should | Missing | P1 |
 | OPS-3 | Every data pull leaves an audit record: which fintech, whose data, which consent, which institution, and the real outcome (success, failed, refused) | Must | Wrong: every source is recorded as successful, and non-banking pulls have no consent to record | B3, S1 |
-| OPS-4 | The operator can disable and re-enable a fintech (a script is fine for v1) | Should | Missing | P1 |
+| OPS-4 | The operator can disable and re-enable a fintech (a script is fine for v1) | Should | Exists: the `fintechs` script (README); a disabled fintech gets `FINTECH_DISABLED` for a token and for its existing access tokens (#27) | P1 |
 | OPS-5 | The operator can see failure rates per provider | Could | Missing | none |
 
 ### DEM: Demo

@@ -1,4 +1,4 @@
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { FintechAccountsService } from '../fintech-accounts/fintech-accounts.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -7,12 +7,17 @@ describe('JwtAuthGuard', () => {
   let guard: JwtAuthGuard;
   let jwtService: JwtService;
   let isCredentialsCurrent: jest.Mock;
+  let assertActive: jest.Mock;
   const accessClaims = { typ: 'access', sub: 'fintech-1', fintechId: 'fintech-1', clientId: 'dev-partner', credentialsVersion: 1 };
 
   beforeEach(() => {
     jwtService = new JwtService({ secret: 'test-secret' });
     isCredentialsCurrent = jest.fn().mockResolvedValue(true);
-    guard = new JwtAuthGuard(jwtService, { isCredentialsCurrent } as unknown as FintechAccountsService);
+    assertActive = jest.fn().mockResolvedValue(undefined);
+    guard = new JwtAuthGuard(jwtService, {
+      isCredentialsCurrent,
+      assertActive,
+    } as unknown as FintechAccountsService);
   });
 
   function createMockContext(authorizationHeader?: string): ExecutionContext {
@@ -35,6 +40,7 @@ describe('JwtAuthGuard', () => {
     const canActivate = await guard.canActivate(context);
     expect(canActivate).toBe(true);
     expect(isCredentialsCurrent).toHaveBeenCalledWith('fintech-1', 1);
+    expect(assertActive).toHaveBeenCalledWith('fintech-1');
 
     const req = context.switchToHttp().getRequest();
     expect(req.fintech).toEqual({ id: 'fintech-1', clientId: 'dev-partner' });
@@ -84,5 +90,13 @@ describe('JwtAuthGuard', () => {
   it('should throw UnauthorizedException when token is invalid or expired', async () => {
     const context = createMockContext('Bearer invalid-jwt-token');
     await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('should pass on the refusal when the fintech is disabled, and not attach it to the request', async () => {
+    assertActive.mockRejectedValue(new ForbiddenException());
+    const context = createMockContext(`Bearer ${jwtService.sign(accessClaims)}`);
+
+    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+    expect(context.switchToHttp().getRequest().fintech).toBeUndefined();
   });
 });
