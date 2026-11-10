@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Hybrid dev: Redis + connector-stubs + the platform Postgres (:5433) in Docker, platform-core on host (nest --watch).
- * Gallios providers and their Postgres: start separately (pnpm providers:up:lite).
+ * Hybrid dev: Redis + connector-stubs + ai-core + the platform Postgres (:5433) in Docker, platform-core on host
+ * (nest --watch). Gallios providers and their Postgres: start separately (pnpm providers:up:lite).
  *
  *   pnpm dev
  *   DEV_CONNECTOR_WATCH=1 pnpm dev   # connector also hot-reloads (dev Dockerfile)
@@ -115,12 +115,12 @@ if (!skipDocker) {
     compose.push('-f', join(root, 'infra/docker/docker-compose.dev.yml'));
   }
 
-  const upArgs = [...compose, 'up', '-d', 'redis', 'connector-stubs', 'postgres'];
+  const upArgs = [...compose, 'up', '-d', 'redis', 'connector-stubs', 'ai-core', 'postgres'];
   if (process.env.DEV_CONNECTOR_WATCH === '1') {
     upArgs.push('--build');
   }
 
-  console.log('[dev] starting redis + connector-stubs + platform Postgres in Docker…');
+  console.log('[dev] starting redis + connector-stubs + ai-core + platform Postgres in Docker…');
   run('docker', upArgs);
 
   warnIfNoProviders();
@@ -139,7 +139,7 @@ const env = {
   ...process.env,
   CONNECTOR_STUB_BASE_URL: process.env.CONNECTOR_STUB_BASE_URL ?? 'http://localhost:8080',
   REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
-  AI_CORE_STUB_MODE: process.env.AI_CORE_STUB_MODE ?? 'golden',
+  AI_CORE_STUB_MODE: process.env.AI_CORE_STUB_MODE ?? 'live',
   AI_CORE_URL: process.env.AI_CORE_URL ?? 'http://localhost:8000',
   ENABLE_DEBUG_ROUTES: process.env.ENABLE_DEBUG_ROUTES ?? 'true',
   JWT_SECRET: process.env.JWT_SECRET ?? 'change-me-local-only',
