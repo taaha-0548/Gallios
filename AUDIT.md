@@ -66,7 +66,6 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S10 | Low | Non-constant-time secret comparisons |
 | S11 | Low | Frontend route guard is a client-set cookie hint |
 | S12 | Low | Normalizer passes raw provider records through (data minimization) |
-| B1 | High | README stack: platform-core refuses to start (default `JWT_SECRET`) |
 | B2 | High | README stack and `pnpm dev`: scores are hardcoded stubs (`AI_CORE_STUB_MODE=golden`) |
 | B3 | High | Audit log records `200_ok` for every source, including failed ones |
 | B4 | High | EMI ignores interest in all 8 scorers; DBR badly understated |
@@ -382,24 +381,6 @@ Return only the features the scorers read. Check each scorer's inputs before rem
 ---
 
 ## B. Correctness bugs
-
-### B1 — README stack: platform-core refuses to start · High · Ran
-
-**Evidence**
-Followed README Option B on 2026-11-07 (`cp .env.example .env`, lite providers, `docker:up`). platform-core crash-looped:
-```
-Error: Refusing to start in production with the default JWT_SECRET. Set a strong random secret via JWT_SECRET.
-    at resolveJwtSecret (/app/apps/platform-core/dist/auth/auth.module.js:21:15)
-```
-Cause: `infra/docker/docker-compose.yml` sets `NODE_ENV: production`; `.env.example` sets
-`JWT_SECRET=change-me-local-only`; `apps/platform-core/src/auth/auth.module.ts:15` rejects exactly that value in production.
-
-**Suggested fix**
-Local compose should not run as production: use `NODE_ENV: development` (or a `GALLIOS_ENV=local` flag) in the local
-compose file, and keep production hardening for Render. Alternatively, leave `JWT_SECRET` empty in `.env.example` and
-have a `pnpm setup` script generate random local secrets into `.env`.
-
-**Done when** a fresh clone → `cp .env.example .env` → `pnpm stack:up` starts every container, and `curl :3000/v1/health` returns 200.
 
 ### B2 — README stack and `pnpm dev`: scores are hardcoded stubs · High · Ran
 
@@ -719,7 +700,7 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 
 ## Suggested order
 
-1. **Make it run honestly:** B1, B2 (the stack starts and scores are real).
+1. **Make it run honestly:** B2 (scores are real).
 2. **Stop lying in records and outputs:** B3, B5, B4.
 3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
 4. **CI before the big refactor:** E1.

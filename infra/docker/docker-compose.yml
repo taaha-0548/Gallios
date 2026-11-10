@@ -74,7 +74,9 @@ services:
       - "3000:3000"
     environment:
       PORT: "3000"
-      NODE_ENV: production
+      # Development mode, so this local stack runs with the local-only JWT_SECRET from .env.example. The image defaults
+      # to production, as on Render, where platform-core refuses that default.
+      NODE_ENV: development
       HTTP_LOG_ENABLED: ${HTTP_LOG_ENABLED:-true}
       CONNECTOR_STUB_BASE_URL: http://connector-stubs:8080
       REDIS_URL: redis://redis:6379
@@ -91,8 +93,10 @@ services:
       ENABLE_DEBUG_ROUTES: ${ENABLE_DEBUG_ROUTES:-false}
       # Not "postgres": platform-core is on both networks and the providers' Postgres has that alias too, so the name
       # resolved to either database and the login failed at random. This name exists only on the platform network.
-      DB_HOST: ${PLATFORM_DB_HOST:-gallio-postgres}
-      DB_PORT: ${PLATFORM_DB_PORT:-5432}
+      # Not taken from PLATFORM_DB_HOST/PLATFORM_DB_PORT either: in .env those are the host's way in (localhost:5433),
+      # and stack:up passes .env to compose.
+      DB_HOST: gallio-postgres
+      DB_PORT: "5432"
       DB_USER: ${PLATFORM_DB_USER:-platform}
       DB_PASSWORD: ${PLATFORM_DB_PASSWORD:-platform-secret}
       DB_NAME: ${PLATFORM_DB_NAME:-platform_core_db}
