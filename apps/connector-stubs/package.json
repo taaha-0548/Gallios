@@ -7,7 +7,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "test": "jest",
-    "lint": "echo \"lint skipped\""
+    "lint": "eslint ."
   },
   "dependencies": {
     "@gallio/connector-contracts": "workspace:*",

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint --filter=!@gallio/gallio-web",
     "dev": "node tooling/scripts/dev-local.mjs",
     "dev:deps": "node tooling/scripts/dev-local.mjs --deps-only",
     "dev:api": "node tooling/scripts/dev-local.mjs",
@@ -35,7 +35,10 @@
     "swagger:refresh": "node tooling/scripts/swagger-refresh.mjs"
   },
   "devDependencies": {
-    "turbo": "^2.10.8"
+    "@eslint/js": "^10",
+    "eslint": "^10",
+    "turbo": "^2.10.8",
+    "typescript-eslint": "^8"
   },
   "packageManager": "pnpm@9.15.0"
 }

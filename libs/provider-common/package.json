@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "jest --config jest.config.json",
-    "lint": "echo \"lint skipped\""
+    "lint": "eslint ."
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

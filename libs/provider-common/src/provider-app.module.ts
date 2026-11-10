@@ -6,7 +6,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 
 export interface ProviderAppOptions {
-  entities: (Function | EntitySchema)[];
+  entities: (Type<unknown> | EntitySchema)[];
   exportModule: Type<unknown>;
   seedModule?: Type<unknown>;
 }

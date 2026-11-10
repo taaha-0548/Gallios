@@ -21,7 +21,7 @@ import {
   ApiExtraModels,
   getSchemaPath,
 } from '@nestjs/swagger';
-import { ScoringRequestDto, DataHolderConnectionDto } from './dto/scoring-request.dto';
+import { ScoringRequestDto } from './dto/scoring-request.dto';
 
 // ── Response schema classes ────────────────────────────────────────────────
 
