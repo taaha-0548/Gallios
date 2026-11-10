@@ -1,12 +1,14 @@
-import { Body, Controller, Get, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { getUseCaseKeys } from '@gallio/use-case-config';
 import { CurrentDeveloper } from '../auth/current-developer.decorator';
 import { DeveloperSessionGuard } from '../auth/developer-session.guard';
 import { DEVELOPER_SESSION_TTL_SECONDS, DEVELOPER_SESSION_TYPE } from '../auth/token-types';
 import { DEMO_DEVELOPER_EMAIL, DEMO_DEVELOPER_PASSWORD } from './demo-fintech';
 import { FintechAccountsService, type DeveloperIdentity } from './fintech-accounts.service';
+import { parseSubscriptions } from './subscription-validation';
 
 /** The example Swagger shows for sign-in: the demo fintech's developer, seeded locally, so "Try it out" works. */
 export const SIGN_IN_EXAMPLE = { email: DEMO_DEVELOPER_EMAIL, password: DEMO_DEVELOPER_PASSWORD };
@@ -72,6 +74,21 @@ class RotationResponseSchema {
   rotatedAt!: string;
 }
 
+class SubscriptionsRequestSchema {
+  @ApiProperty({
+    example: ['bnpl', 'car_loan'],
+    type: [String],
+    enum: getUseCaseKeys(),
+    description: 'The products to subscribe to, replacing the current list. May be empty. A product listed twice counts once.',
+  })
+  products!: string[];
+}
+
+class SubscriptionsResponseSchema {
+  @ApiProperty({ example: ['bnpl', 'car_loan'], type: [String], description: 'The products now subscribed to.' })
+  subscriptions!: string[];
+}
+
 const SIGNIN_THROTTLE_TTL_MS = 60_000;
 const SIGNIN_THROTTLE_DEFAULT_LIMIT = 10;
 
@@ -81,7 +98,7 @@ function signInLimit(): number {
   return Number.isFinite(configured) && configured > 0 ? configured : SIGNIN_THROTTLE_DEFAULT_LIMIT;
 }
 
-function errorExample(code: string, message: string, statusCode: number, path: string) {
+function errorExample(code: string, message: string | string[], statusCode: number, path: string) {
   return {
     error: { code, message, statusCode, correlationId: 'unknown-correlation-id', timestamp: '2026-08-03T08:00:00.000Z', path },
   };
@@ -175,5 +192,48 @@ Get a new access token with the new secret at \`POST /v1/auth/token\`. The devel
   })
   rotateSecret(@CurrentDeveloper() developer: DeveloperIdentity) {
     return this.fintechAccounts.rotateSecret(developer.fintechId);
+  }
+
+  @Put('fintech/subscriptions')
+  @UseGuards(DeveloperSessionGuard)
+  @ApiBearerAuth('developer-session')
+  @ApiOperation({
+    summary: 'Subscribe to products',
+    description: `
+Replaces the list of products the fintech subscribes to. Send the whole list: a product left out is dropped, and an
+empty list drops them all. The products are ${getUseCaseKeys().map((key) => `\`${key}\``).join(', ')}.
+
+The change applies from the next call. The product API answers \`PRODUCT_NOT_SUBSCRIBED\` (403) for a product the fintech
+does not subscribe to, before any institution's data is read. A new fintech subscribes to nothing.
+`,
+  })
+  @ApiBody({
+    type: SubscriptionsRequestSchema,
+    examples: {
+      two_products: { summary: 'Subscribe to BNPL and car loans', value: { products: ['bnpl', 'car_loan'] } },
+      none: { summary: 'Drop every product', value: { products: [] } },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'The products now subscribed to.', type: SubscriptionsResponseSchema })
+  @ApiResponse({
+    status: 400,
+    description: '`VALIDATION_FAILED`: `products` is not an array, or names a product that is not one of the four.',
+    schema: {
+      example: errorExample(
+        'VALIDATION_FAILED',
+        [`products must each be one of: ${getUseCaseKeys().join(', ')}`],
+        400,
+        '/v1/developer/fintech/subscriptions',
+      ),
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: '`UNAUTHORIZED`: no developer session, an expired one, or an access token.',
+    schema: { example: errorExample('UNAUTHORIZED', 'Unauthorized', 401, '/v1/developer/fintech/subscriptions') },
+  })
+  async subscribe(@CurrentDeveloper() developer: DeveloperIdentity, @Body() body: unknown) {
+    const subscriptions = await this.fintechAccounts.setSubscriptions(developer.fintechId, parseSubscriptions(body));
+    return { subscriptions };
   }
 }

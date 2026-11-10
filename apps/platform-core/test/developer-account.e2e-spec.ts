@@ -117,6 +117,15 @@ function score(server: INestApplication, token: string) {
   return request(server.getHttpServer()).post('/v1/scoring/bnpl').set('Authorization', `Bearer ${token}`).send(SCORING_BODY);
 }
 
+/** Subscribes a fintech to BNPL, the product `score` calls, so a test can tell a working token from a refused one. */
+async function subscribeToBnpl(server: INestApplication, fintech: Fintech): Promise<void> {
+  await request(server.getHttpServer())
+    .put('/v1/developer/fintech/subscriptions')
+    .set('Authorization', `Bearer ${await sessionFor(server, fintech)}`)
+    .send({ products: ['bnpl'] })
+    .expect(200);
+}
+
 function account(server: INestApplication, token: string) {
   return request(server.getHttpServer()).get('/v1/developer/fintech').set('Authorization', `Bearer ${token}`);
 }
@@ -232,6 +241,7 @@ describe('POST /v1/developer/fintech/secret: rotate', () => {
   it('returns a new secret once, which gets access tokens', async () => {
     const server = await startApp();
     const fintech = await signUp(server);
+    await subscribeToBnpl(server, fintech);
     const session = await sessionFor(server, fintech);
 
     const res = await rotate(server, session).expect(201);
@@ -249,6 +259,7 @@ describe('POST /v1/developer/fintech/secret: rotate', () => {
   it('stops the old secret and every access token issued before the rotation at once', async () => {
     const server = await startApp();
     const fintech = await signUp(server);
+    await subscribeToBnpl(server, fintech);
     const oldToken = await accessToken(server, fintech.clientId, fintech.clientSecret);
     const anotherOldToken = await accessToken(server, fintech.clientId, fintech.clientSecret);
     await score(server, oldToken).expect(201);
@@ -267,6 +278,7 @@ describe('POST /v1/developer/fintech/secret: rotate', () => {
   it('leaves the developer session working, and shows the rotation time and never the new secret', async () => {
     const server = await startApp();
     const fintech = await signUp(server);
+    await subscribeToBnpl(server, fintech);
     const session = await sessionFor(server, fintech);
 
     const rotated = (await rotate(server, session).expect(201)).body;
@@ -279,6 +291,7 @@ describe('POST /v1/developer/fintech/secret: rotate', () => {
   it('invalidates the previous secret again on each rotation', async () => {
     const server = await startApp();
     const fintech = await signUp(server);
+    await subscribeToBnpl(server, fintech);
     const session = await sessionFor(server, fintech);
 
     const first = (await rotate(server, session).expect(201)).body;
@@ -293,7 +306,9 @@ describe('POST /v1/developer/fintech/secret: rotate', () => {
   it('does not touch another fintech', async () => {
     const server = await startApp();
     const first = await signUp(server);
+    await subscribeToBnpl(server, first);
     const second = await signUp(server);
+    await subscribeToBnpl(server, second);
     const secondToken = await accessToken(server, second.clientId, second.clientSecret);
 
     await rotate(server, await sessionFor(server, first)).expect(201);
