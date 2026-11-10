@@ -66,7 +66,6 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S10 | Low | Non-constant-time secret comparisons |
 | S11 | Low | Frontend route guard is a client-set cookie hint |
 | S12 | Low | Normalizer passes raw provider records through (data minimization) |
-| B2 | High | README stack and `pnpm dev`: scores are hardcoded stubs (`AI_CORE_STUB_MODE=golden`) |
 | B3 | High | Audit log records `200_ok` for every source, including failed ones |
 | B4 | High | EMI ignores interest in all 8 scorers; DBR badly understated |
 | B5 | Medium | LLM error text is returned to clients and cached for 24h |
@@ -383,24 +382,6 @@ Return only the features the scorers read. Check each scorer's inputs before rem
 
 ## B. Correctness bugs
 
-### B2 — README stack and `pnpm dev`: scores are hardcoded stubs · High · Ran
-
-**Evidence**
-- `.env.example:9` sets `AI_CORE_STUB_MODE=golden`. `pnpm stack:up` passes `--env-file .env`; `docker compose config`
-  shows platform-core resolving `AI_CORE_STUB_MODE: golden`.
-- `tooling/scripts/dev-local.mjs:141` defaults to `golden` too.
-- `apps/platform-core/src/ai-core/ai-core.module.ts:11-12`: golden → `StubAiCoreClient`, which returns fixed scores
-  (`apps/platform-core/src/ai-core/stub-ai-core.client.ts`), even when ai-core is running.
-
-**Problem**
-Following the README produces fake scores that look real (680 BNPL, 720 car, …). The only hint is `reason: stub_golden_mode`.
-
-**Suggested fix**
-Default to `live` in `.env.example` and `dev-local.mjs`. Keep `golden` for unit tests only. Log a loud warning at boot
-when the stub client is selected.
-
-**Done when** the README flow returns `reason` ≠ `stub_golden_mode` and the score varies between test identities.
-
 ### B3 — Audit log records `200_ok` for every source · High · Read
 
 **Evidence**
@@ -716,7 +697,7 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 
 ## Suggested order
 
-1. **Make it run honestly:** B2, B6 (the stack starts and scores are real).
+1. **Make it run honestly:** B6 (the stack starts and scores are real).
 2. **Stop lying in records and outputs:** B3, B5, B4.
 3. **Close the obvious holes:** S2, S4, S5, S6, S7, S8, S9.
 4. **CI before the big refactor:** E1.
