@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { FintechAccountsService } from '../fintech-accounts/fintech-accounts.service';
 import { JwtService } from '@nestjs/jwt';
+import { ACCESS_TOKEN_TTL_SECONDS, ACCESS_TOKEN_TYPE } from './token-types';
 import {
   ApiBody,
   ApiOperation,
@@ -102,7 +103,16 @@ from \`DEMO_FINTECH_CLIENT_ID\` / \`DEMO_FINTECH_CLIENT_SECRET\`, and never with
     if (!fintech) {
       throw new UnauthorizedException();
     }
-    const accessToken = this.jwt.sign({ sub: fintech.id, fintechId: fintech.id, clientId: fintech.clientId });
-    return { accessToken, expiresIn: 3600 };
+    const accessToken = this.jwt.sign(
+      {
+        typ: ACCESS_TOKEN_TYPE,
+        sub: fintech.id,
+        fintechId: fintech.id,
+        clientId: fintech.clientId,
+        credentialsVersion: fintech.credentialsVersion,
+      },
+      { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
+    );
+    return { accessToken, expiresIn: ACCESS_TOKEN_TTL_SECONDS };
   }
 }

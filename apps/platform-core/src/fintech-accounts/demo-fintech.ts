@@ -1,6 +1,9 @@
 export const WELL_KNOWN_DEMO_CLIENT_ID = 'dev-partner';
 export const WELL_KNOWN_DEMO_CLIENT_SECRET = 'dev-secret-change-me';
 
+export const DEMO_DEVELOPER_EMAIL = 'developer@demo.gallios.local';
+export const DEMO_DEVELOPER_PASSWORD = 'demo-developer-password';
+
 export type DemoFintech = { name: string; clientId: string; clientSecret: string };
 
 /**
@@ -30,4 +33,13 @@ export function demoFintechToSeed(env: NodeJS.ProcessEnv): DemoFintech | null {
     return null;
   }
   return { name: 'Demo fintech', clientId: WELL_KNOWN_DEMO_CLIENT_ID, clientSecret: WELL_KNOWN_DEMO_CLIENT_SECRET };
+}
+
+/**
+ * The demo fintech's developer login, or null for none. It is well-known, so it is never seeded in production, whatever
+ * the demo fintech's own credentials are.
+ */
+export function demoDeveloperToSeed(env: NodeJS.ProcessEnv): { email: string; password: string } | null {
+  if (env.NODE_ENV === 'production') return null;
+  return { email: DEMO_DEVELOPER_EMAIL, password: DEMO_DEVELOPER_PASSWORD };
 }
