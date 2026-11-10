@@ -38,7 +38,7 @@ export class IpRateLimitGuard extends ThrottlerGuard {
  */
 @Injectable()
 export class FintechRateLimitGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
+  protected async getTracker(req: { fintech: { id: string } }): Promise<string> {
     return req.fintech.id;
   }
 

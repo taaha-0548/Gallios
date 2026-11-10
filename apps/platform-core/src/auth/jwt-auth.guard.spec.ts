@@ -57,7 +57,8 @@ describe('JwtAuthGuard', () => {
   });
 
   it('should throw UnauthorizedException for a token with no credentials version', async () => {
-    const { credentialsVersion: _omitted, ...claims } = accessClaims;
+    const claims: Partial<typeof accessClaims> = { ...accessClaims };
+    delete claims.credentialsVersion;
     await expect(guard.canActivate(createMockContext(`Bearer ${jwtService.sign(claims)}`))).rejects.toThrow(
       UnauthorizedException,
     );
