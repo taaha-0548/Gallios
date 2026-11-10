@@ -29,7 +29,7 @@ pnpm stack:down
 
 ```bash
 pnpm providers:up:lite    # once — export APIs + Postgres (scoring profile)
-pnpm dev                  # redis + connector in Docker, platform-core via nest --watch :3000
+pnpm dev                  # redis + connector + platform Postgres (:5433) in Docker, platform-core via nest --watch :3000
 ```
 
 No `gallio-platform-core` container — that is expected. Optional: `pnpm dev:deps` (Docker only, no Nest).
