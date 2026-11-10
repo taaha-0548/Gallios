@@ -369,7 +369,7 @@ export class ScoringController {
   constructor(private readonly orchestrator: ScoringOrchestratorService) {}
 
   @Post('bnpl')
-  @Protected()
+  @Protected('bnpl')
   @ApiOperation({
     summary: 'BNPL Risk Assessment & Credit Limit',
     description: `
@@ -420,6 +420,23 @@ for **Buy Now Pay Later (BNPL)** use case.
   })
   @ApiResponse({ status: 400, description: '`MISSING_REQUIRED_DOMAIN` | `DOMAIN_NOT_ALLOWED` | `INVALID_REQUEST` | `CONSENT_REQUIRED`' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT' })
+  @ApiResponse({
+    status: 403,
+    description:
+      '`PRODUCT_NOT_SUBSCRIBED`: the fintech does not subscribe to this product, so no institution data was read. Subscribe at `PUT /v1/developer/fintech/subscriptions`.',
+    schema: {
+      example: {
+        error: {
+          code: 'PRODUCT_NOT_SUBSCRIBED',
+          message: 'This fintech does not subscribe to bnpl. Subscribe at PUT /v1/developer/fintech/subscriptions.',
+          statusCode: 403,
+          correlationId: 'unknown-correlation-id',
+          timestamp: '2026-08-03T08:00:00.000Z',
+          path: '/v1/scoring/bnpl',
+        },
+      },
+    },
+  })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded (100 req / 60 s)' })
   @ApiResponse({ status: 503, description: 'AI Core unavailable, or connector/provider export failure (PoC stub may still return degraded_domains)' })
   bnpl(
@@ -430,7 +447,7 @@ for **Buy Now Pay Later (BNPL)** use case.
   }
 
   @Post('car-loan')
-  @Protected()
+  @Protected('car_loan')
   @ApiOperation({
     summary: 'Car Loan Risk Assessment & Eligibility',
     description: `
@@ -467,6 +484,23 @@ Returns a \`riskBand\`, debt-burden ratio, and loan eligibility flag.
   })
   @ApiResponse({ status: 400, description: '`MISSING_REQUIRED_DOMAIN` | `DOMAIN_NOT_ALLOWED` | `INVALID_REQUEST` | `CONSENT_REQUIRED`' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT' })
+  @ApiResponse({
+    status: 403,
+    description:
+      '`PRODUCT_NOT_SUBSCRIBED`: the fintech does not subscribe to this product, so no institution data was read. Subscribe at `PUT /v1/developer/fintech/subscriptions`.',
+    schema: {
+      example: {
+        error: {
+          code: 'PRODUCT_NOT_SUBSCRIBED',
+          message: 'This fintech does not subscribe to car_loan. Subscribe at PUT /v1/developer/fintech/subscriptions.',
+          statusCode: 403,
+          correlationId: 'unknown-correlation-id',
+          timestamp: '2026-08-03T08:00:00.000Z',
+          path: '/v1/scoring/car-loan',
+        },
+      },
+    },
+  })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   @ApiResponse({ status: 503, description: 'AI Core or provider export path unavailable' })
   carLoan(
@@ -477,7 +511,7 @@ Returns a \`riskBand\`, debt-burden ratio, and loan eligibility flag.
   }
 
   @Post('home-loan')
-  @Protected()
+  @Protected('home_loan')
   @ApiOperation({
     summary: 'Home Loan Risk & Debt Burden Assessment',
     description: `
@@ -514,6 +548,23 @@ Returns risk band, income-to-debt ratio, and investment portfolio summary.
   })
   @ApiResponse({ status: 400, description: '`MISSING_REQUIRED_DOMAIN` | `DOMAIN_NOT_ALLOWED` | `INVALID_REQUEST` | `CONSENT_REQUIRED`' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT' })
+  @ApiResponse({
+    status: 403,
+    description:
+      '`PRODUCT_NOT_SUBSCRIBED`: the fintech does not subscribe to this product, so no institution data was read. Subscribe at `PUT /v1/developer/fintech/subscriptions`.',
+    schema: {
+      example: {
+        error: {
+          code: 'PRODUCT_NOT_SUBSCRIBED',
+          message: 'This fintech does not subscribe to home_loan. Subscribe at PUT /v1/developer/fintech/subscriptions.',
+          statusCode: 403,
+          correlationId: 'unknown-correlation-id',
+          timestamp: '2026-08-03T08:00:00.000Z',
+          path: '/v1/scoring/home-loan',
+        },
+      },
+    },
+  })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   @ApiResponse({ status: 503, description: 'AI Core or provider export path unavailable' })
   homeLoan(
@@ -524,7 +575,7 @@ Returns risk band, income-to-debt ratio, and investment portfolio summary.
   }
 
   @Post('sme-lending')
-  @Protected()
+  @Protected('sme_lending')
   @ApiOperation({
     summary: 'SME Lending Business Health & Credit Score',
     description: `
@@ -561,6 +612,23 @@ Returns SME risk band, revenue estimate, FBR compliance flag, and credit capacit
   })
   @ApiResponse({ status: 400, description: '`MISSING_REQUIRED_DOMAIN` | `DOMAIN_NOT_ALLOWED` | `INVALID_REQUEST` | `CONSENT_REQUIRED`' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT' })
+  @ApiResponse({
+    status: 403,
+    description:
+      '`PRODUCT_NOT_SUBSCRIBED`: the fintech does not subscribe to this product, so no institution data was read. Subscribe at `PUT /v1/developer/fintech/subscriptions`.',
+    schema: {
+      example: {
+        error: {
+          code: 'PRODUCT_NOT_SUBSCRIBED',
+          message: 'This fintech does not subscribe to sme_lending. Subscribe at PUT /v1/developer/fintech/subscriptions.',
+          statusCode: 403,
+          correlationId: 'unknown-correlation-id',
+          timestamp: '2026-08-03T08:00:00.000Z',
+          path: '/v1/scoring/sme-lending',
+        },
+      },
+    },
+  })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   @ApiResponse({ status: 503, description: 'AI Core or provider export path unavailable' })
   sme(

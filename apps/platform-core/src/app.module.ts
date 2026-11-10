@@ -1,7 +1,8 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { IpRateLimitGuard } from './auth/rate-limit.guards';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { ConnectorsModule } from './connectors/connectors.module';
@@ -24,6 +25,9 @@ import { StaffUserEntity } from './staff-auth/staff-user.entity';
 import { StaffAuthModule } from './staff-auth/staff-auth.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { ApplicationEntity } from './applications/application.entity';
+import { FintechEntity } from './fintech-accounts/fintech.entity';
+import { DeveloperEntity } from './fintech-accounts/developer.entity';
+import { FintechAccountsModule } from './fintech-accounts/fintech-accounts.module';
 
 @Module({
   imports: [
@@ -45,6 +49,8 @@ import { ApplicationEntity } from './applications/application.entity';
           AccessReceiptEntity,
           StaffUserEntity,
           ApplicationEntity,
+          FintechEntity,
+          DeveloperEntity,
         ],
         synchronize: true,
         logging: false,
@@ -61,6 +67,7 @@ import { ApplicationEntity } from './applications/application.entity';
       ],
     }),
     AuthModule,
+    FintechAccountsModule,
     HealthModule,
     ConnectorsModule,
     AggregationModule,
@@ -79,7 +86,7 @@ import { ApplicationEntity } from './applications/application.entity';
     },
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: IpRateLimitGuard,
     },
     {
       provide: APP_INTERCEPTOR,

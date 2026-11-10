@@ -57,13 +57,12 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 | S1 | Critical | Non-banking domains are fetched with no consent at all |
 | S2 | Critical | Consent receipts are not bound to the customer (or the bank) at the bank or connector |
 | S3 | High | Inverted trust model: the aggregator mints the token the bank trusts, with one shared HMAC secret |
-| S4 | High | Partner client secret shipped in the browser bundle; CORS allows any origin |
+| S4 | High | Partner client secret shipped in the browser bundle (the CORS half is fixed) |
 | S5 | High | Staff login fails open to a mock session when the backend is unreachable |
 | S6 | Medium | Staff JWT, receipt and callback secrets silently fall back to public defaults in production |
 | S7 | Medium | Receipt check-then-spend is not atomic (double spend) |
 | S8 | Medium | Debug aggregate route never spends receipts (replay while enabled) |
 | S9 | Medium | connector-stubs `/v1/fetch` has no authentication |
-| S10 | Low | Non-constant-time secret comparisons |
 | S11 | Low | Frontend route guard is a client-set cookie hint |
 | S12 | Low | Normalizer passes raw provider records through (data minimization) |
 | B3 | High | Audit log records `200_ok` for every source, including failed ones |
@@ -92,6 +91,12 @@ data from incumbents, normalizes and aggregates it, scores it in ai-core, and re
 ## P. Product and API shape
 
 ### P1 — No fintech-facing open API (Plaid-style) · Critical · Read
+
+**Status:** fintech accounts have started (#23, #24). Access tokens now come from a `fintech` table (client ID, hashed secret),
+with a demo fintech seeded on start-up; the shared `AUTH_CLIENT_*` settings are gone. A fintech can sign itself up with
+`POST /v1/fintechs` and get sandbox credentials (#24). A developer signs in and rotates the secret (#25). A fintech subscribes to any of the four products and calls only those (#26). The operator can disable and re-enable a fintech with a script (OPS-4, #27).
+Still open: per-fintech limits, link tokens, hosted consent, webhooks, sandbox docs. The Evidence below is the state
+before this change.
 
 **Evidence**
 - One hardcoded partner: `apps/platform-core/src/auth/auth.controller.ts:101-103` compares the body to a single
@@ -239,12 +244,14 @@ with the shared secret (platform, connector, any of the 5 banks) can forge conse
 **Done when** no secret is shared between platform-core and providers for consent, providers only trust tokens they
 issued, and the consent flow is a redirect + code exchange.
 
-### S4 — Partner client secret in the browser; permissive CORS · High · Read
+### S4 — Partner client secret in the browser · High · Read
+
+**CORS half: fixed (#28).** Browsers may call platform-core only from sites on `CORS_ALLOWED_ORIGINS`; the default list
+is empty. The local setup lists `http://localhost:3030` (`gallio-web`). The browser-secret half stays for spec 6.
 
 **Evidence**
 - `apps/gallio-web/lib/api.ts:37-42`: `fetchJwtToken()` posts `clientId: "dev-partner"`, `clientSecret: "dev-secret-change-me"`
   from client-side code.
-- `apps/platform-core/src/main.ts:21-24`: `origin: CORS_ALLOWED_ORIGINS ?? true` with `credentials: true`.
 
 **Problem**
 Anyone who opens the site can read the secret and mint partner tokens. With S1/S2, that is broad data access.
@@ -252,10 +259,8 @@ Anyone who opens the site can read the secret and mint partner tokens. With S1/S
 **Suggested fix**
 - Browser code never holds a client secret. Use Next.js route handlers (`app/api/*`) as a backend-for-frontend that holds
   the secret server-side, or (after P1) have the browser use only a `link_token`.
-- Default CORS to an explicit allow-list; fail closed when unset in production.
 
-**Done when** `grep -r clientSecret apps/gallio-web` finds nothing in client bundles, and CORS rejects unknown origins
-in production mode.
+**Done when** `grep -r clientSecret apps/gallio-web` finds nothing in client bundles.
 
 ### S5 — Staff login fails open to a mock session · High · Read
 
@@ -337,18 +342,6 @@ Require a service token from platform-core (shared secret header compared in con
 Stop publishing 8080 on the host except in dev.
 
 **Done when** `/v1/fetch` without the service credential returns 401.
-
-### S10 — Non-constant-time secret comparisons · Low · Read
-
-**Evidence**
-`apps/platform-core/src/auth/auth.controller.ts:103` (`!==` on the client secret);
-`libs/provider-common/src/auth/api-key.guard.ts:18`.
-
-**Suggested fix**
-Use `crypto.timingSafeEqual` with a length check (the pattern already exists in `consent/bank-callback.guard.ts`).
-After P1, compare a hash of the client secret instead.
-
-**Done when** no secret is compared with `===` / `!==`.
 
 ### S11 — Frontend route guard is a client-set cookie hint · Low · Read
 
@@ -672,4 +665,4 @@ queue is "always mock", but `hooks/useCases.ts` now merges real applications fro
 3. **The real work, the aggregator product:** P1 together with S1 and S3 (consent for every domain, bank-issued tokens,
    Link flow, client registry), then P2 (Link UI + developer console), then P3 (SRS update).
 4. **AI credibility:** A1, A4, A3, A2.
-5. **Cleanup:** E2, E3, B7, B8, B9–B14, S10–S12, E4–E6.
+5. **Cleanup:** E2, E3, B7, B8, B9–B14, S11–S12, E4–E6.

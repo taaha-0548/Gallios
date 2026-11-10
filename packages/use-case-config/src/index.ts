@@ -15,6 +15,11 @@ const config = JSON.parse(readFileSync(configPath, 'utf8')) as UseCaseConfig;
 
 export const USE_CASE_CONFIG = config;
 
+/** The product keys, in config order. A fintech subscribes to these. */
+export function getUseCaseKeys(): UseCaseKey[] {
+  return Object.keys(USE_CASE_CONFIG) as UseCaseKey[];
+}
+
 export function getDomains(useCase: UseCaseKey): DataDomainKey[] {
   return USE_CASE_CONFIG[useCase].domains;
 }

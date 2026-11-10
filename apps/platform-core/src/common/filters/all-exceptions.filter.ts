@@ -32,6 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
       if (typeof res === 'string') {
         message = res;
+        code = this.getStatusName(status); // e.g. the throttler's 429, whose response is a bare string
       } else if (typeof res === 'object' && res !== null) {
         const resObj = res as Record<string, unknown>;
         message = (resObj.message as string | string[]) ?? exception.message;

@@ -9,6 +9,7 @@
     "test": "jest --testPathPattern=\\.spec\\.ts$",
     "test:e2e": "jest --config jest.e2e.json --runInBand --forceExit",
     "lint": "eslint .",
+    "fintechs": "ts-node -r tsconfig-paths/register src/fintech-accounts/fintech-admin.ts",
     "seed:staff": "ts-node -r tsconfig-paths/register src/staff-auth/seed-staff-users.ts"
   },
   "dependencies": {
