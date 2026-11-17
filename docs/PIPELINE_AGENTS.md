@@ -6,9 +6,8 @@ The decisioning boundary is unchanged: **LangGraph (AI Core) decides, CrewAI
 orchestrates.** AI Core still receives the same `aggregatedData` (Payload D)
 and returns the same `riskAssessment / explanation / reason`.
 
-Blockchain anchoring (SPEC section 3) is **not** part of this change. The Audit
-Agent writes an off-chain, hash-chained audit log and exposes a `LedgerAnchor`
-seam that does nothing for now.
+Blockchain anchoring (SPEC section 3) is built on top of this audit log: see
+[BLOCKCHAIN_LEDGER.md](BLOCKCHAIN_LEDGER.md).
 
 ## Where it runs
 
@@ -107,7 +106,7 @@ row_hash   = SHA256(prev_hash || entry_hash)        # genesis prev_hash = 64 x "
 * **Fail closed:** if a row cannot be written the application fails (`AUDIT_WRITE_FAILED`)
   instead of producing a decision with no audit trail (`AUDIT_FAIL_CLOSED=true`).
 * Tamper check: `GET /v1/pipeline/audit/verify` recomputes the chain and returns the first broken `sequence`.
-* `anchor_tx` stays `NULL` until the ledger phase plugs a real `LedgerAnchor` in.
+* With the ledger enabled, rows are anchored on-chain in Merkle batches and `anchor_tx` is set; see [BLOCKCHAIN_LEDGER.md](BLOCKCHAIN_LEDGER.md).
 
 ## Endpoints
 

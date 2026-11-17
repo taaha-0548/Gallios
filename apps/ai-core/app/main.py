@@ -87,6 +87,14 @@ def health_check():
     return {"status": "ok"}
 
 
+@app.get("/models")
+def models():
+    """Model registry (SPEC 6.1 "Model registry view"): registered hashes + live on-disk check."""
+    from app.ml.registry import registry_view
+
+    return registry_view()
+
+
 @app.get("/metrics", include_in_schema=False)
 def metrics():
     return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)

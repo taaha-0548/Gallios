@@ -72,6 +72,24 @@ class Settings:
     # rather than producing a decision with no audit trail.
     audit_fail_closed: bool = field(default_factory=lambda: _bool("AUDIT_FAIL_CLOSED", True))
 
+    # Blockchain ledger (SPEC section 3)
+    #   off   - hash chain only (no chain node needed)
+    #   batch - async Merkle anchoring by the anchor worker (default when enabled)
+    #   sync  - one record() per event in the request path (overhead experiment only)
+    ledger_mode: str = field(default_factory=lambda: os.getenv("LEDGER_MODE", "off").strip().lower())
+    ledger_rpc_url: str = field(default_factory=lambda: os.getenv("LEDGER_RPC_URL", "http://localhost:8545"))
+    ledger_contract_address: str = field(default_factory=lambda: os.getenv("LEDGER_CONTRACT_ADDRESS", ""))
+    # JSON written by contracts/script/Deploy.s.sol ({"address": ...}); read lazily.
+    ledger_deployment_file: str = field(default_factory=lambda: os.getenv("LEDGER_DEPLOYMENT_FILE", ""))
+    ledger_recorder_key: str = field(default_factory=lambda: os.getenv("LEDGER_RECORDER_KEY", ""), repr=False)
+    ledger_batch_size: int = field(default_factory=lambda: _int("LEDGER_BATCH_SIZE", 50))
+    ledger_max_wait_s: float = field(default_factory=lambda: _float("LEDGER_BATCH_INTERVAL_S", 30))
+    ledger_poll_s: float = field(default_factory=lambda: _float("LEDGER_POLL_S", 2))
+    ledger_tx_timeout_s: float = field(default_factory=lambda: _float("LEDGER_TX_TIMEOUT_S", 30))
+
+    # Register AI Core model versions as MODEL_REGISTERED audit events on startup.
+    model_registry_sync: bool = field(default_factory=lambda: _bool("MODEL_REGISTRY_SYNC", True))
+
     # Idempotency cache for (application_id, step) results
     idempotency_ttl_s: int = field(default_factory=lambda: _int("PIPELINE_IDEMPOTENCY_TTL_SECONDS", 3600))
 

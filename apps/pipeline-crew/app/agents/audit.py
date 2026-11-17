@@ -8,9 +8,9 @@ Changing any stored field of any row breaks every later ``row_hash``;
 ``verify_chain`` finds the first broken sequence number. No PII is stored:
 customer ids are HMAC pseudonyms and payloads are reduced to SHA-256 hashes.
 
-On-chain anchoring (AuditLedger.sol, SPEC section 3) is deliberately not built
-yet. :class:`LedgerAnchor` is the seam: the default :class:`NoopLedgerAnchor`
-returns ``None`` and rows keep ``anchor_tx = NULL`` until that phase lands.
+On-chain anchoring (AuditLedger.sol, SPEC section 3) lives in ``app/ledger``:
+batch mode (default) anchors Merkle roots asynchronously from the anchor worker;
+sync mode plugs an ``EvmLedgerAnchor`` into :class:`LedgerAnchor` below.
 """
 
 from __future__ import annotations
@@ -64,6 +64,7 @@ class AuditStore(Protocol):
     async def trail(self, application_id: str) -> list[dict[str, Any]]: ...
     async def verify_chain(self, limit: Optional[int] = None) -> dict[str, Any]: ...
     async def head(self) -> Optional[str]: ...
+    async def set_anchor_tx(self, event_id: str, tx_hash: str) -> None: ...
 
 
 class InMemoryAuditStore:
@@ -79,7 +80,7 @@ class InMemoryAuditStore:
             prev = self.rows[-1]["row_hash"] if self.rows else GENESIS_HASH
             row_hash = chain_hash(prev, entry_hash(event, event_id))
             seq = len(self.rows) + 1
-            self.rows.append({"sequence": seq, "event_id": event_id, **event.model_dump(mode="json"), "prev_hash": prev, "row_hash": row_hash, "anchor_tx": None})
+            self.rows.append({"sequence": seq, "event_id": event_id, **event.model_dump(mode="json"), "prev_hash": prev, "row_hash": row_hash, "anchor_tx": None, "batch_id": None, "merkle_proof": None})
             return AuditReceipt(event_id=event_id, sequence=seq, prev_hash=prev, row_hash=row_hash)
 
     async def trail(self, application_id: str) -> list[dict[str, Any]]:
@@ -90,6 +91,11 @@ class InMemoryAuditStore:
 
     async def head(self) -> Optional[str]:
         return self.rows[-1]["row_hash"] if self.rows else None
+
+    async def set_anchor_tx(self, event_id: str, tx_hash: str) -> None:
+        for r in self.rows:
+            if r["event_id"] == event_id:
+                r["anchor_tx"] = tx_hash
 
 
 _DDL = """
@@ -110,6 +116,28 @@ CREATE TABLE IF NOT EXISTS pipeline_audit_events (
 );
 CREATE INDEX IF NOT EXISTS idx_pipeline_audit_app ON pipeline_audit_events (application_id, sequence);
 CREATE INDEX IF NOT EXISTS idx_pipeline_audit_trace ON pipeline_audit_events (trace_id);
+-- Ledger (SPEC section 3): Merkle batch membership + proof per row
+ALTER TABLE pipeline_audit_events ADD COLUMN IF NOT EXISTS batch_id CHAR(64);
+ALTER TABLE pipeline_audit_events ADD COLUMN IF NOT EXISTS merkle_proof JSONB;
+CREATE INDEX IF NOT EXISTS idx_pipeline_audit_unbatched ON pipeline_audit_events (sequence) WHERE batch_id IS NULL;
+CREATE TABLE IF NOT EXISTS ledger_batches (
+    batch_id      CHAR(64)    PRIMARY KEY,
+    first_seq     BIGINT      NOT NULL,
+    last_seq      BIGINT      NOT NULL,
+    size          INTEGER     NOT NULL,
+    merkle_root   CHAR(64)    NOT NULL,
+    chain_head    CHAR(64)    NOT NULL,
+    status        VARCHAR(16) NOT NULL,
+    attempts      INTEGER     NOT NULL DEFAULT 0,
+    last_error    VARCHAR(200),
+    tx_hash       VARCHAR(80),
+    block_number  BIGINT,
+    gas_used      BIGINT,
+    oldest_event_at TIMESTAMPTZ NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    confirmed_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_ledger_batches_open ON ledger_batches (first_seq) WHERE status <> 'confirmed';
 """
 
 # Arbitrary constant: serialises appends so prev_hash is always the true head.
@@ -163,7 +191,7 @@ class PostgresAuditStore:
     async def _rows(self, where: str = "", params: tuple = (), limit: Optional[int] = None) -> list[dict[str, Any]]:
         sql = (
             "SELECT sequence, event_id::text, application_id, trace_id, step, event_type, subject_pseudonym, "
-            "payload_hash, metadata, occurred_at, prev_hash, row_hash, anchor_tx FROM pipeline_audit_events "
+            "payload_hash, metadata, occurred_at, prev_hash, row_hash, anchor_tx, batch_id, merkle_proof FROM pipeline_audit_events "
             f"{where} ORDER BY sequence"
         )
         if limit:
@@ -185,6 +213,11 @@ class PostgresAuditStore:
     async def verify_chain(self, limit: Optional[int] = None) -> dict[str, Any]:
         return _verify_rows(await self._rows(limit=limit))
 
+    async def set_anchor_tx(self, event_id: str, tx_hash: str) -> None:
+        async with self._pool.connection() as conn:
+            await conn.execute("UPDATE pipeline_audit_events SET anchor_tx = %s WHERE event_id = %s", (tx_hash, event_id))
+            await conn.commit()
+
     async def head(self) -> Optional[str]:
         async with self._pool.connection() as conn:
             cur = await conn.execute("SELECT row_hash FROM pipeline_audit_events ORDER BY sequence DESC LIMIT 1")
@@ -193,20 +226,25 @@ class PostgresAuditStore:
             return row[0] if row else None
 
 
+def row_entry_hash(r: dict[str, Any]) -> str:
+    """entry_hash recomputed from a stored row (in-memory dict or Postgres row)."""
+    event = AuditEvent(
+        application_id=r["application_id"],
+        trace_id=r["trace_id"],
+        step=r["step"],
+        event_type=r["event_type"],
+        subject_pseudonym=r["subject_pseudonym"],
+        payload_hash=r["payload_hash"],
+        metadata=r["metadata"],
+        occurred_at=r["occurred_at"],
+    )
+    return entry_hash(event, str(r["event_id"]))
+
+
 def _verify_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     prev = GENESIS_HASH
     for r in rows:
-        event = AuditEvent(
-            application_id=r["application_id"],
-            trace_id=r["trace_id"],
-            step=r["step"],
-            event_type=r["event_type"],
-            subject_pseudonym=r["subject_pseudonym"],
-            payload_hash=r["payload_hash"],
-            metadata=r["metadata"],
-            occurred_at=r["occurred_at"],
-        )
-        expected = chain_hash(prev, entry_hash(event, str(r["event_id"])))
+        expected = chain_hash(prev, row_entry_hash(r))
         if r["prev_hash"] != prev or r["row_hash"] != expected:
             return {"valid": False, "checked": len(rows), "first_invalid_sequence": r["sequence"]}
         prev = r["row_hash"]
@@ -219,11 +257,14 @@ def _verify_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 class LedgerAnchor(Protocol):
-    async def anchor(self, receipt: AuditReceipt) -> Optional[str]: ...
+    """Called after every audit append. Returns a tx hash when the event was anchored
+    synchronously (LEDGER_MODE=sync); batch mode anchors asynchronously instead."""
+
+    async def anchor(self, event: AuditEvent, receipt: AuditReceipt) -> Optional[str]: ...
 
 
 class NoopLedgerAnchor:
-    async def anchor(self, receipt: AuditReceipt) -> Optional[str]:
+    async def anchor(self, event: AuditEvent, receipt: AuditReceipt) -> Optional[str]:
         return None
 
 
@@ -252,5 +293,8 @@ class AuditAgent(PlatformAgent[AuditEvent, AuditReceipt]):
             raise
         metrics.AUDIT_WRITE_LATENCY.observe(time.perf_counter() - started)
         metrics.AUDIT_EVENTS.labels(event_type=data.event_type.value, outcome="ok").inc()
-        tx = await self.anchor.anchor(receipt)
-        return receipt.model_copy(update={"anchor_tx": tx}) if tx else receipt
+        tx = await self.anchor.anchor(data, receipt)
+        if tx:
+            await self.store.set_anchor_tx(receipt.event_id, tx)
+            return receipt.model_copy(update={"anchor_tx": tx})
+        return receipt

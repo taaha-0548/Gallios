@@ -24,6 +24,7 @@ const CLIENT_ID = process.env.AUTH_CLIENT_ID ?? 'dev-partner';
 const CLIENT_SECRET = process.env.AUTH_CLIENT_SECRET ?? 'dev-secret-change-me';
 const CHAOS = process.argv.includes('--chaos');
 const SKIP_OBS = process.argv.includes('--no-obs');
+const LEDGER = process.argv.includes('--ledger');
 
 const results = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -337,7 +338,61 @@ async function main() {
   const verify = await http('GET', `${PLATFORM}/v1/pipeline/audit/verify`, { headers: auth() });
   check('audit hash chain verifies', verify.json?.valid === true, `checked=${verify.json?.checked} first_invalid=${verify.json?.first_invalid_sequence}`);
 
-  // 7. Observability
+  // 7. Blockchain ledger (docker-compose.ledger.yml)
+  if (LEDGER && traced[0]) {
+    const st = await http('GET', `${PLATFORM}/v1/audit/ledger`, { headers: auth() });
+    check(
+      'ledger: batch mode, contract deployed, node connected',
+      st.json?.mode === 'batch' && st.json?.chain?.connected && Boolean(st.json?.chain?.contract),
+      `mode=${st.json?.mode} contract=${st.json?.chain?.contract} block=${st.json?.chain?.block}`,
+    );
+    const trail = await http('GET', `${PLATFORM}/v1/audit/applications/${traced[0].correlationId}/trail`, { headers: auth() });
+    const ev = (trail.json?.events ?? []).find((e) => e.event_type === 'SCORE_ISSUED');
+    let v = null;
+    for (let i = 0; ev && i < 40; i++) {
+      // the anchor worker cuts a batch after LEDGER_BATCH_INTERVAL_S (30 s default)
+      v = (await http('GET', `${PLATFORM}/v1/audit/verify/${ev.event_id}`, { headers: auth() })).json;
+      if (v?.status === 'verified') break;
+      await sleep(2000);
+    }
+    check(
+      'ledger: SCORE_ISSUED anchored and verified by the contract',
+      v?.status === 'verified' && v?.checks?.onchain === true && /^0x/.test(v?.tx_hash ?? ''),
+      `status=${v?.status} tx=${(v?.tx_hash ?? '').slice(0, 14)} block=${v?.block_number}`,
+    );
+    if (ev && v?.status === 'verified') {
+      const psql = (sql) =>
+        execSync(`docker exec gallio-postgres psql -U ${process.env.PLATFORM_DB_USER ?? 'platform'} -d platform_core_db -tAc "${sql}"`).toString().trim();
+      try {
+        // Keep only the original JSON value of one key: safe to pass back through shell quoting.
+        const orig = psql(`select metadata->>'score' from pipeline_audit_events where event_id='${ev.event_id}'`);
+        psql(`update pipeline_audit_events set metadata = jsonb_set(metadata,'{score}','999') where event_id='${ev.event_id}'`);
+        const bad = (await http('GET', `${PLATFORM}/v1/audit/verify/${ev.event_id}`, { headers: auth() })).json;
+        const led = (await http('GET', `${PLATFORM}/v1/audit/ledger/verify`, { headers: auth() })).json;
+        psql(`update pipeline_audit_events set metadata = jsonb_set(metadata,'{score}','${Number(orig)}') where event_id='${ev.event_id}'`);
+        const good = (await http('GET', `${PLATFORM}/v1/audit/verify/${ev.event_id}`, { headers: auth() })).json;
+        check('ledger: forged score detected (red) and restored row verifies (green)', bad?.status === 'mismatch' && good?.status === 'verified', `tampered=${bad?.status}/${bad?.reason} restored=${good?.status}`);
+        check('ledger: batch-level verify flags the tampered batch', led?.valid === false && (led?.tampered ?? []).length >= 1, `problem=${led?.tampered?.[0]?.problem}`);
+      } catch (err) {
+        check('ledger: tamper test', false, err.message.slice(0, 120));
+      }
+    }
+    let models = null;
+    for (let i = 0; i < 30; i++) {
+      models = (await http('GET', `${PLATFORM}/v1/models`, { headers: auth() })).json?.models ?? [];
+      if (models.length === 4 && models.every((m) => m.registration?.anchored)) break;
+      await sleep(2000);
+    }
+    check(
+      'model registry: 4 models intact, registered and anchored on-chain',
+      models?.length === 4 && models.every((m) => m.intact && m.registration?.anchored),
+      (models ?? []).map((m) => `${m.model_variant}:${m.intact ? 'intact' : 'TAMPERED'}/${m.registration?.anchored ? 'anchored' : 'pending'}`).join(' '),
+    );
+    const lv = (await http('GET', `${PLATFORM}/v1/audit/ledger/verify`, { headers: auth() })).json;
+    check('ledger: every anchored batch matches the chain', lv?.valid === true, `batches=${lv?.batches_checked}`);
+  }
+
+  // 8. Observability
   if (!SKIP_OBS && traced.length) {
     await sleep(12000); // batch exporters + collector + Tempo ingestion
     const tid = traced[0].json.pipeline.traceId;

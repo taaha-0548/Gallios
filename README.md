@@ -152,6 +152,8 @@ See `.env.example` for `HTTP_LOG_MAX_BODY_CHARS` and `HTTP_LOG_SKIP_PATHS`.
 | `pnpm docker:up` | Platform + redis + connector (providers must be running) |
 | `pnpm test` | Executes Jest unit test suite across all workspace projects |
 | `pnpm stack:obs` | Platform + agent pipeline + observability stack (OTel, Tempo, Prometheus, Loki, Grafana) |
+| `pnpm stack:ledger` | `stack:obs` + local Anvil chain + `AuditLedger.sol` (blockchain audit ledger) |
+| `pnpm e2e:smoke` / `e2e:smoke:ledger` | End-to-end checks against the running Docker stack |
 | `pnpm pipeline:test` | pipeline-crew pytest suite (needs its Python venv) |
 
 ---
@@ -163,7 +165,8 @@ apps/
   platform-core/       # NestJS — Public Gateway, Auth JWT, Aggregation, Redis Cache, AI Core Client
   connector-stubs/     # NestJS — Adapter: /v1/fetch → provider POST /api/export
   ai-core/             # FastAPI + LangGraph — AI risk engine + Groq explainability
-  pipeline-crew/       # FastAPI + CrewAI Flow — platform-core agent pipeline (consent … audit)
+  pipeline-crew/       # FastAPI + CrewAI Flow — platform-core agent pipeline (consent … audit) + ledger anchoring
+contracts/             # Foundry project — AuditLedger.sol (blockchain audit ledger), tests, deploy script
   gallio-web/          # Next.js — Commercial Credit Portal & Underwriting Dashboard (:3030)
   bank-service/ … ecommerce-service/   # 8 Gallios domain provider apps (28 containers)
 libs/
@@ -196,3 +199,4 @@ mock/                  # Synthetic population generators + Postgres loader
 | **[Provider DB Diagrams](docs/provider_db_diagrams.md)** | Entity-Relationship Diagrams (ERDs) for all 8 domains |
 | **[Agent Pipeline](docs/PIPELINE_AGENTS.md)** | CrewAI Flow agents, outcomes, idempotency, audit hash chain |
 | **[Observability](docs/OBSERVABILITY.md)** | One trace per application, JSON logs, metrics, dashboards, alerts |
+| **[Blockchain Ledger](docs/BLOCKCHAIN_LEDGER.md)** | On-chain Merkle anchoring of the audit trail, verify API, model registry |

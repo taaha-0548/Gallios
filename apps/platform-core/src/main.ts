@@ -141,6 +141,10 @@ All errors follow a standardized envelope:
     )
     .addTag('Scoring', 'Risk scoring endpoints for BNPL, Car Loan, Home Loan, and SME Lending')
     .addTag(
+      'Audit',
+      'Tamper-evident audit ledger: per-event verify (hash chain + Merkle proof + on-chain anchor), trail, ledger explorer.',
+    )
+    .addTag(
       'Pipeline',
       'Agent pipeline (PIPELINE_MODE=crew): application status, hash-chained audit trail, agent registry. ' +
         'Live progress: pipeline-crew WS /ws/applications/{correlationId}.',

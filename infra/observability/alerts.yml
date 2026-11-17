@@ -55,3 +55,18 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: Over 20% of applications have data-quality score <= 0.6
+
+  - name: gallio-ledger
+    rules:
+      - alert: LedgerVerificationMismatch
+        expr: sum(increase(gallio_ledger_verify_total{result=~"mismatch|ledger_mismatch"}[10m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Audit data no longer matches its on-chain anchor (possible tampering)
+
+      - alert: LedgerAnchorBacklog
+        expr: max(gallio_ledger_unanchored_rows) > 500 or (max(gallio_ledger_unanchored_rows) > 0 and sum(increase(gallio_ledger_batches_total{outcome="confirmed"}[10m])) == 0)
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Audit events are not being anchored on-chain (chain down or recorder failing)

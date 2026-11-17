@@ -86,6 +86,17 @@ class FakeUpstreams:
     consumed_receipts: list[str] = field(default_factory=list)
     headers_seen: list[dict[str, str]] = field(default_factory=list)
     fetch_attempts: dict[str, int] = field(default_factory=dict)
+    models: dict[str, Any] = field(
+        default_factory=lambda: {
+            "registry_version": 1,
+            "models": [
+                {"use_case": uc, "model_id": f"{uc}-logreg", "model_variant": f"{uc}_v1", "algorithm": "logistic_regression",
+                 "file": f"{uc}_model.joblib", "artifact_sha256": f"{i:064x}", "training_data_sha256": "d" * 64,
+                 "metrics": {"test_roc_auc": 0.63}, "intact": True}
+                for i, uc in enumerate(["bnpl", "car_loan", "home_loan", "sme_lending"], start=1)
+            ],
+        }
+    )
 
     def __post_init__(self) -> None:
         self.fragments = golden_fragments(self.use_case)
@@ -120,6 +131,8 @@ class FakeUpstreams:
             if key in self.denied_sources:
                 frag["holderStatus"] = {"accountMatch": True, "sharingAllowed": False, "denialReason": "revoked"}
             return httpx.Response(200, json=frag)
+        if path == "/models":
+            return httpx.Response(200, json=self.models)
         if path == "/internal/score":
             status = self.ai_statuses.pop(0) if self.ai_statuses else 200
             if status != 200:
@@ -139,6 +152,7 @@ def make_settings(**overrides: Any) -> Settings:
         audit_pseudonym_key="test-pseudonym-key",
         otel_enabled=False,
         log_format="json",
+        model_registry_sync=False,
     )
     base.update(overrides)
     return Settings(**base)
@@ -153,8 +167,10 @@ def upstreams() -> FakeUpstreams:
 def container_factory() -> Callable[..., Any]:
     created: list[Container] = []
 
-    async def factory(up: FakeUpstreams, **settings_overrides: Any) -> Container:
-        c = await build_container(make_settings(**settings_overrides), transport=httpx.MockTransport(up.handler))
+    async def factory(up: FakeUpstreams, ledger_client: Any = None, **settings_overrides: Any) -> Container:
+        c = await build_container(
+            make_settings(**settings_overrides), transport=httpx.MockTransport(up.handler), ledger_client=ledger_client
+        )
         created.append(c)
         return c
 
