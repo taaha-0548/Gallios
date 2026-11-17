@@ -145,6 +145,38 @@ The compliance policy file is versioned and its hash is written into every
 `COMPLIANCE_SCREENED` audit row. Sanctions entries are SHA-256 hashes of the
 customer id; the two shipped entries are synthetic (`99999-9999999-9`, `NTN-9999999-9`).
 
+## Deploying with Docker (verified)
+
+The full stack (10 scoring providers + platform + pipeline-crew + AI Core +
+observability) was brought up on Docker Desktop and passed the end-to-end
+smoke test 30/30, including failure injection. Order:
+
+```bash
+cp .env.example .env
+# Required in .env: real secrets. platform-core refuses to start in production with the
+# default JWT_SECRET. Also set CONSENT_RECEIPT_SECRET, CONSENT_CALLBACK_SECRET,
+# PIPELINE_INTERNAL_TOKEN, AUDIT_PSEUDONYM_KEY (e.g. `openssl rand -hex 32` each).
+# Port clash on the host (e.g. Oracle XE on 8080)? set PLATFORM_HOST_PORT / CONNECTOR_STUB_HOST_PORT.
+# If PLATFORM_HOST_PORT != 3000, also set PROVIDER_PLATFORM_CALLBACK_URL=http://gallio-platform-core:3000
+
+pnpm providers:up:lite          # provider Postgres + 10 scoring providers
+pnpm providers:init-db          # only if a provider exits with 'database "..._db" does not exist'
+pnpm stack:obs                  # platform + pipeline-crew + AI Core + observability
+pnpm e2e:smoke                  # 30 checks; PLATFORM_URL=http://localhost:<port> if not 3000
+```
+
+What `e2e:smoke` covers against the running containers: partner + staff auth,
+real bank consent (stub OTP on the bank host), all four products through the
+Flow into AI Core, trace id = correlation id, idempotent replay, missing and
+revoked consent, policy limit and sanctions hard stops, a data holder stopped
+mid-run (`--chaos`, routed to manual review), application status + audit trail
+endpoints, hash-chain verification, one Tempo trace spanning platform-core /
+pipeline-crew / connector-stubs / AI Core, Prometheus series and scrape targets,
+Loki logs by `trace_id`, and the four Grafana dashboards.
+
+Tamper check on the live chain: change any `pipeline_audit_events` row in
+`platform_core_db` and `GET /v1/pipeline/audit/verify` reports that exact `sequence`.
+
 ## Running and testing
 
 ```bash

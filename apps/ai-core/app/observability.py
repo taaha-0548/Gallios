@@ -103,7 +103,14 @@ class _JsonFormatter(logging.Formatter):
             if k not in self._STD and not k.startswith("_"):
                 doc[k] = v
         if record.exc_info and record.exc_info[1]:
-            doc["error_type"] = type(record.exc_info[1]).__name__
+            exc = record.exc_info[1]
+            doc["error_type"] = type(exc).__name__
+            doc["error"] = str(exc)[:300]
+            tb = record.exc_info[2]
+            while tb is not None and tb.tb_next is not None:
+                tb = tb.tb_next
+            if tb is not None:  # innermost frame: enough to locate a bug, no locals/payload
+                doc["error_at"] = f"{os.path.relpath(tb.tb_frame.f_code.co_filename)}:{tb.tb_lineno}"
         return json.dumps(doc, default=str)
 
 

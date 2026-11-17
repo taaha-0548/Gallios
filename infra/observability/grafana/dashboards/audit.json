@@ -78,7 +78,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(gallio_audit_events_total{outcome=\"error\"}[1h]))",
+          "expr": "(sum(increase(gallio_audit_events_total{outcome=\"error\"}[1h]))) or vector(0)",
           "legendFormat": "errors"
         }
       ],

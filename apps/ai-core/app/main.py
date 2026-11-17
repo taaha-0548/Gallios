@@ -11,6 +11,13 @@ for _env_file in [_repo_root / ".env.local", _repo_root / ".env"]:
 
 # Observability before the graph import: Langfuse (OTel-based) must find our
 # TracerProvider so its LLM spans share the application's trace id.
+import logging
+import os
+
+# No Langfuse keys -> turn Langfuse tracing off instead of exporting (and failing with 401) on every request.
+if not (os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY")):
+    os.environ.setdefault("LANGFUSE_TRACING_ENABLED", "false")
+
 from app.observability import REGISTRY, configure_logging, init_tracing, instrument_app
 
 configure_logging()
@@ -23,6 +30,8 @@ from pydantic import BaseModel, Field
 from typing import Dict, Any
 
 from app.orchestrator.graph import run_scoring_graph
+
+log = logging.getLogger("ai_core.api")
 
 app = FastAPI(title="Gallios AI Core")
 instrument_app(app)
@@ -65,8 +74,11 @@ async def score_endpoint(request: ScoreRequest):
             reason=result.get("reason", "model_assessment"),
         )
     except TimeoutError:
+        log.warning("score_timeout", extra={"use_case": request.use_case, "application_id": request.correlationId})
         raise HTTPException(status_code=504, detail="AI Core scoring timed out")
     except Exception:
+        # Type + location only; never the payload. The span also records the exception.
+        log.exception("score_failed", extra={"use_case": request.use_case, "application_id": request.correlationId})
         raise HTTPException(status_code=500, detail="AI Core scoring failed")
 
 

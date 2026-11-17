@@ -16,7 +16,9 @@ COPY packages/use-case-config/use_case_config.json /packages/use-case-config/use
 
 ENV USE_CASE_CONFIG_PATH=/packages/use-case-config/use_case_config.json
 
-RUN useradd --system --uid 10001 pipeline && chown -R pipeline /app
+# Non-root user WITH a home dir: CrewAI creates its storage dir under $HOME at import time.
+RUN useradd --system --create-home --home-dir /home/pipeline --uid 10001 pipeline && chown -R pipeline /app
+ENV HOME=/home/pipeline
 USER pipeline
 
 EXPOSE 8100

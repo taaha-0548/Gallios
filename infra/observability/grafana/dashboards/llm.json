@@ -129,7 +129,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(gallio_ai_core_llm_calls_total{outcome=\"error\"}[15m])) / clamp_min(sum(rate(gallio_ai_core_llm_calls_total[15m])), 1e-9)",
+          "expr": "(sum(rate(gallio_ai_core_llm_calls_total{outcome=\"error\"}[15m])) / clamp_min(sum(rate(gallio_ai_core_llm_calls_total[15m])), 1e-9)) or vector(0)",
           "legendFormat": "failure"
         }
       ],
@@ -172,7 +172,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(gallio_ai_core_llm_calls_total{outcome=\"skipped\"}[1h]))",
+          "expr": "(sum(increase(gallio_ai_core_llm_calls_total{outcome=\"skipped\"}[1h]))) or vector(0)",
           "legendFormat": "skipped"
         }
       ],

@@ -44,7 +44,7 @@ services:
       dockerfile: apps/connector-stubs/Dockerfile
     container_name: gallio-connector-stubs
     ports:
-      - "8080:8080"
+      - "${CONNECTOR_STUB_HOST_PORT:-8080}:8080"
     env_file:
       - ../../.env
     environment:
@@ -74,7 +74,7 @@ services:
       dockerfile: apps/platform-core/Dockerfile
     container_name: gallio-platform-core
     ports:
-      - "3000:3000"
+      - "${PLATFORM_HOST_PORT:-3000}:3000"
     environment:
       PORT: "3000"
       NODE_ENV: production
@@ -91,8 +91,11 @@ services:
       AI_CORE_STUB_MODE: ${AI_CORE_STUB_MODE:-live}
       AI_CORE_URL: http://ai-core:8000
       ENABLE_DEBUG_ROUTES: ${ENABLE_DEBUG_ROUTES:-false}
-      DB_HOST: ${PLATFORM_DB_HOST:-postgres}
-      DB_PORT: ${PLATFORM_DB_PORT:-5432}
+      # Container name, not the service name: platform-core is also on the gallio-providers
+      # network, whose provider Postgres is ALSO called "postgres". .env's PLATFORM_DB_HOST/PORT
+      # (localhost:5433) are for host dev only.
+      DB_HOST: gallio-postgres
+      DB_PORT: "5432"
       DB_USER: ${PLATFORM_DB_USER:-platform}
       DB_PASSWORD: ${PLATFORM_DB_PASSWORD:-platform-secret}
       DB_NAME: ${PLATFORM_DB_NAME:-platform_core_db}
@@ -161,7 +164,7 @@ services:
       CONNECTOR_STUB_BASE_URL: http://connector-stubs:8080
       AI_CORE_URL: http://ai-core:8000
       PIPELINE_INTERNAL_TOKEN: ${PIPELINE_INTERNAL_TOKEN:-change-me-pipeline-internal-local-only}
-      AUDIT_DB_DSN: postgresql://${PLATFORM_DB_USER:-platform}:${PLATFORM_DB_PASSWORD:-platform-secret}@postgres:5432/platform_core_db
+      AUDIT_DB_DSN: postgresql://${PLATFORM_DB_USER:-platform}:${PLATFORM_DB_PASSWORD:-platform-secret}@gallio-postgres:5432/platform_core_db
       AUDIT_PSEUDONYM_KEY: ${AUDIT_PSEUDONYM_KEY:-change-me-audit-pseudonym-local-only}
       PIPELINE_SOURCE_TIMEOUT_MS: ${PIPELINE_SOURCE_TIMEOUT_MS:-3000}
       PIPELINE_SOURCE_MAX_RETRIES: ${PIPELINE_SOURCE_MAX_RETRIES:-1}

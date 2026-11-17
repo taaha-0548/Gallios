@@ -182,7 +182,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(gallio_decisions_total{risk_segment=~\"low_risk|medium_risk\",use_case=~\"$use_case\"}[1h])) / clamp_min(sum(increase(gallio_decisions_total{use_case=~\"$use_case\"}[1h])), 1e-9)",
+          "expr": "(sum(increase(gallio_decisions_total{risk_segment=~\"low_risk|medium_risk\",use_case=~\"$use_case\"}[1h])) / clamp_min(sum(increase(gallio_decisions_total{use_case=~\"$use_case\"}[1h])), 1e-9)) or vector(0)",
           "legendFormat": "approval"
         }
       ],
