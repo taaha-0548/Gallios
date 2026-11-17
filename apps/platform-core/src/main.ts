@@ -1,9 +1,12 @@
+// OpenTelemetry must load before NestJS/express/http are required.
+import './instrumentation';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { loadExportOpenApiDocument } from './swagger/load-export-openapi';
+import { JsonLogger, useJsonLogs } from '@gallio/otel';
 
 async function bootstrap() {
   process.env.HTTP_LOG_SERVICE_NAME ??= 'platform-core';
@@ -11,6 +14,8 @@ async function bootstrap() {
   // oversized bodies early instead of buffering them).
   const app = await NestFactory.create(AppModule, {
     bodyParser: false,
+    // LOG_FORMAT=json → one JSON object per line with trace_id/span_id (Loki-ready).
+    ...(useJsonLogs() ? { logger: new JsonLogger('platform-core') } : {}),
   });
   const { json } = await import('express');
   app.use(json({ limit: process.env.BODY_LIMIT ?? '256kb' }));
@@ -135,6 +140,11 @@ All errors follow a standardized envelope:
         'Allow UI is on the bank host, not this API. Pending ~48h vs access receipt 15–60 min.',
     )
     .addTag('Scoring', 'Risk scoring endpoints for BNPL, Car Loan, Home Loan, and SME Lending')
+    .addTag(
+      'Pipeline',
+      'Agent pipeline (PIPELINE_MODE=crew): application status, hash-chained audit trail, agent registry. ' +
+        'Live progress: pipeline-crew WS /ws/applications/{correlationId}.',
+    )
     .addTag('Health', 'Platform Core liveness check')
     .addTag(
       'Debug',

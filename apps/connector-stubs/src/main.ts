@@ -1,10 +1,16 @@
+// OpenTelemetry must load before NestJS/express/http are required.
+import './instrumentation';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { JsonLogger, useJsonLogs } from '@gallio/otel';
 
 async function bootstrap() {
   process.env.HTTP_LOG_SERVICE_NAME ??= 'connector-stubs';
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(
+    AppModule,
+    useJsonLogs() ? { logger: new JsonLogger('connector-stubs') } : {},
+  );
 
   const config = new DocumentBuilder()
     .setTitle('Gallios — Connector Stub Gateway')

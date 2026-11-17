@@ -9,13 +9,23 @@ for _env_file in [_repo_root / ".env.local", _repo_root / ".env"]:
         load_dotenv(_env_file, override=False)
         break
 
+# Observability before the graph import: Langfuse (OTel-based) must find our
+# TracerProvider so its LLM spans share the application's trace id.
+from app.observability import REGISTRY, configure_logging, init_tracing, instrument_app
+
+configure_logging()
+init_tracing()
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 from typing import Dict, Any
 
 from app.orchestrator.graph import run_scoring_graph
 
 app = FastAPI(title="Gallios AI Core")
+instrument_app(app)
 
 
 class ScoreRequest(BaseModel):
@@ -63,3 +73,8 @@ async def score_endpoint(request: ScoreRequest):
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)

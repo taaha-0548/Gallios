@@ -1,0 +1,128 @@
+# Observability stack (SPEC section 5): OTel Collector -> Tempo (traces),
+# Prometheus (metrics), Loki + Alloy (logs), Grafana (dashboards).
+#
+# Layer it on top of the platform stack (same project, same network):
+#
+#   docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.observability.yml \
+#     --profile docker-platform up -d --build
+#   (or: pnpm stack:obs)
+#
+# Grafana     http://localhost:3300   (anonymous viewer; admin/admin to edit)
+# Prometheus  http://localhost:9090
+# Tempo API   http://localhost:3200
+# Loki API    http://localhost:3100
+#
+# LLM tracing stays in Langfuse (LANGFUSE_* in .env); AI Core puts the OTel
+# trace id in each Langfuse trace's metadata so the two can be joined.
+
+name: gallio
+
+x-otel-env: &otel-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-local}
+
+services:
+  # Point every instrumented service at the collector.
+  platform-core:
+    environment: *otel-env
+  connector-stubs:
+    environment: *otel-env
+  ai-core:
+    environment: *otel-env
+  pipeline-crew:
+    environment: *otel-env
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    container_name: gallio-otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ../observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "8889:8889"   # Prometheus exporter (Node service metrics)
+    depends_on:
+      - tempo
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: gallio-tempo
+    user: "0"   # local volume permissions on Docker Desktop
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ../observability/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "3200:3200"
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: gallio-loki
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki-data:/loki
+    restart: unless-stopped
+
+  # Ships every gallio container's stdout (JSON lines) to Loki, lifting
+  # level/service into labels and trace_id into structured metadata.
+  alloy:
+    image: grafana/alloy:v1.4.3
+    container_name: gallio-alloy
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "/etc/alloy/config.alloy"]
+    volumes:
+      - ../observability/alloy.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: gallio-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-remote-write-receiver   # Tempo service-graph / span metrics
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: gallio-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      # Lets the frontend embed panels (SPEC 6.1 "Observability links"). Local only.
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3300:3000"
+    depends_on:
+      - prometheus
+      - tempo
+      - loki
+    restart: unless-stopped
+
+volumes:
+  tempo-data:
+  loki-data:
+  prometheus-data:
+  grafana-data:

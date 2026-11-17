@@ -1,0 +1,67 @@
+// Grafana Alloy: tail Docker logs of the gallio containers and push to Loki.
+// Services log one JSON object per line (LOG_FORMAT=json); we lift
+// level/service into labels (low cardinality) and keep trace_id /
+// application_id as structured metadata (high cardinality, still queryable:
+//   {service="pipeline-crew"} | trace_id="<id>"  ).
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "gallio" {
+  targets = discovery.docker.containers.targets
+
+  // Only ship this stack's containers.
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/gallio-.*"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "gallio" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.gallio.output
+  relabel_rules = discovery.relabel.gallio.rules
+  forward_to    = [loki.process.json.receiver]
+}
+
+loki.process "json" {
+  stage.json {
+    expressions = {
+      level          = "level",
+      service        = "service",
+      trace_id       = "trace_id",
+      application_id = "application_id",
+      step           = "step",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level   = "",
+      service = "",
+      step    = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      trace_id       = "",
+      application_id = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -56,6 +56,9 @@ services:
       CONNECTOR_LATENCY_MS_MIN: ${CONNECTOR_LATENCY_MS_MIN:-0}
       CONNECTOR_LATENCY_MS_MAX: ${CONNECTOR_LATENCY_MS_MAX:-0}
       CONSENT_RECEIPT_SECRET: ${CONSENT_RECEIPT_SECRET:-change-me-consent-receipt-local-only}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      HTTP_LOG_BODIES: ${HTTP_LOG_BODIES:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     volumes:
       - ./institution-registry.json:/config/institution-registry.json:ro
     networks:
@@ -98,6 +101,14 @@ services:
       CONSENT_CALLBACK_SECRET: ${CONSENT_CALLBACK_SECRET:-change-me-consent-callback-local-only}
       CONSENT_PENDING_TTL_SECONDS: ${CONSENT_PENDING_TTL_SECONDS:-172800}
       CONSENT_RECEIPT_TTL_SECONDS: ${CONSENT_RECEIPT_TTL_SECONDS:-1800}
+      # Agent pipeline (SPEC section 4): crew = CrewAI Flow in pipeline-crew, legacy = in-process.
+      PIPELINE_MODE: ${PIPELINE_MODE:-crew}
+      PIPELINE_CREW_URL: http://pipeline-crew:8100
+      PIPELINE_INTERNAL_TOKEN: ${PIPELINE_INTERNAL_TOKEN:-change-me-pipeline-internal-local-only}
+      # Observability (SPEC section 5). The OTLP endpoint is set by docker-compose.observability.yml.
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      HTTP_LOG_BODIES: ${HTTP_LOG_BODIES:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -106,6 +117,8 @@ services:
       connector-stubs:
         condition: service_started
       ai-core:
+        condition: service_started
+      pipeline-crew:
         condition: service_started
     volumes:
       - ./institution-registry.json:/config/institution-registry.json:ro
@@ -129,6 +142,45 @@ services:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
       LANGFUSE_HOST: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    restart: unless-stopped
+
+  # Platform-core agent pipeline: deterministic CrewAI Flow (SPEC section 4).
+  # Consent -> Aggregation -> Validation -> Compliance -> Features -> Routing [AI Core] -> Audit -> Notify
+  pipeline-crew:
+    build:
+      context: ../..
+      dockerfile: apps/pipeline-crew/Dockerfile
+    container_name: gallio-pipeline-crew
+    ports:
+      - "8100:8100"
+    environment:
+      # Platform-core on the host (pnpm dev)? set PIPELINE_PLATFORM_CORE_URL=http://host.docker.internal:3000
+      PLATFORM_CORE_URL: ${PIPELINE_PLATFORM_CORE_URL:-http://platform-core:3000}
+      CONNECTOR_STUB_BASE_URL: http://connector-stubs:8080
+      AI_CORE_URL: http://ai-core:8000
+      PIPELINE_INTERNAL_TOKEN: ${PIPELINE_INTERNAL_TOKEN:-change-me-pipeline-internal-local-only}
+      AUDIT_DB_DSN: postgresql://${PLATFORM_DB_USER:-platform}:${PLATFORM_DB_PASSWORD:-platform-secret}@postgres:5432/platform_core_db
+      AUDIT_PSEUDONYM_KEY: ${AUDIT_PSEUDONYM_KEY:-change-me-audit-pseudonym-local-only}
+      PIPELINE_SOURCE_TIMEOUT_MS: ${PIPELINE_SOURCE_TIMEOUT_MS:-3000}
+      PIPELINE_SOURCE_MAX_RETRIES: ${PIPELINE_SOURCE_MAX_RETRIES:-1}
+      PIPELINE_AI_CORE_TIMEOUT_MS: ${PIPELINE_AI_CORE_TIMEOUT_MS:-12000}
+      PIPELINE_DQ_REVIEW_THRESHOLD: ${PIPELINE_DQ_REVIEW_THRESHOLD:-0.6}
+      LOG_FORMAT: json
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-core:
+        condition: service_started
+      connector-stubs:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     restart: unless-stopped
 
 volumes:
