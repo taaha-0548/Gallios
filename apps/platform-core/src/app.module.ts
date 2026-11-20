@@ -24,6 +24,7 @@ import { StaffUserEntity } from './staff-auth/staff-user.entity';
 import { StaffAuthModule } from './staff-auth/staff-auth.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { ApplicationEntity } from './applications/application.entity';
+import { PipelineModule } from './pipeline/pipeline.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { ApplicationEntity } from './applications/application.entity';
     ConsentModule,
     StaffAuthModule,
     ApplicationsModule,
+    PipelineModule,
   ],
   providers: [
     {

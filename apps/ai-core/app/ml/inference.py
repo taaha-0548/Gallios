@@ -19,6 +19,8 @@ import joblib
 import numpy as np
 
 from app.ml.entity_engine import extract_runtime_entities
+from pathlib import Path
+from app.ml.registry import verify_model_file
 
 _MODELS_CACHE: Dict[str, Any] = {}
 
@@ -55,6 +57,9 @@ def load_model_bundle(use_case: str) -> Dict[str, Any]:
     path = os.path.join(_models_dir(), filename)
     if not os.path.exists(path):
         raise FileNotFoundError(f"Model artifact not found at {path}. Run scripts/train_models.py first.")
+
+    # Integrity gate (SPEC 7): never unpickle a file that is not the registered artefact.
+    verify_model_file(use_case, Path(path))
     bundle = joblib.load(path)
     _MODELS_CACHE[use_case] = bundle
     return bundle

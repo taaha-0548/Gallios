@@ -177,6 +177,20 @@ export interface PublicScoreResponse {
   riskAssessment: Record<string, unknown>;
   explanation: string;
   reason: string;
+  /** Present when PIPELINE_MODE=crew: how the agent pipeline handled the application. */
+  pipeline?: PipelineSummary;
+}
+
+export interface PipelineSummary {
+  status: 'completed' | 'manual_review' | 'halted' | 'failed';
+  /** OTel trace id - open in Grafana/Tempo; equals the correlationId hex when the caller sent no traceparent. */
+  traceId: string | null;
+  manualReviewRequired: boolean;
+  manualReviewReasons: string[];
+  dataQualityScore: number | null;
+  complianceFlags: string[];
+  /** Head of the tamper-evident audit hash chain after this application's events. */
+  auditHeadHash: string | null;
 }
 
 export const DATA_DOMAIN_KEYS: DataDomainKey[] = [

@@ -1,0 +1,72 @@
+# Alert rules (SPEC 5.3). Visible under Prometheus -> Alerts and in Grafana;
+# wire an Alertmanager receiver when there is somewhere to send them.
+groups:
+  - name: gallio-pipeline
+    rules:
+      - alert: PipelineFailureRateHigh
+        expr: |
+          sum(rate(gallio_pipeline_runs_total{status="failed"}[5m]))
+            / clamp_min(sum(rate(gallio_pipeline_runs_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: More than 5% of applications fail in the agent pipeline
+
+      - alert: PipelineLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(gallio_pipeline_duration_seconds_bucket[5m]))) > 10
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Pipeline p95 latency above 10s
+
+      - alert: DataSourceErrorRateHigh
+        expr: |
+          sum by (domain, institution) (rate(gallio_source_requests_total{outcome=~"timeout|error"}[5m]))
+            / clamp_min(sum by (domain, institution) (rate(gallio_source_requests_total[5m])), 1e-9) > 0.2
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Data holder {{ $labels.domain }}:{{ $labels.institution }} failing >20% of fetches"
+
+  - name: gallio-audit
+    rules:
+      - alert: AuditWriteFailures
+        expr: sum(increase(gallio_audit_events_total{outcome="error"}[5m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Audit hash-chain writes are failing (pipeline fails closed)
+
+  - name: gallio-model
+    rules:
+      - alert: LlmExplanationFailures
+        expr: |
+          sum(rate(gallio_ai_core_llm_calls_total{outcome="error"}[10m]))
+            / clamp_min(sum(rate(gallio_ai_core_llm_calls_total[10m])), 1e-9) > 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: More than 10% of explanation LLM calls fail
+
+      - alert: LowDataQualityShare
+        expr: |
+          sum(rate(gallio_data_quality_score_bucket{le="0.6"}[30m]))
+            / clamp_min(sum(rate(gallio_data_quality_score_count[30m])), 1e-9) > 0.2
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: Over 20% of applications have data-quality score <= 0.6
+
+  - name: gallio-ledger
+    rules:
+      - alert: LedgerVerificationMismatch
+        expr: sum(increase(gallio_ledger_verify_total{result=~"mismatch|ledger_mismatch"}[10m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Audit data no longer matches its on-chain anchor (possible tampering)
+
+      - alert: LedgerAnchorBacklog
+        expr: max(gallio_ledger_unanchored_rows) > 500 or (max(gallio_ledger_unanchored_rows) > 0 and sum(increase(gallio_ledger_batches_total{outcome="confirmed"}[10m])) == 0)
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Audit events are not being anchored on-chain (chain down or recorder failing)
