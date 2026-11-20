@@ -192,9 +192,9 @@
       }
     },
     {
-      "id": 5,
-      "type": "text",
-      "title": "Ledger anchoring",
+      "id": 10,
+      "type": "timeseries",
+      "title": "Ledger: batches anchored / failed (1h)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -202,18 +202,237 @@
       "gridPos": {
         "x": 0,
         "y": 18,
-        "w": 24,
-        "h": 3
+        "w": 8,
+        "h": 8
       },
-      "targets": [],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (outcome) (increase(gallio_ledger_batches_total[1h]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Ledger: unanchored backlog (rows)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 4,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(max(gallio_ledger_unanchored_rows)) or vector(0)",
+          "legendFormat": "backlog"
+        }
+      ],
       "fieldConfig": {
         "defaults": {},
         "overrides": []
       },
       "options": {
-        "mode": "markdown",
-        "content": "On-chain anchoring (SPEC section 3) is not enabled yet; rows carry `anchor_tx = NULL`. Verify the off-chain chain with `GET /v1/pipeline/audit/verify` on platform-core."
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
       }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Ledger: verification mismatches (1h)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 4,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(increase(gallio_ledger_verify_total{result=~\"mismatch|ledger_mismatch\"}[1h]))) or vector(0)",
+          "legendFormat": "mismatch"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Ledger: anchor latency p50 / p95",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(gallio_ledger_anchor_latency_seconds_bucket[15m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gallio_ledger_anchor_latency_seconds_bucket[15m])))",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Ledger: gas per event (batch vs record)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(gallio_ledger_gas_used_sum{kind=\"batch\"}[1h])) / clamp_min(sum(rate(gallio_ledger_batch_size_sum[1h])), 1e-9)",
+          "legendFormat": "batch (per event)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(gallio_ledger_gas_used_sum{kind=\"record\"}[1h])) / clamp_min(sum(rate(gallio_ledger_gas_used_count{kind=\"record\"}[1h])), 1e-9)",
+          "legendFormat": "record (per event)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "description": "SPEC 3.8 cost experiment: Merkle batching amortises one ~111k-gas transaction over the batch."
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Ledger: tx submit-to-receipt p95",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(gallio_ledger_tx_duration_seconds_bucket[15m])))",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
     }
   ],
   "editable": true

@@ -5,10 +5,11 @@ import { CrewPipelineClient } from './crew-pipeline.client';
 import { InternalTokenGuard } from './internal-token.guard';
 import { PipelineController } from './pipeline.controller';
 import { PipelineInternalController } from './pipeline-internal.controller';
+import { AuditController, ModelsController } from './audit.controller';
 
 @Module({
   imports: [AuthModule, ConsentModule],
-  controllers: [PipelineInternalController, PipelineController],
+  controllers: [PipelineInternalController, PipelineController, AuditController, ModelsController],
   providers: [CrewPipelineClient, InternalTokenGuard],
   exports: [CrewPipelineClient],
 })

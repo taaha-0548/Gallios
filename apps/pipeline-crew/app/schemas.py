@@ -391,6 +391,8 @@ class AuditEventType(str, Enum):
     SCORE_ISSUED = "SCORE_ISSUED"
     PIPELINE_HALTED = "PIPELINE_HALTED"
     PIPELINE_FAILED = "PIPELINE_FAILED"
+    # appended last: on-chain event type codes are enum indices and must stay stable
+    MODEL_REGISTERED = "MODEL_REGISTERED"
 
 
 class AuditEvent(BaseModel):

@@ -36,7 +36,11 @@
     "stack:obs": "docker compose --env-file .env -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.observability.yml --profile docker-platform up -d --build",
     "stack:obs:down": "docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.observability.yml --profile docker-platform down",
     "pipeline:test": "cd apps/pipeline-crew && python -m pytest -q",
-    "e2e:smoke": "node tooling/scripts/e2e-smoke.mjs --chaos"
+    "e2e:smoke": "node tooling/scripts/e2e-smoke.mjs --chaos",
+    "e2e:smoke:ledger": "node tooling/scripts/e2e-smoke.mjs --chaos --ledger",
+    "stack:ledger": "docker compose --env-file .env -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.observability.yml -f infra/docker/docker-compose.ledger.yml --profile docker-platform up -d --build",
+    "stack:ledger:down": "docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.observability.yml -f infra/docker/docker-compose.ledger.yml --profile docker-platform down",
+    "contracts:test": "node tooling/scripts/contracts-test.mjs"
   },
   "devDependencies": {
     "turbo": "^2.10.8"

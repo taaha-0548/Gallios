@@ -21,6 +21,11 @@ from app.config import Settings
 from app.flow.orchestrator import Orchestrator
 from app.flow.pipeline_flow import PipelineAgents
 from app.flow.runner import StepRunner
+from app.ledger.anchor import EvmLedgerAnchor
+from app.ledger.client import EvmLedgerClient, LedgerClient
+from app.ledger.store import InMemoryLedgerStore, LedgerStore, PostgresLedgerStore
+from app.ledger.models import ModelRegistrar
+from app.ledger.worker import AnchorWorker
 from app.schemas import PipelineResult
 from app.stores import TTLCache, VelocityTracker
 
@@ -35,6 +40,10 @@ class Container:
     audit_agent: AuditAgent
     notifier: NotificationAgent
     orchestrator: Orchestrator
+    ledger_store: LedgerStore
+    ledger_client: Optional[LedgerClient] = None
+    anchor_worker: Optional[AnchorWorker] = None
+    model_registrar: Optional[ModelRegistrar] = None
 
     def agent_registry(self) -> list[dict]:
         a = self.agents
@@ -45,13 +54,22 @@ class Container:
         ]
 
     async def aclose(self) -> None:
+        if self.anchor_worker is not None:
+            await self.anchor_worker.stop()
+        if self.model_registrar is not None:
+            await self.model_registrar.stop()
         await self.clients.aclose()
         close = getattr(self.audit_store, "close", None)
         if close:
             await close()
 
 
-async def build_container(cfg: Settings, transport: Optional[httpx.AsyncBaseTransport] = None, audit_store: Optional[AuditStore] = None) -> Container:
+async def build_container(
+    cfg: Settings,
+    transport: Optional[httpx.AsyncBaseTransport] = None,
+    audit_store: Optional[AuditStore] = None,
+    ledger_client: Optional[LedgerClient] = None,
+) -> Container:
     clients = build_clients(cfg, transport)
 
     if audit_store is None:
@@ -62,8 +80,30 @@ async def build_container(cfg: Settings, transport: Optional[httpx.AsyncBaseTran
         else:
             audit_store = InMemoryAuditStore()
 
+    ledger_store: LedgerStore = (
+        PostgresLedgerStore(audit_store) if isinstance(audit_store, PostgresAuditStore) else InMemoryLedgerStore(audit_store)  # type: ignore[arg-type]
+    )
+    if cfg.ledger_mode not in ("off", "batch", "sync"):
+        raise ValueError(f"LEDGER_MODE must be off|batch|sync, got {cfg.ledger_mode!r}")
+    if cfg.ledger_mode != "off" and ledger_client is None:
+        ledger_client = EvmLedgerClient(
+            rpc_url=cfg.ledger_rpc_url,
+            recorder_key=cfg.ledger_recorder_key,
+            contract_address=cfg.ledger_contract_address,
+            deployment_file=cfg.ledger_deployment_file,
+            tx_timeout_s=cfg.ledger_tx_timeout_s,
+        )
+    anchor_worker = (
+        AnchorWorker(ledger_store, ledger_client, cfg.ledger_batch_size, cfg.ledger_max_wait_s, cfg.ledger_poll_s)
+        if cfg.ledger_mode == "batch" and ledger_client is not None
+        else None
+    )
+
     bus = EventBus()
-    audit_agent = AuditAgent(audit_store)
+    audit_agent = AuditAgent(
+        audit_store,
+        anchor=EvmLedgerAnchor(ledger_client) if cfg.ledger_mode == "sync" and ledger_client is not None else None,
+    )
     notifier = NotificationAgent(bus)
     agents = PipelineAgents(
         consent=ConsentAgent(clients.platform_core, cfg.platform_timeout_s, RetryPolicy(max_retries=2, backoff_s=cfg.retry_backoff_s)),
@@ -87,4 +127,5 @@ async def build_container(cfg: Settings, transport: Optional[httpx.AsyncBaseTran
     )
     runner = StepRunner(audit_agent, notifier, TTLCache(ttl_s=cfg.idempotency_ttl_s), audit_fail_closed=cfg.audit_fail_closed)
     orchestrator = Orchestrator(agents, runner, TTLCache[PipelineResult](ttl_s=cfg.idempotency_ttl_s), cfg.audit_pseudonym_key)
-    return Container(cfg, clients, audit_store, bus, agents, audit_agent, notifier, orchestrator)
+    registrar = ModelRegistrar(clients.ai_core, audit_agent, audit_store, ledger_store)
+    return Container(cfg, clients, audit_store, bus, agents, audit_agent, notifier, orchestrator, ledger_store, ledger_client, anchor_worker, registrar)

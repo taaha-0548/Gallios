@@ -22,6 +22,8 @@ os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("CREWAI_TRACING_ENABLED", "false")
 
 import hmac
+
+import httpx
 import logging
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Optional
@@ -36,6 +38,8 @@ from app.observability.logging import configure_logging
 from app.observability.metrics import REGISTRY
 from app.observability.tracing import init_tracing, shutdown_tracing
 from app.agents.notification import is_terminal
+from app.ledger.verify import verify_event, verify_ledger
+from fastapi.encoders import jsonable_encoder
 from app.schemas import ApplicationRequest, PipelineResult
 
 log = logging.getLogger("pipeline_crew")
@@ -49,7 +53,15 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         owned = container is None
         app.state.container = container or await build_container(cfg)
-        log.info("pipeline_crew_started", extra={"audit_store": type(app.state.container.audit_store).__name__})
+        c0: Container = app.state.container
+        if c0.anchor_worker is not None:
+            c0.anchor_worker.start()
+        if cfg.model_registry_sync and c0.model_registrar is not None:
+            c0.model_registrar.start()
+        log.info(
+            "pipeline_crew_started",
+            extra={"audit_store": type(c0.audit_store).__name__, "ledger_mode": cfg.ledger_mode},
+        )
         try:
             yield
         finally:
@@ -103,6 +115,67 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
     @app.get("/internal/audit/verify-chain", dependencies=[Depends(require_internal_token)])
     async def verify_chain(limit: Optional[int] = None, c: Container = Depends(get_container)) -> dict[str, Any]:
         return await c.audit_store.verify_chain(limit)
+
+    # -- Audit ledger (SPEC 3.7) ----------------------------------------------
+
+    @app.get("/internal/audit/records/{event_id}", dependencies=[Depends(require_internal_token)])
+    async def audit_record(event_id: str, c: Container = Depends(get_container)) -> dict[str, Any]:
+        row = await c.ledger_store.get_row(event_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="unknown audit event")
+        batch = await c.ledger_store.get_batch(row["batch_id"]) if row.get("batch_id") else None
+        return jsonable_encoder({"record": row, "batch": batch})
+
+    @app.get("/internal/audit/verify/{event_id}", dependencies=[Depends(require_internal_token)])
+    async def audit_verify_event(event_id: str, c: Container = Depends(get_container)) -> dict[str, Any]:
+        result = await verify_event(event_id, c.ledger_store, c.ledger_client)
+        if result is None:
+            raise HTTPException(status_code=404, detail="unknown audit event")
+        return result
+
+    @app.get("/internal/audit/ledger", dependencies=[Depends(require_internal_token)])
+    async def ledger_status(c: Container = Depends(get_container)) -> dict[str, Any]:
+        open_batches = await c.ledger_store.open_batches()
+        return jsonable_encoder(
+            {
+                "mode": cfg.ledger_mode,
+                "chain": await c.ledger_client.status() if c.ledger_client else None,
+                "worker": c.anchor_worker.describe() if c.anchor_worker else None,
+                "unbatched_rows": await c.ledger_store.unbatched_count(),
+                "open_batches": len(open_batches),
+                "audit_head": await c.audit_store.head(),
+            }
+        )
+
+    @app.get("/internal/audit/ledger/batches", dependencies=[Depends(require_internal_token)])
+    async def ledger_batches(limit: int = 50, c: Container = Depends(get_container)) -> list[dict[str, Any]]:
+        return jsonable_encoder(await c.ledger_store.list_batches(min(max(limit, 1), 500)))
+
+    @app.get("/internal/audit/ledger/verify", dependencies=[Depends(require_internal_token)])
+    async def ledger_verify(limit: int = 200, c: Container = Depends(get_container)) -> dict[str, Any]:
+        return await verify_ledger(c.ledger_store, c.ledger_client, min(max(limit, 1), 5000))
+
+    @app.post("/internal/audit/ledger/anchor-now", dependencies=[Depends(require_internal_token)])
+    async def ledger_anchor_now(c: Container = Depends(get_container)) -> dict[str, Any]:
+        """Anchor the whole backlog immediately (demos, tests, before an audit export)."""
+        if c.anchor_worker is None:
+            raise HTTPException(status_code=409, detail="ledger batch mode is not enabled (LEDGER_MODE=batch)")
+        handled = await c.anchor_worker.tick(force=True)
+        return jsonable_encoder({"batches": [b["batch_id"] for b in handled], "worker": c.anchor_worker.describe()})
+
+    @app.get("/internal/models", dependencies=[Depends(require_internal_token)])
+    async def models(c: Container = Depends(get_container)) -> dict[str, Any]:
+        try:
+            return jsonable_encoder(await c.model_registrar.view())
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail=f"AI Core unavailable: {type(exc).__name__}") from exc
+
+    @app.post("/internal/models/sync", dependencies=[Depends(require_internal_token)])
+    async def models_sync(c: Container = Depends(get_container)) -> dict[str, Any]:
+        try:
+            return {"registered": await c.model_registrar.sync()}
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail=f"AI Core unavailable: {type(exc).__name__}") from exc
 
     @app.get("/internal/pipeline/agents", dependencies=[Depends(require_internal_token)])
     async def agents(c: Container = Depends(get_container)) -> list[dict[str, Any]]:

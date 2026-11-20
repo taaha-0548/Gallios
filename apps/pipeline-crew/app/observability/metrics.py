@@ -113,3 +113,63 @@ AUDIT_WRITE_LATENCY = Histogram(
     buckets=_LATENCY_BUCKETS,
     registry=REGISTRY,
 )
+
+# ---------------------------------------------------------------------------
+# Blockchain ledger (SPEC 3 / 5.1 "Blockchain" row)
+# ---------------------------------------------------------------------------
+LEDGER_BATCHES = Counter(
+    "gallio_ledger_batches_total",
+    "Merkle batches submitted to the AuditLedger contract, by outcome",
+    ["outcome"],
+    registry=REGISTRY,
+)
+LEDGER_ANCHOR_LATENCY = Histogram(
+    "gallio_ledger_anchor_latency_seconds",
+    "Time from the oldest event in a batch being written to the batch being mined",
+    buckets=(1, 2, 5, 10, 20, 30, 60, 120, 300, 600),
+    registry=REGISTRY,
+)
+LEDGER_TX_DURATION = Histogram(
+    "gallio_ledger_tx_duration_seconds",
+    "Submit-to-receipt time of one ledger transaction",
+    ["kind"],
+    buckets=(0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 15, 30),
+    registry=REGISTRY,
+)
+LEDGER_GAS = Histogram(
+    "gallio_ledger_gas_used",
+    "Gas used per ledger transaction",
+    ["kind"],
+    buckets=(25_000, 40_000, 60_000, 100_000, 150_000, 200_000, 300_000),
+    registry=REGISTRY,
+)
+LEDGER_BATCH_SIZE = Histogram(
+    "gallio_ledger_batch_size",
+    "Audit events per anchored batch",
+    buckets=(1, 5, 10, 25, 50, 100, 200, 500),
+    registry=REGISTRY,
+)
+LEDGER_UNANCHORED = Gauge(
+    "gallio_ledger_unanchored_rows",
+    "Audit rows not yet in a confirmed on-chain batch (backlog)",
+    registry=REGISTRY,
+)
+LEDGER_VERIFY = Counter(
+    "gallio_ledger_verify_total",
+    "Event verifications against the chain, by result (alert on mismatch)",
+    ["result"],
+    registry=REGISTRY,
+)
+
+# Pre-create alerting label values at 0. A counter series that first appears already at 1
+# has no earlier sample, so increase()/rate() miss that first event: an alert on the very
+# first tamper or audit failure would never fire.
+for _result in ("verified", "pending_anchor", "mismatch", "chain_unavailable", "ledger_verified", "ledger_mismatch"):
+    LEDGER_VERIFY.labels(result=_result)
+for _outcome in ("confirmed", "failed", "recovered", "record_failed"):
+    LEDGER_BATCHES.labels(outcome=_outcome)
+# Same for audit write failures (AuditWriteFailures alert).
+from app.schemas import AuditEventType as _AuditEventType  # noqa: E402
+
+for _et in _AuditEventType:
+    AUDIT_EVENTS.labels(event_type=_et.value, outcome="error")
