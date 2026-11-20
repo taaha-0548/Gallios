@@ -1,2 +1,4 @@
 infra/docker/scripts/*.sh text eol=lf
 data/* filter=lfs diff=lfs merge=lfs -text
+# Shell scripts run inside Linux containers: never CRLF (breaks `set -e`, shebangs).
+*.sh text eol=lf

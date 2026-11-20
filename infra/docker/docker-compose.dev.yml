@@ -23,6 +23,7 @@ services:
       - ../../packages/export-to-features/src:/app/packages/export-to-features/src
       - ../../packages/use-case-config/src:/app/packages/use-case-config/src
       - ../../packages/http-logging/src:/app/packages/http-logging/src
+      - ../../packages/otel-node/src:/app/packages/otel-node/src
       - ../../infra/docker/institution-registry.json:/app/infra/docker/institution-registry.json:ro
     environment:
       <<: *watch-env
@@ -38,5 +39,6 @@ services:
       - ../../packages/connector-contracts/src:/app/packages/connector-contracts/src
       - ../../packages/use-case-config/src:/app/packages/use-case-config/src
       - ../../packages/http-logging/src:/app/packages/http-logging/src
+      - ../../packages/otel-node/src:/app/packages/otel-node/src
     environment:
       <<: *watch-env

@@ -11,6 +11,7 @@ import { ScoringOrchestratorService } from './scoring-orchestrator.service';
 import { AuthModule } from '../auth/auth.module';
 import { AuditLogModule } from '../audit-log/audit-log.module';
 import { ConsentModule } from '../consent/consent.module';
+import { PipelineModule } from '../pipeline/pipeline.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { ConsentModule } from '../consent/consent.module';
     AiCoreModule,
     AuditLogModule,
     ConsentModule,
+    PipelineModule,
   ],
   controllers: [ScoringController, DebugScoringController],
   providers: [ScoringOrchestratorService],

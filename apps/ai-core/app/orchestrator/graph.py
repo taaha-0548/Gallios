@@ -1,7 +1,9 @@
 from typing import TypedDict, Optional, Dict, Any
 from langgraph.graph import StateGraph, START, END
 import asyncio
+import logging
 import re
+import time
 from langfuse.langchain import CallbackHandler
 from langfuse import propagate_attributes
 
@@ -9,7 +11,18 @@ from app.scoring.bnpl_agent import run_bnpl_scoring
 from app.scoring.car_loan_agent import run_car_loan_scoring
 from app.scoring.home_loan_agent import run_home_loan_scoring
 from app.scoring.sme_lending_agent import run_sme_lending_scoring
-from app.explainability.groq_agent import generate_explanation
+from app.explainability.groq_agent import MODEL as LLM_MODEL, generate_explanation
+from app.observability import (
+    LLM_CALLS,
+    LLM_LATENCY,
+    REQUESTS,
+    classify_explanation,
+    current_trace_id,
+    record_decision,
+    traced_node,
+)
+
+log = logging.getLogger("ai_core.graph")
 
 
 class GraphState(TypedDict):
@@ -25,23 +38,31 @@ class GraphState(TypedDict):
 # Scoring nodes
 # ---------------------------------------------------------------------------
 
+@traced_node("bnpl")
 async def bnpl_node(state: GraphState):
     result = run_bnpl_scoring(state["aggregated_data"])
+    record_decision("bnpl", result)
     return {"hybrid_score": result["hybrid_score"], "reason": result["reason"]}
 
 
+@traced_node("car_loan")
 async def car_loan_node(state: GraphState):
     result = run_car_loan_scoring(state["aggregated_data"])
+    record_decision("car_loan", result)
     return {"hybrid_score": result["hybrid_score"], "reason": result["reason"]}
 
 
+@traced_node("home_loan")
 async def home_loan_node(state: GraphState):
     result = run_home_loan_scoring(state["aggregated_data"])
+    record_decision("home_loan", result)
     return {"hybrid_score": result["hybrid_score"], "reason": result["reason"]}
 
 
+@traced_node("sme_lending")
 async def sme_lending_node(state: GraphState):
     result = run_sme_lending_scoring(state["aggregated_data"])
+    record_decision("sme_lending", result)
     return {"hybrid_score": result["hybrid_score"], "reason": result["reason"]}
 
 
@@ -50,6 +71,7 @@ async def sme_lending_node(state: GraphState):
 # the correct Langfuse trace as a GENERATION observation with token counts.
 # ---------------------------------------------------------------------------
 
+@traced_node("explainability")
 async def explainability_node(state: GraphState):
     score    = state.get("hybrid_score", {})
     flags    = score.get("flags", [])
@@ -66,6 +88,7 @@ async def explainability_node(state: GraphState):
     # generate_explanation calls the Groq SDK synchronously (blocking I/O).
     # Run it in a thread-pool executor so it does not block the event loop
     # while waiting on the network — other concurrent requests can proceed.
+    started = time.perf_counter()
     explanation = await asyncio.get_event_loop().run_in_executor(
         None,
         lambda: generate_explanation(
@@ -75,6 +98,13 @@ async def explainability_node(state: GraphState):
             use_case=use_case,
         ),
     )
+    outcome = classify_explanation(explanation or "")
+    if outcome != "skipped":
+        LLM_LATENCY.labels(model=LLM_MODEL).observe(time.perf_counter() - started)
+    LLM_CALLS.labels(model=LLM_MODEL, outcome=outcome).inc()
+    if outcome == "error":
+        # Keep the provider error out of the API response and the logs' message body.
+        log.warning("explanation_failed", extra={"use_case": use_case})
     return {"explanation": explanation}
 
 
@@ -147,16 +177,30 @@ async def run_scoring_graph(
         trace_name=f"credit-score-{use_case}",
         session_id=correlation_id,
         tags=["ai-core", use_case],
-        metadata={"use_case": use_case, "correlation_id": correlation_id},
+        metadata={"use_case": use_case, "correlation_id": correlation_id, "otel_trace_id": current_trace_id()},
     ):
-        # 8 s deadline per SRS §4.8
-        return await asyncio.wait_for(
-            graph.ainvoke(
-                initial_state,
-                config={
-                    "callbacks": [langfuse_handler],
-                    "run_name": f"score-{use_case}",
-                },
-            ),
-            timeout=8.0,
-        )
+        started = time.perf_counter()
+        outcome = "error"
+        try:
+            # 8 s deadline per SRS §4.8
+            final = await asyncio.wait_for(
+                graph.ainvoke(
+                    initial_state,
+                    config={
+                        "callbacks": [langfuse_handler],
+                        "run_name": f"score-{use_case}",
+                    },
+                ),
+                timeout=8.0,
+            )
+            outcome = "ok"
+            return final
+        except asyncio.TimeoutError:
+            outcome = "timeout"
+            raise
+        finally:
+            REQUESTS.labels(use_case=use_case, outcome=outcome).inc()
+            log.info(
+                "score_graph_finished",
+                extra={"use_case": use_case, "application_id": correlation_id, "outcome": outcome, "latency_ms": round((time.perf_counter() - started) * 1000, 1)},
+            )

@@ -1,0 +1,78 @@
+# Blockchain audit ledger (SPEC section 3): local Anvil EVM + AuditLedger.sol, with
+# pipeline-crew anchoring Merkle batches of the audit hash chain.
+#
+# Layer it on top of the platform (and optionally observability) stack:
+#
+#   docker compose --env-file .env -f infra/docker/docker-compose.yml \
+#     -f infra/docker/docker-compose.observability.yml -f infra/docker/docker-compose.ledger.yml \
+#     --profile docker-platform up -d --build
+#   (or: pnpm stack:ledger)
+#
+# Anvil RPC  http://localhost:8545   (chain id 31337, 2 s blocks, state persisted in a volume)
+#
+# Keys: the defaults below are Anvil's PUBLIC, well-known dev accounts (#0 admin,
+# #1 recorder, #2 auditor). They are only valid on this local chain. Set your own
+# LEDGER_* values in .env for Besu or any shared network, and never commit them.
+
+name: gallio
+
+x-anvil-image: &anvil-image ghcr.io/foundry-rs/foundry:v1.5.1
+
+services:
+  anvil:
+    image: *anvil-image
+    container_name: gallio-anvil
+    user: root
+    entrypoint: ["anvil"]
+    command:
+      - --host=0.0.0.0
+      - --chain-id=31337
+      - --block-time=2
+      - --state=/data/anvil-state.json   # load on start, dump on stop
+      - --state-interval=10              # and every 10 s, so a crash keeps the anchors
+    volumes:
+      - anvil-data:/data
+    ports:
+      - "${ANVIL_HOST_PORT:-8545}:8545"
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://localhost:8545"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  ledger-deploy:
+    image: *anvil-image
+    container_name: gallio-ledger-deploy
+    user: root
+    entrypoint: ["sh", "/contracts/deploy.sh"]
+    environment:
+      RPC_URL: http://anvil:8545
+      LEDGER_ADMIN_KEY: ${LEDGER_ADMIN_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      LEDGER_RECORDER_ADDRESS: ${LEDGER_RECORDER_ADDRESS:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}
+      LEDGER_AUDITOR_ADDRESS: ${LEDGER_AUDITOR_ADDRESS:-0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC}
+    volumes:
+      - ../../contracts:/contracts:ro
+      - ledger-deployments:/deployments
+    depends_on:
+      anvil:
+        condition: service_healthy
+    restart: "no"
+
+  pipeline-crew:
+    environment:
+      LEDGER_MODE: ${LEDGER_MODE:-batch}
+      LEDGER_RPC_URL: http://anvil:8545
+      LEDGER_DEPLOYMENT_FILE: /ledger/31337.json
+      LEDGER_RECORDER_KEY: ${LEDGER_RECORDER_KEY:-0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d}
+      LEDGER_BATCH_SIZE: ${LEDGER_BATCH_SIZE:-50}
+      LEDGER_BATCH_INTERVAL_S: ${LEDGER_BATCH_INTERVAL_S:-30}
+    volumes:
+      - ledger-deployments:/ledger:ro
+    depends_on:
+      anvil:
+        condition: service_healthy
+
+volumes:
+  anvil-data:
+  ledger-deployments:

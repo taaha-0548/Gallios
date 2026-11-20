@@ -4,3 +4,10 @@ dist
 .turbo
 *.md
 .env
+# Python virtualenvs / caches (pipeline-crew, ai-core) - never part of an image
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+# Raw LFS training data (ai-core ships its processed dataset under apps/ai-core/app/data)
+data/

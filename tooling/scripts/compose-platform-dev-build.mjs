@@ -23,7 +23,7 @@ const compose = (args) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
-for (const service of ['connector-stubs', 'platform-core']) {
+for (const service of ['connector-stubs', 'pipeline-crew', 'platform-core']) {
   console.log(`\n[compose-platform-dev-build] building ${service}...\n`);
   compose(['build', service]);
 }

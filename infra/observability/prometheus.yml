@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Python services expose prometheus_client metrics directly.
+  - job_name: pipeline-crew
+    static_configs:
+      - targets: ["pipeline-crew:8100"]
+  - job_name: ai-core
+    static_configs:
+      - targets: ["ai-core:8000"]
+  # Node services push OTLP metrics to the collector, which re-exposes them.
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8889"]
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

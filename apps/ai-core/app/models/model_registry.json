@@ -1,0 +1,82 @@
+{
+  "registry_version": 1,
+  "generated_at": "2026-11-17T14:47:25+00:00",
+  "training_data": {
+    "file": "data/processed_ml_dataset.csv",
+    "sha256": "49ae777baba95027a84c37f4aa6e3d88a0358e45974fe7bcc1791d9f83bd6952"
+  },
+  "models": {
+    "bnpl": {
+      "model_id": "bnpl-logistic_regression",
+      "model_variant": "bnpl_v1",
+      "algorithm": "logistic_regression",
+      "file": "bnpl_model.joblib",
+      "artifact_sha256": "76ad3fb708745b47f550126f4124816ffc7e222ab85209c3d9bfe23de37325b5",
+      "training_data_sha256": "49ae777baba95027a84c37f4aa6e3d88a0358e45974fe7bcc1791d9f83bd6952",
+      "metrics": {
+        "val_roc_auc": 0.6801,
+        "val_ks_stat": 0.3694,
+        "test_roc_auc": 0.6373,
+        "test_pr_auc": 0.187,
+        "test_accuracy": 0.8833,
+        "test_f1": 0.0,
+        "test_brier_score": 0.1002,
+        "test_ks_stat": 0.2512
+      }
+    },
+    "car_loan": {
+      "model_id": "car_loan-logistic_regression",
+      "model_variant": "car_loan_v1",
+      "algorithm": "logistic_regression",
+      "file": "car_loan_model.joblib",
+      "artifact_sha256": "4225ea91cf823c62baa5efa60d2ce9105c0089ca7096c329f54b18a55d4f171a",
+      "training_data_sha256": "49ae777baba95027a84c37f4aa6e3d88a0358e45974fe7bcc1791d9f83bd6952",
+      "metrics": {
+        "val_roc_auc": 0.6753,
+        "val_ks_stat": 0.373,
+        "test_roc_auc": 0.6227,
+        "test_pr_auc": 0.1852,
+        "test_accuracy": 0.8833,
+        "test_f1": 0.0,
+        "test_brier_score": 0.1019,
+        "test_ks_stat": 0.218
+      }
+    },
+    "home_loan": {
+      "model_id": "home_loan-xgboost",
+      "model_variant": "home_loan_v1",
+      "algorithm": "xgboost",
+      "file": "home_loan_model.joblib",
+      "artifact_sha256": "5b4febffeb912c3a9f8a98e6494bd84c3a9d763358e58f1e5e4fd089c7d17a22",
+      "training_data_sha256": "49ae777baba95027a84c37f4aa6e3d88a0358e45974fe7bcc1791d9f83bd6952",
+      "metrics": {
+        "val_roc_auc": 0.5802,
+        "val_ks_stat": 0.1933,
+        "test_roc_auc": 0.5208,
+        "test_pr_auc": 0.1434,
+        "test_accuracy": 0.8867,
+        "test_f1": 0.0,
+        "test_brier_score": 0.1013,
+        "test_ks_stat": 0.1435
+      }
+    },
+    "sme_lending": {
+      "model_id": "sme_lending-xgboost",
+      "model_variant": "sme_lending_v1",
+      "algorithm": "xgboost",
+      "file": "sme_lending_model.joblib",
+      "artifact_sha256": "1f0b247e97684112d80f7da413aa09b01f0403a802d22eb6383b5e040bcc06ef",
+      "training_data_sha256": "49ae777baba95027a84c37f4aa6e3d88a0358e45974fe7bcc1791d9f83bd6952",
+      "metrics": {
+        "val_roc_auc": 0.5802,
+        "val_ks_stat": 0.2725,
+        "test_roc_auc": 0.522,
+        "test_pr_auc": 0.1662,
+        "test_accuracy": 0.8867,
+        "test_f1": 0.0,
+        "test_brier_score": 0.101,
+        "test_ks_stat": 0.1435
+      }
+    }
+  }
+}

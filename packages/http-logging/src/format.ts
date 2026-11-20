@@ -1,4 +1,4 @@
-import { httpLogMaxBodyChars, redactValue } from './config.js';
+import { httpLogBodiesEnabled, httpLogMaxBodyChars, redactValue } from './config.js';
 
 export function redactObject(value: unknown, depth = 0): unknown {
   if (depth > 12) return '[MaxDepth]';
@@ -22,6 +22,11 @@ export function redactObject(value: unknown, depth = 0): unknown {
 
 export function formatBodyForLog(value: unknown): string {
   if (value === undefined) return '(none)';
+  if (!httpLogBodiesEnabled()) return '[omitted: HTTP_LOG_BODIES=false]';
+  return stringifyForLog(value);
+}
+
+function stringifyForLog(value: unknown): string {
   try {
     const safe = redactObject(value);
     let text = JSON.stringify(safe, null, 2);
@@ -48,5 +53,6 @@ export function formatHeadersForLog(
       out[k] = Array.isArray(v) ? v.join(', ') : String(v);
     }
   }
-  return formatBodyForLog(out);
+  // Headers (already redacted above) stay visible even when bodies are off.
+  return stringifyForLog(out);
 }

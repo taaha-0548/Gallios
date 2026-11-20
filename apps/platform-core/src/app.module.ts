@@ -22,6 +22,7 @@ import { GrantEventEntity } from './consent/grant-event.entity';
 import { AccessReceiptEntity } from './consent/access-receipt.entity';
 import { StaffUserEntity } from './staff-auth/staff-user.entity';
 import { StaffAuthModule } from './staff-auth/staff-auth.module';
+import { PipelineModule } from './pipeline/pipeline.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { StaffAuthModule } from './staff-auth/staff-auth.module';
     AuditLogModule,
     ConsentModule,
     StaffAuthModule,
+    PipelineModule,
   ],
   providers: [
     {
