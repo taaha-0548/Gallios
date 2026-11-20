@@ -133,6 +133,7 @@ class PublicScoreResponseSchema {
 }
 
 const CORRELATION_EXAMPLE = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SCORING_RESPONSE_BY_USE_CASE = {
   bnpl: {
@@ -425,8 +426,9 @@ for **Buy Now Pay Later (BNPL)** use case.
   bnpl(
     @Body() body: ScoringRequestDto,
     @Headers('x-correlation-id') correlationHeader?: string,
+    @Headers('traceparent') traceparent?: string,
   ) {
-    return this.run('bnpl', body, correlationHeader);
+    return this.run('bnpl', body, correlationHeader, traceparent);
   }
 
   @Post('car-loan')
@@ -472,8 +474,9 @@ Returns a \`riskBand\`, debt-burden ratio, and loan eligibility flag.
   carLoan(
     @Body() body: ScoringRequestDto,
     @Headers('x-correlation-id') correlationHeader?: string,
+    @Headers('traceparent') traceparent?: string,
   ) {
-    return this.run('car_loan', body, correlationHeader);
+    return this.run('car_loan', body, correlationHeader, traceparent);
   }
 
   @Post('home-loan')
@@ -519,8 +522,9 @@ Returns risk band, income-to-debt ratio, and investment portfolio summary.
   homeLoan(
     @Body() body: ScoringRequestDto,
     @Headers('x-correlation-id') correlationHeader?: string,
+    @Headers('traceparent') traceparent?: string,
   ) {
-    return this.run('home_loan', body, correlationHeader);
+    return this.run('home_loan', body, correlationHeader, traceparent);
   }
 
   @Post('sme-lending')
@@ -566,16 +570,23 @@ Returns SME risk band, revenue estimate, FBR compliance flag, and credit capacit
   sme(
     @Body() body: ScoringRequestDto,
     @Headers('x-correlation-id') correlationHeader?: string,
+    @Headers('traceparent') traceparent?: string,
   ) {
-    return this.run('sme_lending', body, correlationHeader);
+    return this.run('sme_lending', body, correlationHeader, traceparent);
   }
 
   private run(
     useCase: UseCaseKey,
     body: ScoringRequestDto,
     correlationHeader?: string,
+    traceparent?: string,
   ) {
-    const correlationId = correlationHeader ?? randomUUID();
+    // Same rule as CorrelationMiddleware: only UUID-shaped ids are accepted
+    // (the id becomes the application id, audit key and trace id).
+    const correlationId =
+      correlationHeader && UUID_RE.test(correlationHeader.trim())
+        ? correlationHeader.trim()
+        : randomUUID();
     return this.orchestrator.execute(
       useCase,
       body.customerId,
@@ -588,6 +599,7 @@ Returns SME risk band, revenue estimate, FBR compliance flag, and credit capacit
         propertyDetails: body.propertyDetails,
       },
       body.consents,
+      { joinCallerTrace: Boolean(traceparent) },
     );
   }
 }

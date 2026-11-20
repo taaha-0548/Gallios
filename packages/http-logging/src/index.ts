@@ -1,4 +1,5 @@
 export {
+  httpLogBodiesEnabled,
   isHttpLogEnabled,
   httpLogMaxBodyChars,
   shouldSkipHttpLogPath,

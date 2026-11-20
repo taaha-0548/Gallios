@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const composeFile = path.join(root, 'infra/docker/docker-compose.providers.yml');
 const container =
-  process.env.PROVIDER_POSTGRES_CONTAINER ?? 'gallio-providers-postgres-1';
+  process.env.PROVIDER_POSTGRES_CONTAINER ?? 'gallio-providers-postgres';
 
 function run(args) {
   const result = spawnSync('docker', args, {

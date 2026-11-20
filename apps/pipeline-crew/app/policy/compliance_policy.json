@@ -1,0 +1,25 @@
+{
+  "version": "2026.11-1",
+  "description": "PoC compliance / risk-screening policy. Sanctions entries are SHA-256 hashes of the customer id (CNIC / NTN) so no identifiers live in the repo. Both entries are synthetic test identities in an unissuable range.",
+  "sanctions": {
+    "sha256_customer_ids": [
+      "e520b84807af1e340122fb9427237c23248794540f0bdd985c84520eaee46b4f",
+      "46d98d0017e8c1a30fb4c1865d12aeadc9c329cb0cd88c7b565219f497216918"
+    ]
+  },
+  "policy_limits": {
+    "bnpl": { "min_amount_pkr": 1000, "max_amount_pkr": 2000000, "max_tenure_months": 24 },
+    "car_loan": { "min_amount_pkr": 100000, "max_amount_pkr": 15000000, "max_tenure_months": 84 },
+    "home_loan": { "min_amount_pkr": 500000, "max_amount_pkr": 100000000, "max_tenure_months": 300 },
+    "sme_lending": { "min_amount_pkr": 100000, "max_amount_pkr": 50000000, "max_tenure_months": 120 }
+  },
+  "velocity": {
+    "window_seconds": 86400,
+    "max_applications": 5
+  },
+  "aml": {
+    "max_wallet_p2p_share": 0.8,
+    "max_inflow_to_declared_income": 3.0,
+    "max_bureau_inquiries_90d": 6
+  }
+}

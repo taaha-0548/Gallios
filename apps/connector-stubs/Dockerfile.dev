@@ -16,6 +16,7 @@ COPY packages/connector-contracts ./packages/connector-contracts
 COPY packages/use-case-config ./packages/use-case-config
 COPY packages/export-to-features ./packages/export-to-features
 COPY packages/http-logging ./packages/http-logging
+COPY packages/otel-node ./packages/otel-node
 COPY infra/docker/institution-registry.json ./infra/docker/institution-registry.json
 
 RUN --mount=type=cache,id=gallio-pnpm-store,target=/root/.local/share/pnpm/store \
@@ -23,13 +24,14 @@ RUN --mount=type=cache,id=gallio-pnpm-store,target=/root/.local/share/pnpm/store
 RUN pnpm --filter @gallio/connector-contracts build \
   && pnpm --filter @gallio/use-case-config build \
   && pnpm --filter @gallio/export-to-features build \
-  && pnpm --filter @gallio/http-logging build
+  && pnpm --filter @gallio/http-logging build \
+  && pnpm --filter @gallio/otel build
 
 COPY infra/docker/scripts/nest-dev-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 ENV APP_WORKDIR=apps/connector-stubs
-ENV WATCH_PACKAGES="connector-contracts use-case-config export-to-features http-logging"
+ENV WATCH_PACKAGES="connector-contracts use-case-config export-to-features http-logging otel-node"
 ENV INSTITUTION_REGISTRY_PATH=/app/infra/docker/institution-registry.json
 ENV NODE_ENV=development
 EXPOSE 8080

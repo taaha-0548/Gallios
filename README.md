@@ -94,6 +94,8 @@ JSONB `data-holder-api`, `stub_*` databases, and `pnpm docker:init` are no longe
 | **Gallios Web Portal** | **http://localhost:3030** | Commercial Credit Portal & Underwriting Dashboard |
 | **Platform Core** (partner API) | http://localhost:3000/docs | Public Open Finance Gateway & Scoring Endpoint |
 | **AI Core** (FastAPI Engine) | http://localhost:8000/docs | LangGraph Risk Engine & Groq LLM Explainability |
+| **pipeline-crew** (agent pipeline) | http://localhost:8100/docs | CrewAI Flow agents: consent → aggregation → validation → compliance → features → routing → audit |
+| **Grafana** (with `pnpm stack:obs`) | http://localhost:3300 | Pipeline / Model / LLM / Audit dashboards, Tempo traces, Loki logs |
 | **Connector stubs** | http://localhost:8080/docs | Adapter: `/v1/fetch` $\rightarrow$ provider `POST /api/export` |
 | **Gallios providers** (export) | http://localhost:3001/docs … :3028/docs | 28 Open Finance Data Holders (Banking, Bureau, FBR, etc.) |
 
@@ -149,6 +151,10 @@ See `.env.example` for `HTTP_LOG_MAX_BODY_CHARS` and `HTTP_LOG_SKIP_PATHS`.
 | `pnpm providers:up:lite` | Scoring subset (~10 providers) + Postgres |
 | `pnpm docker:up` | Platform + redis + connector (providers must be running) |
 | `pnpm test` | Executes Jest unit test suite across all workspace projects |
+| `pnpm stack:obs` | Platform + agent pipeline + observability stack (OTel, Tempo, Prometheus, Loki, Grafana) |
+| `pnpm stack:ledger` | `stack:obs` + local Anvil chain + `AuditLedger.sol` (blockchain audit ledger) |
+| `pnpm e2e:smoke` / `e2e:smoke:ledger` | End-to-end checks against the running Docker stack |
+| `pnpm pipeline:test` | pipeline-crew pytest suite (needs its Python venv) |
 
 ---
 
@@ -159,6 +165,8 @@ apps/
   platform-core/       # NestJS — Public Gateway, Auth JWT, Aggregation, Redis Cache, AI Core Client
   connector-stubs/     # NestJS — Adapter: /v1/fetch → provider POST /api/export
   ai-core/             # FastAPI + LangGraph — AI risk engine + Groq explainability
+  pipeline-crew/       # FastAPI + CrewAI Flow — platform-core agent pipeline (consent … audit) + ledger anchoring
+contracts/             # Foundry project — AuditLedger.sol (blockchain audit ledger), tests, deploy script
   gallio-web/          # Next.js — Commercial Credit Portal & Underwriting Dashboard (:3030)
   bank-service/ … ecommerce-service/   # 8 Gallios domain provider apps (28 containers)
 libs/
@@ -168,8 +176,10 @@ packages/
   connector-contracts/ # Shared TypeScript interfaces, contracts & use-case schemas
   use-case-config/     # Authoritative rules_variant & model_variant mapping
   http-logging/        # Shared Nest HTTP request/response logging interceptor
+  otel-node/           # @gallio/otel — OpenTelemetry bootstrap, application-id traces, JSON logger
   fixtures/            # Test / golden aggregatedData payloads for scoring
-infra/docker/          # Docker Compose, institution registry, Postgres SQL setup
+infra/docker/          # Docker Compose (incl. docker-compose.observability.yml), registry, Postgres setup
+infra/observability/  # OTel collector, Tempo, Loki/Alloy, Prometheus + alerts, Grafana dashboards
 tooling/               # Build & dev helper scripts (compose generators, verifiers)
 mock/                  # Synthetic population generators + Postgres loader
 ```
@@ -187,3 +197,6 @@ mock/                  # Synthetic population generators + Postgres loader
 | **[Partner Payload Spec](docs/PARTNER_PAYLOAD_SPEC.md)** | Data fetch contracts & aggregatedData JSON schemas |
 | **[Aggregated Data → AI Core](docs/AGGREGATED_DATA_TO_AI_CORE.md)** | Multi-institution data merging & golden payloads |
 | **[Provider DB Diagrams](docs/provider_db_diagrams.md)** | Entity-Relationship Diagrams (ERDs) for all 8 domains |
+| **[Agent Pipeline](docs/PIPELINE_AGENTS.md)** | CrewAI Flow agents, outcomes, idempotency, audit hash chain |
+| **[Observability](docs/OBSERVABILITY.md)** | One trace per application, JSON logs, metrics, dashboards, alerts |
+| **[Blockchain Ledger](docs/BLOCKCHAIN_LEDGER.md)** | On-chain Merkle anchoring of the audit trail, verify API, model registry |

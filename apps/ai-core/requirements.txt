@@ -9,4 +9,17 @@ pytest>=8.3.3
 httpx>=0.27.2
 langfuse>=4.0.0
 python-dotenv>=1.0.0
-
+scikit-learn>=1.3.0
+pandas>=2.0.0
+numpy>=1.24.0
+joblib>=1.3.0
+statsmodels>=0.14.0
+# home_loan / sme_lending models are pickled XGBClassifier bundles; TreeSHAP explains tree models.
+# Without these the two products fail at inference with ModuleNotFoundError.
+xgboost>=3.0.0
+shap>=0.46.0
+# Observability (SPEC section 5)
+prometheus-client>=0.21.0
+opentelemetry-sdk>=1.33.0
+opentelemetry-exporter-otlp-proto-http>=1.33.0
+opentelemetry-instrumentation-fastapi>=0.54b0

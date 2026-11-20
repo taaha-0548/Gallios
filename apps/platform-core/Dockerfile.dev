@@ -16,18 +16,20 @@ COPY apps/platform-core/nest-cli.json ./apps/platform-core/nest-cli.json
 COPY packages/connector-contracts ./packages/connector-contracts
 COPY packages/use-case-config ./packages/use-case-config
 COPY packages/http-logging ./packages/http-logging
+COPY packages/otel-node ./packages/otel-node
 
 RUN --mount=type=cache,id=gallio-pnpm-store,target=/root/.local/share/pnpm/store \
     docker-retry.sh pnpm install --filter @gallio/platform-core...
 RUN pnpm --filter @gallio/connector-contracts build \
   && pnpm --filter @gallio/use-case-config build \
-  && pnpm --filter @gallio/http-logging build
+  && pnpm --filter @gallio/http-logging build \
+  && pnpm --filter @gallio/otel build
 
 COPY infra/docker/scripts/nest-dev-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 ENV NODE_ENV=development
 ENV APP_WORKDIR=apps/platform-core
-ENV WATCH_PACKAGES="connector-contracts use-case-config http-logging"
+ENV WATCH_PACKAGES="connector-contracts use-case-config http-logging otel-node"
 EXPOSE 3000
 ENTRYPOINT ["/entrypoint.sh"]

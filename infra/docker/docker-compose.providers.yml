@@ -13,7 +13,9 @@ x-provider-env: &provider-env
   PORT: "3000"
   CONSENT_RECEIPT_SECRET: ${CONSENT_RECEIPT_SECRET:-change-me-consent-receipt-local-only}
   CONSENT_CALLBACK_SECRET: ${CONSENT_CALLBACK_SECRET:-change-me-consent-callback-local-only}
-  PLATFORM_CORE_BASE_URL: ${PLATFORM_CORE_BASE_URL:-http://host.docker.internal:3000}
+  # Bank consent callback target. Deliberately NOT ${PLATFORM_CORE_BASE_URL}: .env sets that to
+  # localhost for host dev, which inside a provider container points at the provider itself.
+  PLATFORM_CORE_BASE_URL: ${PROVIDER_PLATFORM_CALLBACK_URL:-http://host.docker.internal:3000}
 # One image per domain app (8 builds), reused by all 28 provider containers.
 x-bank-provider: &bank-provider
   image: gallio-providers/bank-service:latest
@@ -21,6 +23,7 @@ x-bank-provider: &bank-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: bank-service }
+  restart: unless-stopped
 
 x-bureau-provider: &bureau-provider
   image: gallio-providers/bureau-service:latest
@@ -28,6 +31,7 @@ x-bureau-provider: &bureau-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: bureau-service }
+  restart: unless-stopped
 
 x-wallet-provider: &wallet-provider
   image: gallio-providers/wallet-service:latest
@@ -35,6 +39,7 @@ x-wallet-provider: &wallet-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: wallet-service }
+  restart: unless-stopped
 
 x-utility-provider: &utility-provider
   image: gallio-providers/utility-service:latest
@@ -42,6 +47,7 @@ x-utility-provider: &utility-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: utility-service }
+  restart: unless-stopped
 
 x-fbr-provider: &fbr-provider
   image: gallio-providers/fbr-service:latest
@@ -49,6 +55,7 @@ x-fbr-provider: &fbr-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: fbr-service }
+  restart: unless-stopped
 
 x-telco-provider: &telco-provider
   image: gallio-providers/telco-service:latest
@@ -56,6 +63,7 @@ x-telco-provider: &telco-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: telco-service }
+  restart: unless-stopped
 
 x-investment-provider: &investment-provider
   image: gallio-providers/investment-service:latest
@@ -63,6 +71,7 @@ x-investment-provider: &investment-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: investment-service }
+  restart: unless-stopped
 
 x-ecommerce-provider: &ecommerce-provider
   image: gallio-providers/ecommerce-service:latest
@@ -70,6 +79,7 @@ x-ecommerce-provider: &ecommerce-provider
     context: ../..
     dockerfile: infra/docker/provider.Dockerfile
     args: { APP_NAME: ecommerce-service }
+  restart: unless-stopped
 
 services:
   postgres:
