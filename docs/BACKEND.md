@@ -1,4 +1,4 @@
-﻿# Gallios AI � Backend Engineering Documentation
+﻿# Backend Engineering Documentation
 
 ## 1. Project Overview
 
