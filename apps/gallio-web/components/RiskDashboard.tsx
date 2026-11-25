@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, TrendingUp, DollarSign, Activity } from "l
 import { StatusPill, type StatusTone } from "./StatusPill";
 import { GallioMark } from "./GallioMark";
 import { Panel, Group } from "./Surface";
+import { PipelineSummary } from "./PipelineSummary";
 
 interface RiskDashboardProps {
   data: ScoringResponse | null;
@@ -59,12 +60,18 @@ export default function RiskDashboard({ data, useCase }: RiskDashboardProps) {
   const score = riskAssessment.creditScore ?? riskAssessment.smeCreditScore ?? 0;
   const riskSegment = riskAssessment.riskSegment || "medium_risk";
   const scorePercentage = Math.min(Math.max((score / 1000) * 100, 0), 100);
-  const segment = SEGMENT_CONFIG[riskSegment] ?? SEGMENT_CONFIG.medium_risk;
+  const baseSegment = SEGMENT_CONFIG[riskSegment] ?? SEGMENT_CONFIG.medium_risk;
+  // A model "approve" is not final while the pipeline routed the case to manual review.
+  const manualReview = Boolean(data.pipeline?.manualReviewRequired);
+  const segment = manualReview
+    ? { label: `Manual review (model: ${baseSegment.label.toLowerCase()})`, tone: "pending" as StatusTone }
+    : baseSegment;
   const gaugeColor =
     score >= 700 ? "var(--status-granted)" : score >= 500 ? "var(--status-pending)" : "var(--status-denied)";
 
   return (
     <div className="flex flex-col gap-4">
+      {data.pipeline && <PipelineSummary pipeline={data.pipeline} correlationId={data.correlationId} />}
       <div className="grid grid-cols-[280px_1fr] gap-4">
         <Panel className="flex flex-col justify-center gap-4 p-6">
           <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted">Risk score</span>
