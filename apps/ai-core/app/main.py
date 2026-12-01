@@ -23,6 +23,9 @@ from app.observability import REGISTRY, configure_logging, init_tracing, instrum
 configure_logging()
 init_tracing()
 
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -33,7 +36,37 @@ from app.orchestrator.graph import run_scoring_graph
 
 log = logging.getLogger("ai_core.api")
 
-app = FastAPI(title="Gallios AI Core")
+
+
+def _warm_up() -> None:
+    """Pay the cold-start cost before taking traffic: heavy imports (shap pulls in numba/xgboost)
+    and unpickling + integrity-checking every model. Without this the first scoring request
+    after a deploy took ~14 s and blew platform-core's 15 s gateway deadline."""
+    import time
+
+    started = time.perf_counter()
+    try:
+        import shap  # noqa: F401  (imported lazily in inference otherwise)
+    except Exception:  # pragma: no cover - optional at runtime
+        log.warning("warmup_shap_unavailable")
+    from app.ml.inference import MODEL_MAPPING, load_model_bundle
+
+    for use_case in MODEL_MAPPING:
+        try:
+            load_model_bundle(use_case)
+        except Exception as exc:  # integrity failure or missing file: logged, product stays unavailable
+            log.error("warmup_model_failed", extra={"use_case": use_case, "error_type": type(exc).__name__})
+    log.info("warmup_complete", extra={"latency_ms": round((time.perf_counter() - started) * 1000, 1)})
+
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI):
+    if os.getenv("AI_CORE_WARMUP", "true").lower() != "false":
+        await asyncio.get_running_loop().run_in_executor(None, _warm_up)
+    yield
+
+
+app = FastAPI(title="Gallios AI Core", lifespan=_lifespan)
 instrument_app(app)
 
 

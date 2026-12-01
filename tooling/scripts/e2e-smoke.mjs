@@ -373,6 +373,13 @@ async function main() {
         const good = (await http('GET', `${PLATFORM}/v1/audit/verify/${ev.event_id}`, { headers: auth() })).json;
         check('ledger: forged score detected (red) and restored row verifies (green)', bad?.status === 'mismatch' && good?.status === 'verified', `tampered=${bad?.status}/${bad?.reason} restored=${good?.status}`);
         check('ledger: batch-level verify flags the tampered batch', led?.valid === false && (led?.tampered ?? []).length >= 1, `problem=${led?.tampered?.[0]?.problem}`);
+        check(
+          'ledger: tamper alert published on-chain by the AUDITOR',
+          bad?.alert?.status === 'raised' && /^0x/.test(bad?.alert?.tx_hash ?? ''),
+          `alert=${bad?.alert?.status} tx=${(bad?.alert?.tx_hash ?? '').slice(0, 14)}`,
+        );
+        const alerts = (await http('GET', `${PLATFORM}/v1/audit/ledger/alerts`, { headers: auth() })).json ?? [];
+        check('ledger: alert listed for the ledger explorer', alerts.some((a) => a.event_id === ev.event_id && a.status === 'raised'), `${alerts.length} alert(s)`);
       } catch (err) {
         check('ledger: tamper test', false, err.message.slice(0, 120));
       }

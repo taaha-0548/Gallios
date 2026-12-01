@@ -161,6 +161,13 @@ LEDGER_VERIFY = Counter(
     registry=REGISTRY,
 )
 
+LEDGER_TAMPER_ALERTS = Counter(
+    "gallio_ledger_tamper_alerts_total",
+    "Tamper findings published on-chain by the AUDITOR (raiseTamperAlert), by outcome",
+    ["outcome"],
+    registry=REGISTRY,
+)
+
 # Pre-create alerting label values at 0. A counter series that first appears already at 1
 # has no earlier sample, so increase()/rate() miss that first event: an alert on the very
 # first tamper or audit failure would never fire.
@@ -173,3 +180,5 @@ from app.schemas import AuditEventType as _AuditEventType  # noqa: E402
 
 for _et in _AuditEventType:
     AUDIT_EVENTS.labels(event_type=_et.value, outcome="error")
+for _outcome in ("raised", "failed", "local_only", "duplicate"):
+    LEDGER_TAMPER_ALERTS.labels(outcome=_outcome)

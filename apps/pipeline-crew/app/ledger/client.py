@@ -62,6 +62,7 @@ class LedgerClient(Protocol):
     async def verify_in_batch(self, batch_id: str, row_hash: str, proof: list[str]) -> bool: ...
     async def record(self, record_id: str, event_type: int, data_hash: str) -> TxResult: ...
     async def verify_record(self, record_id: str, data_hash: str) -> bool: ...
+    async def raise_tamper_alert(self, batch_id: str, record_id: str, reason: str) -> TxResult: ...
     async def status(self) -> dict: ...
 
 
@@ -79,6 +80,7 @@ class InMemoryLedgerClient:
         self.last_anchored_seq = 0
         self.block = 0
         self.down = False  # failure injection
+        self.alerts: list[tuple[str, str, str]] = []  # (batch_id, record_id, reason)
 
     def _tx(self) -> TxResult:
         if self.down:
@@ -117,8 +119,13 @@ class InMemoryLedgerClient:
     async def verify_record(self, record_id: str, data_hash: str) -> bool:
         return self.records.get(record_id) == data_hash
 
+    async def raise_tamper_alert(self, batch_id: str, record_id: str, reason: str) -> TxResult:
+        tx = self._tx()
+        self.alerts.append((batch_id, record_id, reason))
+        return tx
+
     async def status(self) -> dict:
-        return {"backend": "in-memory", "connected": not self.down, "batch_count": len(self.batches), "last_anchored_seq": self.last_anchored_seq}
+        return {"backend": "in-memory", "tamper_alerts": len(self.alerts), "connected": not self.down, "batch_count": len(self.batches), "last_anchored_seq": self.last_anchored_seq}
 
 
 # ---------------------------------------------------------------------------
@@ -132,6 +139,7 @@ class EvmLedgerClient:
         rpc_url: str,
         recorder_key: str,
         contract_address: str = "",
+        auditor_key: str = "",
         deployment_file: str = "",
         tx_timeout_s: float = 30.0,
         confirmations: int = 1,
@@ -141,6 +149,8 @@ class EvmLedgerClient:
 
         self.w3 = AsyncWeb3(AsyncHTTPProvider(rpc_url, request_kwargs={"timeout": 10}))
         self.account = self.w3.eth.account.from_key(recorder_key) if recorder_key else None
+        # Separate AUDITOR identity (SPEC 7: separate RECORDER and AUDITOR keys).
+        self.auditor = self.w3.eth.account.from_key(auditor_key) if auditor_key else None
         self._address = contract_address
         self._deployment_file = deployment_file
         self.tx_timeout_s = tx_timeout_s
@@ -148,7 +158,7 @@ class EvmLedgerClient:
         self._abi = json.loads(ABI_PATH.read_text(encoding="utf-8"))
         self._contract = None
         self._chain_id: Optional[int] = None
-        self._send_lock = asyncio.Lock()  # one nonce stream per process
+        self._send_lock = asyncio.Lock()  # one nonce stream per process (per key, both under one lock)
 
     @property
     def recorder_address(self) -> Optional[str]:
@@ -172,8 +182,9 @@ class EvmLedgerClient:
             self._contract = self.w3.eth.contract(address=self.w3.to_checksum_address(address), abi=self._abi)
         return self._contract
 
-    async def _send(self, fn) -> TxResult:
-        if self.account is None:
+    async def _send(self, fn, signer=None) -> TxResult:
+        account = signer or self.account
+        if account is None:
             raise LedgerError("NO_RECORDER_KEY", "LEDGER_RECORDER_KEY not configured", retryable=False)
         from web3.exceptions import ContractLogicError, TimeExhausted
 
@@ -181,9 +192,9 @@ class EvmLedgerClient:
             try:
                 if self._chain_id is None:
                     self._chain_id = await self.w3.eth.chain_id
-                nonce = await self.w3.eth.get_transaction_count(self.account.address, "pending")
-                tx = await fn.build_transaction({"from": self.account.address, "nonce": nonce, "chainId": self._chain_id})
-                signed = self.account.sign_transaction(tx)
+                nonce = await self.w3.eth.get_transaction_count(account.address, "pending")
+                tx = await fn.build_transaction({"from": account.address, "nonce": nonce, "chainId": self._chain_id})
+                signed = account.sign_transaction(tx)
                 tx_hash = await self.w3.eth.send_raw_transaction(signed.raw_transaction)
                 receipt = await self.w3.eth.wait_for_transaction_receipt(tx_hash, timeout=self.tx_timeout_s)
             except ContractLogicError as exc:
@@ -227,8 +238,19 @@ class EvmLedgerClient:
         c = self._contract_or_raise()
         return bool(await c.functions.verify(_b32(record_id), _b32(data_hash)).call())
 
+    async def raise_tamper_alert(self, batch_id: str, record_id: str, reason: str) -> TxResult:
+        if self.auditor is None:
+            raise LedgerError("NO_AUDITOR_KEY", "LEDGER_AUDITOR_KEY not configured", retryable=False)
+        c = self._contract_or_raise()
+        return await self._send(c.functions.raiseTamperAlert(_b32(batch_id), _b32(record_id), reason[:120]), signer=self.auditor)
+
     async def status(self) -> dict:
-        out: dict = {"backend": "evm", "contract": self._resolve_address(), "recorder": self.recorder_address}
+        out: dict = {
+            "backend": "evm",
+            "contract": self._resolve_address(),
+            "recorder": self.recorder_address,
+            "auditor": self.auditor.address if self.auditor else None,
+        }
         try:
             out["chain_id"] = await self.w3.eth.chain_id
             out["block"] = await self.w3.eth.block_number

@@ -61,8 +61,40 @@ second transaction.
 | `onchain`: contract holds the batch and accepts the proof | **edit + recompute the whole off-chain chain**, even with the DB root rewritten |
 
 `status`: `verified` (green), `pending_anchor` (amber, not yet in a mined batch),
-`mismatch` (red, with `reason`), `chain_unavailable`. `GET /v1/audit/ledger/verify`
-re-checks every anchored batch (tamper alerts for the ledger explorer).
+`mismatch` (red, with `reason`), `chain_unavailable`. A tampered row is always red, even
+before it is anchored. `GET /v1/audit/ledger/verify` re-checks every anchored batch.
+
+## Automatic tamper alerts
+
+When verification finds a mismatch, the service publishes it on-chain with
+`AuditLedger.raiseTamperAlert(batchId, recordId, reason)`, signed by the **AUDITOR** key
+(`LEDGER_AUDITOR_KEY`, separate from the RECORDER key that anchors batches). Once an
+alert is on the chain, the operator cannot quietly hide it later.
+
+* **Triggers:** a `verify` call that returns `mismatch`, and the `TamperMonitor`, which
+  re-checks every anchored batch every `LEDGER_TAMPER_SCAN_INTERVAL_S` (300 s default)
+  without anyone asking.
+* **One alert per finding:** stored in `ledger_tamper_alerts`, keyed by batch, event and
+  reason code. Repeated checks don't spam the chain, and a failed on-chain call is
+  retried the next time the finding is detected.
+* **What goes on-chain:** ids, hashes and a short reason code (e.g. `row_fields_modified`). No PII.
+* **Where to see them:** `GET /v1/audit/ledger/alerts` and `POST /v1/audit/ledger/scan`,
+  the metric `gallio_ledger_tamper_alerts_total{outcome}`, and the contract's
+  `TamperAlert` event log. Without a chain (`LEDGER_MODE=off`), alerts are recorded with
+  status `local_only`.
+
+## Frontend (apps/gallio-web)
+
+* **Score result:** a manual-review banner with readable reasons (the score pill says
+  "Manual review" instead of "approved"), the trace ID with a copy button, data quality,
+  compliance flags, and a link to the audit trail.
+* **`/audit/[applicationId]` (audit trail):** a timeline of every pipeline event with
+  row hash, payload hash, anchor tx, and a **Verify** button per event (plus Verify all).
+  The badge is green "Verified on-chain", amber "Pending anchor" or red "Mismatch", with
+  the four individual checks and the tamper alert it raised.
+* **`/audit` (ledger explorer):** chain status (block, batches, head on-chain vs in the
+  database, backlog), tamper alerts published on-chain, recent anchored batches with
+  gas, **Run tamper scan**, and lookup of any application's trail.
 
 ## Model registry
 
@@ -77,7 +109,8 @@ the rest of the trail. `GET /v1/models` shows hashes, the live on-disk check and
 
 `GET /v1/audit/records/:eventId` · `GET /v1/audit/verify/:eventId` ·
 `GET /v1/audit/applications/:id/trail` · `GET /v1/audit/ledger` ·
-`GET /v1/audit/ledger/batches` · `GET /v1/audit/ledger/verify` · `GET /v1/models`
+`GET /v1/audit/ledger/batches` · `GET /v1/audit/ledger/verify` · `GET /v1/audit/ledger/alerts` ·
+`POST /v1/audit/ledger/scan` · `GET /v1/models`
 
 ## Run it
 
@@ -109,5 +142,4 @@ The Grafana **Audit** dashboard has ledger panels. Alerts: `LedgerVerificationMi
   "bank-realistic" comparison: same contract, only `LEDGER_RPC_URL` and keys change.
 * Erasure vs immutability: only hashes and HMAC pseudonyms are anchored. Deleting the
   off-chain row and rotating `AUDIT_PSEUDONYM_KEY` leaves an unlinkable hash.
-* `raiseTamperAlert` (AUDITOR role) is in the contract but not yet called automatically by the service.
 * Research experiments (SPEC 3.8: overhead sync vs batch, throughput, Besu vs Anvil) are the next step; see `../plan.md` section 10.

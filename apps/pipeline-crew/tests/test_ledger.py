@@ -52,7 +52,7 @@ def ledger_app(container_factory):
 
     async def factory(**overrides):
         chain = InMemoryLedgerClient()
-        opts = dict(ledger_mode="batch", ledger_batch_size=50, ledger_max_wait_s=3600, ledger_poll_s=3600)
+        opts = dict(ledger_mode="batch", ledger_batch_size=50, ledger_max_wait_s=3600, ledger_poll_s=3600, ledger_tamper_scan_interval_s=3600)
         opts.update(overrides)
         upstreams = FakeUpstreams()
         container = await container_factory(upstreams, ledger_client=chain, **opts)
@@ -233,3 +233,74 @@ async def test_model_versions_are_registered_once_and_anchored(ledger_app):
     container.test_upstreams.models["models"][0]["artifact_sha256"] = "f" * 64
     again = client.post("/internal/models/sync", headers=AUTH).json()["registered"]
     assert len(again) == 1
+
+
+# ---------------------------------------------------------------- automatic tamper alerts
+
+
+async def test_verify_mismatch_raises_one_onchain_tamper_alert(ledger_app):
+    client, container, chain = await ledger_app()
+    _run(client)
+    client.post("/internal/audit/ledger/anchor-now", headers=AUTH)
+    row = container.audit_store.rows[2]
+    row["metadata"]["sources"] = 99  # forge
+
+    v = client.get(f"/internal/audit/verify/{row['event_id']}", headers=AUTH).json()
+    assert v["status"] == "mismatch" and v["alert"]["status"] == "raised" and v["alert"]["tx_hash"]
+    assert len(chain.alerts) == 1
+    batch_id, record_id, reason = chain.alerts[0]
+    assert batch_id == row["batch_id"] and reason == "row_fields_modified" and record_id != "0" * 64
+
+    # repeated checks and the scan see the same tamper (same batch, row, reason): raised once
+    client.get(f"/internal/audit/verify/{row['event_id']}", headers=AUTH)
+    scan = client.post("/internal/audit/ledger/scan", headers=AUTH).json()
+    assert scan["valid"] is False and scan["tampered"][0]["alert"]["status"] == "raised"
+    assert len(chain.alerts) == 1
+    alerts = client.get("/internal/audit/ledger/alerts", headers=AUTH).json()
+    assert len(alerts) == 1 and alerts[0]["status"] == "raised" and alerts[0]["source"] == "verify"
+
+    # a different tamper in the same batch is a new finding
+    other = container.audit_store.rows[5]
+    other["step"] = "forged"
+    client.get(f"/internal/audit/verify/{other['event_id']}", headers=AUTH)
+    assert len(chain.alerts) == 2
+
+
+async def test_periodic_scan_finds_tampering_without_anyone_asking(ledger_app):
+    client, container, chain = await ledger_app()
+    _run(client)
+    client.post("/internal/audit/ledger/anchor-now", headers=AUTH)
+    assert container.tamper_monitor is not None
+    assert (await container.tamper_monitor.scan())["valid"] is True and chain.alerts == []
+
+    container.audit_store.rows[4]["step"] = "forged"
+    result = await container.tamper_monitor.scan()
+    assert result["valid"] is False
+    assert result["tampered"][0]["event_id"] == container.audit_store.rows[4]["event_id"]
+    assert len(chain.alerts) == 1 and chain.alerts[0][2].startswith("row_fields_modified")
+
+
+async def test_alert_is_retried_after_chain_failure(ledger_app):
+    client, container, chain = await ledger_app()
+    _run(client)
+    client.post("/internal/audit/ledger/anchor-now", headers=AUTH)
+    row = container.audit_store.rows[1]
+    row["metadata"]["x"] = 1
+    chain.down = True
+    v = client.get(f"/internal/audit/verify/{row['event_id']}", headers=AUTH).json()
+    assert v["status"] in ("mismatch", "chain_unavailable")
+    chain.down = False
+    v = client.get(f"/internal/audit/verify/{row['event_id']}", headers=AUTH).json()
+    assert v["alert"]["status"] == "raised" and len(chain.alerts) == 1
+
+
+async def test_alert_is_kept_locally_when_no_chain(container_factory):
+    container = await container_factory(FakeUpstreams(), ledger_mode="off")
+    client = TestClient(create_app(make_settings(ledger_mode="off"), container=container))
+    with client:
+        _run(client)
+        row = container.audit_store.rows[0]
+        row["metadata"]["use_case"] = "car_loan"
+        v = client.get(f"/internal/audit/verify/{row['event_id']}", headers=AUTH).json()
+        assert v["status"] == "mismatch" and v["alert"]["status"] == "local_only"
+        assert client.get("/internal/audit/ledger/alerts", headers=AUTH).json()[0]["reason"] == "row_fields_modified"

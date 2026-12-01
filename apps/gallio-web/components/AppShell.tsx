@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, FilePlus, Settings, ChevronsUpDown, LogOut } from 'lucide-react';
+import { LayoutDashboard, FilePlus, Settings, ChevronsUpDown, LogOut, ShieldCheck } from 'lucide-react';
 import { getStaffSession, clearStaffSession, type StaffSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GallioMark } from '@/components/GallioMark';
@@ -19,6 +19,7 @@ import {
 const NAV_ITEMS = [
   { href: '/applications', label: 'Applications', icon: LayoutDashboard },
   { href: '/new', label: 'New Application', icon: FilePlus },
+  { href: '/audit', label: 'Audit Ledger', icon: ShieldCheck },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

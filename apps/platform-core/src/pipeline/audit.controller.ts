@@ -2,6 +2,8 @@ import {
   Controller,
   DefaultValuePipe,
   Get,
+  HttpCode,
+  Post,
   NotFoundException,
   Param,
   ParseIntPipe,
@@ -73,6 +75,24 @@ export class AuditController {
   @ApiOperation({ summary: 'Re-check every anchored batch against the chain; lists tampered batches (tamper alerts)' })
   async verifyLedger() {
     return this.crew.get('/internal/audit/ledger/verify');
+  }
+
+  @Get('ledger/alerts')
+  @Protected()
+  @ApiOperation({
+    summary: 'Tamper alerts published on-chain by the AUDITOR (AuditLedger.raiseTamperAlert)',
+    description: 'Raised automatically when a verify call or the periodic scan finds a mismatch; one per finding.',
+  })
+  async alerts(@Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number) {
+    return this.crew.get(`/internal/audit/ledger/alerts?limit=${Math.min(Math.max(limit, 1), 500)}`);
+  }
+
+  @Post('ledger/scan')
+  @HttpCode(200)
+  @Protected()
+  @ApiOperation({ summary: 'Run the tamper scan now (normally every LEDGER_TAMPER_SCAN_INTERVAL_S)' })
+  async scan() {
+    return this.crew.post('/internal/audit/ledger/scan');
   }
 }
 

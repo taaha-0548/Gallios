@@ -110,3 +110,32 @@ async def test_sync_record_mode_on_real_chain():
     assert all(r["anchor_tx"] for r in audit.rows)
     v = await verify_event(audit.rows[1]["event_id"], InMemoryLedgerStore(audit), client)
     assert v["mode"] == "record" and v["status"] == "verified"
+
+
+AUDITOR_KEY = "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a"  # Anvil public dev key #2
+
+
+async def test_tamper_alert_is_published_by_the_auditor_on_chain():
+    from app.ledger.alerts import TamperAlerter
+
+    address = await _deploy()
+    client = EvmLedgerClient(RPC, RECORDER_KEY, contract_address=address, auditor_key=AUDITOR_KEY, tx_timeout_s=60)
+    audit = InMemoryAuditStore()
+    store = InMemoryLedgerStore(audit)
+    await _append(AuditAgent(audit), 3)
+    await AnchorWorker(store, client, batch_size=10, max_wait_s=3600).tick(force=True)
+
+    audit.rows[1]["metadata"]["i"] = 42  # forge
+    v = await verify_event(audit.rows[1]["event_id"], store, client, alerter=TamperAlerter(store, client))
+    assert v["status"] == "mismatch" and v["alert"]["status"] == "raised"
+
+    logs = await client._contract_or_raise().events.TamperAlert().get_logs(from_block=0)
+    assert len(logs) == 1
+    assert logs[0]["args"]["auditor"] == AUDITOR
+    assert logs[0]["args"]["reason"] == "row_fields_modified"
+    assert logs[0]["args"]["batchId"].hex() == audit.rows[1]["batch_id"]
+
+    # the RECORDER key cannot raise alerts (role separation)
+    recorder_only = EvmLedgerClient(RPC, RECORDER_KEY, contract_address=address, auditor_key=RECORDER_KEY)
+    with pytest.raises(LedgerError):
+        await recorder_only.raise_tamper_alert("ab" * 32, "cd" * 32, "x")
