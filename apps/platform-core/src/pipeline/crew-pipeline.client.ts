@@ -84,6 +84,10 @@ export class CrewPipelineClient {
     return this.request('GET', path);
   }
 
+  post(path: string, body?: unknown): Promise<unknown> {
+    return this.request('POST', path, body);
+  }
+
   private async request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<unknown> {
     const token = pipelineInternalToken();
     if (!token) {

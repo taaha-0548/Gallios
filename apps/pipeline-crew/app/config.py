@@ -82,6 +82,10 @@ class Settings:
     # JSON written by contracts/script/Deploy.s.sol ({"address": ...}); read lazily.
     ledger_deployment_file: str = field(default_factory=lambda: os.getenv("LEDGER_DEPLOYMENT_FILE", ""))
     ledger_recorder_key: str = field(default_factory=lambda: os.getenv("LEDGER_RECORDER_KEY", ""), repr=False)
+    # AUDITOR identity: signs raiseTamperAlert (separate from the RECORDER key, SPEC 7).
+    ledger_auditor_key: str = field(default_factory=lambda: os.getenv("LEDGER_AUDITOR_KEY", ""), repr=False)
+    # Background re-check of every anchored batch; 0 disables (verify calls still alert).
+    ledger_tamper_scan_interval_s: float = field(default_factory=lambda: _float("LEDGER_TAMPER_SCAN_INTERVAL_S", 300))
     ledger_batch_size: int = field(default_factory=lambda: _int("LEDGER_BATCH_SIZE", 50))
     ledger_max_wait_s: float = field(default_factory=lambda: _float("LEDGER_BATCH_INTERVAL_S", 30))
     ledger_poll_s: float = field(default_factory=lambda: _float("LEDGER_POLL_S", 2))

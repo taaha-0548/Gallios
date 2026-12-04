@@ -45,6 +45,9 @@ class LedgerStore(Protocol):
     async def batch_rows(self, batch_id: str) -> list[dict[str, Any]]: ...
     async def get_row(self, event_id: str) -> Optional[dict[str, Any]]: ...
     async def prev_row(self, sequence: int) -> Optional[dict[str, Any]]: ...
+    async def get_alert(self, alert_id: str) -> Optional[dict[str, Any]]: ...
+    async def save_alert(self, alert: dict[str, Any]) -> None: ...
+    async def list_alerts(self, limit: int = 50) -> list[dict[str, Any]]: ...
 
 
 def _plan(rows: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, list[str]]]:
@@ -78,6 +81,7 @@ class InMemoryLedgerStore:
     def __init__(self, audit: InMemoryAuditStore) -> None:
         self.audit = audit
         self.batches: dict[str, dict[str, Any]] = {}
+        self.alerts: dict[str, dict[str, Any]] = {}
 
     def _unbatched(self) -> list[dict[str, Any]]:
         return [r for r in self.audit.rows if r.get("batch_id") is None]
@@ -130,6 +134,16 @@ class InMemoryLedgerStore:
     async def prev_row(self, sequence: int) -> Optional[dict[str, Any]]:
         earlier = [r for r in self.audit.rows if r["sequence"] < sequence]
         return earlier[-1] if earlier else None
+
+    async def get_alert(self, alert_id: str) -> Optional[dict[str, Any]]:
+        a = self.alerts.get(alert_id)
+        return dict(a) if a else None
+
+    async def save_alert(self, alert: dict[str, Any]) -> None:
+        self.alerts[alert["alert_id"]] = {**self.alerts.get(alert["alert_id"], {}), **alert}
+
+    async def list_alerts(self, limit: int = 50) -> list[dict[str, Any]]:
+        return [dict(a) for a in sorted(self.alerts.values(), key=lambda a: a["detected_at"], reverse=True)[:limit]]
 
 
 # ---------------------------------------------------------------------------
@@ -228,6 +242,30 @@ class PostgresLedgerStore:
         except Exception:  # noqa: BLE001 - malformed uuid
             return None
         return rows[0] if rows else None
+
+    _ALERT_COLS = "alert_id, batch_id, event_id::text AS event_id, sequence, reason, source, status, tx_hash, block_number, error, detected_at, raised_at"
+
+    async def get_alert(self, alert_id: str) -> Optional[dict[str, Any]]:
+        rows = await self._fetch(f"SELECT {self._ALERT_COLS} FROM ledger_tamper_alerts WHERE alert_id=%s", (alert_id,))
+        return rows[0] if rows else None
+
+    async def save_alert(self, alert: dict[str, Any]) -> None:
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                """
+                INSERT INTO ledger_tamper_alerts
+                  (alert_id, batch_id, event_id, sequence, reason, source, status, tx_hash, block_number, error, detected_at, raised_at)
+                VALUES (%(alert_id)s, %(batch_id)s, %(event_id)s, %(sequence)s, %(reason)s, %(source)s, %(status)s,
+                        %(tx_hash)s, %(block_number)s, %(error)s, %(detected_at)s, %(raised_at)s)
+                ON CONFLICT (alert_id) DO UPDATE SET status=EXCLUDED.status, tx_hash=EXCLUDED.tx_hash,
+                  block_number=EXCLUDED.block_number, error=EXCLUDED.error, raised_at=EXCLUDED.raised_at
+                """,
+                alert,
+            )
+            await conn.commit()
+
+    async def list_alerts(self, limit: int = 50) -> list[dict[str, Any]]:
+        return await self._fetch(f"SELECT {self._ALERT_COLS} FROM ledger_tamper_alerts ORDER BY detected_at DESC LIMIT %s", (int(limit),))
 
     async def prev_row(self, sequence: int) -> Optional[dict[str, Any]]:
         rows = await self._fetch(

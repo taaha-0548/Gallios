@@ -21,6 +21,7 @@ from app.config import Settings
 from app.flow.orchestrator import Orchestrator
 from app.flow.pipeline_flow import PipelineAgents
 from app.flow.runner import StepRunner
+from app.ledger.alerts import TamperAlerter, TamperMonitor
 from app.ledger.anchor import EvmLedgerAnchor
 from app.ledger.client import EvmLedgerClient, LedgerClient
 from app.ledger.store import InMemoryLedgerStore, LedgerStore, PostgresLedgerStore
@@ -44,6 +45,8 @@ class Container:
     ledger_client: Optional[LedgerClient] = None
     anchor_worker: Optional[AnchorWorker] = None
     model_registrar: Optional[ModelRegistrar] = None
+    tamper_alerter: Optional[TamperAlerter] = None
+    tamper_monitor: Optional[TamperMonitor] = None
 
     def agent_registry(self) -> list[dict]:
         a = self.agents
@@ -58,6 +61,8 @@ class Container:
             await self.anchor_worker.stop()
         if self.model_registrar is not None:
             await self.model_registrar.stop()
+        if self.tamper_monitor is not None:
+            await self.tamper_monitor.stop()
         await self.clients.aclose()
         close = getattr(self.audit_store, "close", None)
         if close:
@@ -91,6 +96,7 @@ async def build_container(
             recorder_key=cfg.ledger_recorder_key,
             contract_address=cfg.ledger_contract_address,
             deployment_file=cfg.ledger_deployment_file,
+            auditor_key=cfg.ledger_auditor_key,
             tx_timeout_s=cfg.ledger_tx_timeout_s,
         )
     anchor_worker = (
@@ -128,4 +134,13 @@ async def build_container(
     runner = StepRunner(audit_agent, notifier, TTLCache(ttl_s=cfg.idempotency_ttl_s), audit_fail_closed=cfg.audit_fail_closed)
     orchestrator = Orchestrator(agents, runner, TTLCache[PipelineResult](ttl_s=cfg.idempotency_ttl_s), cfg.audit_pseudonym_key)
     registrar = ModelRegistrar(clients.ai_core, audit_agent, audit_store, ledger_store)
-    return Container(cfg, clients, audit_store, bus, agents, audit_agent, notifier, orchestrator, ledger_store, ledger_client, anchor_worker, registrar)
+    alerter = TamperAlerter(ledger_store, ledger_client)
+    monitor = (
+        TamperMonitor(ledger_store, ledger_client, alerter, cfg.ledger_tamper_scan_interval_s)
+        if cfg.ledger_mode != "off" and cfg.ledger_tamper_scan_interval_s > 0
+        else None
+    )
+    return Container(
+        cfg, clients, audit_store, bus, agents, audit_agent, notifier, orchestrator,
+        ledger_store, ledger_client, anchor_worker, registrar, alerter, monitor,
+    )

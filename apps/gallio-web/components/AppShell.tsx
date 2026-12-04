@@ -31,17 +31,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-// Icon rail — brief §4. Home and Queue both currently resolve through
-// /applications (the root `/` redirects there until Phase 3 builds a real
-// Home dashboard — see REDESIGN_NOTES.md "Screens not yet migrated"), so
-// they're kept as two distinct entries now rather than merged, since their
-// destinations diverge as soon as Home exists.
 const RAIL_ITEMS = [
   { href: '/', label: 'Home', short: 'Home', icon: Home },
   { href: '/applications', label: 'Queue', short: 'Queue', icon: ListChecks },
   { href: '/new', label: 'New application', short: 'New', icon: FilePlus },
   { href: '/flow', label: 'Decision flow', short: 'Flow', icon: Workflow },
   { href: '/analytics', label: 'Analytics', short: 'Stats', icon: BarChart3 },
+  { href: '/audit', label: 'Audit ledger', short: 'Audit', icon: History },
   { href: '/consents', label: 'Consents', short: 'Consents', icon: ShieldCheck },
 ];
 

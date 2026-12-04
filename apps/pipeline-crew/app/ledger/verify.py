@@ -21,6 +21,7 @@ from typing import Any, Optional
 
 from app.agents.audit import GENESIS_HASH, chain_hash, row_entry_hash
 from app.ledger import merkle
+from app.ledger.alerts import TamperAlerter
 from app.ledger.client import LedgerClient, LedgerError
 from app.ledger.store import LedgerStore
 from app.observability import metrics
@@ -38,7 +39,26 @@ def _iso(v: Any) -> Any:
     return v.isoformat() if isinstance(v, datetime) else v
 
 
-async def verify_event(event_id: str, store: LedgerStore, client: Optional[LedgerClient]) -> Optional[dict[str, Any]]:
+async def verify_event(
+    event_id: str,
+    store: LedgerStore,
+    client: Optional[LedgerClient],
+    alerter: Optional[TamperAlerter] = None,
+) -> Optional[dict[str, Any]]:
+    result = await _verify_event(event_id, store, client)
+    if result is not None and result["status"] == "mismatch" and alerter is not None:
+        alert = await alerter.report(
+            reason=result["reason"] or "mismatch",
+            source="verify",
+            batch_id=result.get("batch_id"),
+            event_id=result["event_id"],
+            sequence=result["sequence"],
+        )
+        result["alert"] = {k: alert.get(k) for k in ("alert_id", "status", "tx_hash", "block_number")}
+    return result
+
+
+async def _verify_event(event_id: str, store: LedgerStore, client: Optional[LedgerClient]) -> Optional[dict[str, Any]]:
     row = await store.get_row(event_id)
     if row is None:
         return None
@@ -79,7 +99,9 @@ async def verify_event(event_id: str, store: LedgerStore, client: Optional[Ledge
             out["anchored"] = True
         elif batch is None or batch["status"] != "confirmed":
             out["mode"] = "batch"
-            return _finish(out, offchain_ok, "pending_anchor", None if offchain_ok else _offchain_reason(checks))
+            if not offchain_ok:  # tampering is red whether or not the row is anchored yet
+                return _finish(out, False, "mismatch", _offchain_reason(checks))
+            return _finish(out, True, "pending_anchor", None)
         else:
             out["mode"] = "batch"
             out["anchored"] = True
@@ -116,7 +138,13 @@ def _finish(out: dict[str, Any], valid: bool, status: str, reason: Optional[str]
     return out
 
 
-async def verify_ledger(store: LedgerStore, client: Optional[LedgerClient], limit: int = 200) -> dict[str, Any]:
+async def verify_ledger(
+    store: LedgerStore,
+    client: Optional[LedgerClient],
+    limit: int = 200,
+    alerter: Optional[TamperAlerter] = None,
+    source: str = "scan",
+) -> dict[str, Any]:
     """Recompute every confirmed batch's root from the rows *currently* in the DB and compare
     with the chain. Any difference means anchored audit data was altered (tamper alert)."""
     batches = [b for b in await store.list_batches(limit) if b["status"] == "confirmed"]
@@ -125,14 +153,15 @@ async def verify_ledger(store: LedgerStore, client: Optional[LedgerClient], limi
         rows = await store.batch_rows(b["batch_id"])
         current_root = merkle.build([r["row_hash"] for r in rows]).root_hex if rows else None
         problem = None
+        bad_row: Optional[dict[str, Any]] = None
         # Field-level edits leave the stored row_hash untouched, so recompute it from the
         # fields (and check the links) before comparing roots.
         for i, r in enumerate(rows):
             if chain_hash(r["prev_hash"], row_entry_hash(r)) != r["row_hash"]:
-                problem = f"row_fields_modified (sequence {r['sequence']})"
+                problem, bad_row = f"row_fields_modified (sequence {r['sequence']})", r
                 break
             if i and r["prev_hash"] != rows[i - 1]["row_hash"]:
-                problem = f"hash_chain_broken (sequence {r['sequence']})"
+                problem, bad_row = f"hash_chain_broken (sequence {r['sequence']})", r
                 break
         if problem:
             pass
@@ -147,7 +176,24 @@ async def verify_ledger(store: LedgerStore, client: Optional[LedgerClient], limi
             elif on_chain.merkle_root != b["merkle_root"]:
                 problem = "db_root_differs_from_chain"
         if problem:
-            tampered.append({"batch_id": b["batch_id"], "first_seq": b["first_seq"], "last_seq": b["last_seq"], "tx_hash": b["tx_hash"], "problem": problem})
+            finding: dict[str, Any] = {
+                "batch_id": b["batch_id"],
+                "first_seq": b["first_seq"],
+                "last_seq": b["last_seq"],
+                "tx_hash": b["tx_hash"],
+                "problem": problem,
+                "event_id": str(bad_row["event_id"]) if bad_row else None,
+            }
+            if alerter is not None:
+                alert = await alerter.report(
+                    reason=problem,
+                    source=source,
+                    batch_id=b["batch_id"],
+                    event_id=finding["event_id"],
+                    sequence=int(bad_row["sequence"]) if bad_row else None,
+                )
+                finding["alert"] = {k: alert.get(k) for k in ("alert_id", "status", "tx_hash", "block_number")}
+            tampered.append(finding)
     result = "verified" if not tampered else "mismatch"
     metrics.LEDGER_VERIFY.labels(result=f"ledger_{result}").inc()
     return {"valid": not tampered, "batches_checked": len(batches), "tampered": tampered}

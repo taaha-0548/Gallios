@@ -27,6 +27,19 @@ export interface ScoringResponse {
   };
   explanation: string;
   reason: string;
+  /** Present when platform-core runs the agent pipeline (PIPELINE_MODE=crew). */
+  pipeline?: PipelineSummary;
+}
+
+export interface PipelineSummary {
+  status: "completed" | "manual_review" | "halted" | "failed";
+  /** OpenTelemetry trace id - equals the correlationId without dashes when the caller sent no traceparent. */
+  traceId: string | null;
+  manualReviewRequired: boolean;
+  manualReviewReasons: string[];
+  dataQualityScore: number | null;
+  complianceFlags: string[];
+  auditHeadHash: string | null;
 }
 
 const PLATFORM_CORE_BASE_URL = process.env.NEXT_PUBLIC_PLATFORM_CORE_URL || "http://localhost:3000";

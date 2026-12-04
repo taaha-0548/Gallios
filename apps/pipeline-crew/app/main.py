@@ -58,6 +58,8 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
             c0.anchor_worker.start()
         if cfg.model_registry_sync and c0.model_registrar is not None:
             c0.model_registrar.start()
+        if c0.tamper_monitor is not None:
+            c0.tamper_monitor.start()
         log.info(
             "pipeline_crew_started",
             extra={"audit_store": type(c0.audit_store).__name__, "ledger_mode": cfg.ledger_mode},
@@ -128,7 +130,7 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
 
     @app.get("/internal/audit/verify/{event_id}", dependencies=[Depends(require_internal_token)])
     async def audit_verify_event(event_id: str, c: Container = Depends(get_container)) -> dict[str, Any]:
-        result = await verify_event(event_id, c.ledger_store, c.ledger_client)
+        result = await verify_event(event_id, c.ledger_store, c.ledger_client, alerter=c.tamper_alerter)
         if result is None:
             raise HTTPException(status_code=404, detail="unknown audit event")
         return result
@@ -141,6 +143,10 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
                 "mode": cfg.ledger_mode,
                 "chain": await c.ledger_client.status() if c.ledger_client else None,
                 "worker": c.anchor_worker.describe() if c.anchor_worker else None,
+                "tamper_monitor": (
+                    {"interval_s": c.tamper_monitor.interval_s, "last_scan": c.tamper_monitor.last_scan} if c.tamper_monitor else None
+                ),
+                "tamper_alerts": len(await c.ledger_store.list_alerts(500)),
                 "unbatched_rows": await c.ledger_store.unbatched_count(),
                 "open_batches": len(open_batches),
                 "audit_head": await c.audit_store.head(),
@@ -153,7 +159,20 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
 
     @app.get("/internal/audit/ledger/verify", dependencies=[Depends(require_internal_token)])
     async def ledger_verify(limit: int = 200, c: Container = Depends(get_container)) -> dict[str, Any]:
-        return await verify_ledger(c.ledger_store, c.ledger_client, min(max(limit, 1), 5000))
+        return jsonable_encoder(
+            await verify_ledger(c.ledger_store, c.ledger_client, min(max(limit, 1), 5000), alerter=c.tamper_alerter, source="verify")
+        )
+
+    @app.get("/internal/audit/ledger/alerts", dependencies=[Depends(require_internal_token)])
+    async def ledger_alerts(limit: int = 50, c: Container = Depends(get_container)) -> list[dict[str, Any]]:
+        return jsonable_encoder(await c.ledger_store.list_alerts(min(max(limit, 1), 500)))
+
+    @app.post("/internal/audit/ledger/scan", dependencies=[Depends(require_internal_token)])
+    async def ledger_scan(c: Container = Depends(get_container)) -> dict[str, Any]:
+        """Run the tamper scan now (same as the periodic monitor)."""
+        if c.tamper_monitor is None:
+            return jsonable_encoder(await verify_ledger(c.ledger_store, c.ledger_client, 5000, alerter=c.tamper_alerter, source="scan"))
+        return jsonable_encoder(await c.tamper_monitor.scan())
 
     @app.post("/internal/audit/ledger/anchor-now", dependencies=[Depends(require_internal_token)])
     async def ledger_anchor_now(c: Container = Depends(get_container)) -> dict[str, Any]:

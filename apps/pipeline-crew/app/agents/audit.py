@@ -138,6 +138,21 @@ CREATE TABLE IF NOT EXISTS ledger_batches (
     confirmed_at  TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_ledger_batches_open ON ledger_batches (first_seq) WHERE status <> 'confirmed';
+-- Tamper alerts raised on-chain by the AUDITOR (AuditLedger.raiseTamperAlert); one row per finding
+CREATE TABLE IF NOT EXISTS ledger_tamper_alerts (
+    alert_id      CHAR(64)     PRIMARY KEY,
+    batch_id      CHAR(64),
+    event_id      UUID,
+    sequence      BIGINT,
+    reason        VARCHAR(120) NOT NULL,
+    source        VARCHAR(16)  NOT NULL,
+    status        VARCHAR(16)  NOT NULL,
+    tx_hash       VARCHAR(80),
+    block_number  BIGINT,
+    error         VARCHAR(200),
+    detected_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    raised_at     TIMESTAMPTZ
+);
 """
 
 # Arbitrary constant: serialises appends so prev_hash is always the true head.
