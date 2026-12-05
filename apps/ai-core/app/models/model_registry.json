@@ -1,14 +1,14 @@
 {
   "registry_version": 2,
-  "generated_at": "2026-12-05T19:28:24+00:00",
+  "generated_at": "2026-12-05T19:38:40+00:00",
   "training_data": {
     "file": [
-      "data/final/parquet/gallios_bnpl_dataset.parquet",
-      "data/final/parquet/gallios_car_loan_dataset.parquet",
-      "data/final/parquet/gallios_home_loan_dataset.parquet",
-      "data/final/parquet/gallios_sme_lending_dataset.parquet"
+      "data/final/gallios_bnpl_dataset.csv.zip",
+      "data/final/gallios_car_loan_dataset.csv",
+      "data/final/gallios_home_loan_dataset.csv",
+      "data/final/gallios_sme_lending_dataset.csv.zip"
     ],
-    "sha256": "234c04dab6a922a72652d3ba219a086d7664016e4dd04a8022a3a62841be55f2"
+    "sha256": "7511ef1ea05284664e66f92eeeb160bba228bbdab9203a87c229160bdbc0cbc7"
   },
   "models": {
     "bnpl": {
@@ -18,8 +18,8 @@
       "artifact_sha256": "558728e0d1c6bdf61fef8280c1b7ec05577e962422d2b01be5f86a94af8d9d5d",
       "algorithm": "stacked_ensemble(xgboost,hist_gbm,logistic)",
       "model_version": "2.0.0",
-      "training_data_file": "data/final/parquet/gallios_bnpl_dataset.parquet",
-      "training_data_sha256": "75f1317c9b33736e7d40cdbca2fda820a7db321f0b12078113f0f01378212e76",
+      "training_data_file": "data/final/gallios_bnpl_dataset.csv.zip",
+      "training_data_sha256": "cea012308e6855217e0fd759ecdc6426e807e8623ce54612f1674e515ee88080",
       "metrics": {
         "cv_roc_auc": 0.7553,
         "test_roc_auc": 0.7588,
@@ -49,8 +49,8 @@
       "artifact_sha256": "34e8bc9029f0689a02436e67ac84973288e74a6491aeb9cdcca886261f63331b",
       "algorithm": "stacked_ensemble(xgboost,hist_gbm,logistic)",
       "model_version": "2.0.0",
-      "training_data_file": "data/final/parquet/gallios_car_loan_dataset.parquet",
-      "training_data_sha256": "e876d2770d9fc595e3dc6901a7a1e3d1b97fe6bfc011a291de3c74f989e6a150",
+      "training_data_file": "data/final/gallios_car_loan_dataset.csv",
+      "training_data_sha256": "895fe1072ecaf5e07bc413df34a2a60554287bb345517ecb23a9077fce0d10e9",
       "metrics": {
         "cv_roc_auc": 0.6234,
         "test_roc_auc": 0.6213,
@@ -80,8 +80,8 @@
       "artifact_sha256": "9930dc7e0c980d9e5cc1dca02152123f949f31e9af1c180dbe12bc81caa480f5",
       "algorithm": "stacked_ensemble(xgboost,hist_gbm,logistic)",
       "model_version": "2.0.0",
-      "training_data_file": "data/final/parquet/gallios_home_loan_dataset.parquet",
-      "training_data_sha256": "1cc14085dba53a59c45a9efcff1fd8e3562bcb33b5ba7dd20b1154a84447da92",
+      "training_data_file": "data/final/gallios_home_loan_dataset.csv",
+      "training_data_sha256": "3ff1e4579bcb2efcbfb6d677a56f7abedf4e36640f7343586aa6fefc7c6b94a7",
       "metrics": {
         "cv_roc_auc": 0.686,
         "test_roc_auc": 0.6807,
@@ -111,8 +111,8 @@
       "artifact_sha256": "8e7d6b12652a45d1b0f889379b39f0857f91f185e9cb0a5fc407bd56bfc57815",
       "algorithm": "stacked_ensemble(xgboost,hist_gbm,logistic)",
       "model_version": "2.0.0",
-      "training_data_file": "data/final/parquet/gallios_sme_lending_dataset.parquet",
-      "training_data_sha256": "63205a84b04aed09e99e9efac5864ce15466ac7c4e39c7e8cd4324d1ab863f88",
+      "training_data_file": "data/final/gallios_sme_lending_dataset.csv.zip",
+      "training_data_sha256": "2b4724f40a750c7f610f4a17e7a3f445289f01f6204491d54a9ff53a7efeaec8",
       "metrics": {
         "cv_roc_auc": 0.7033,
         "test_roc_auc": 0.7032,

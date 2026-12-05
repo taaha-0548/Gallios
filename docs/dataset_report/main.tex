@@ -691,9 +691,9 @@ All code is in \col{apps/\allowbreak{}ai-\allowbreak{}core/\allowbreak{}scripts/
 \col{download\_sources.py} (Hugging Face, GitHub and PBS downloads into \col{data/\allowbreak{}external/\allowbreak{}raw/\allowbreak{}}),
 \col{build\_gallios\_datasets.py} (construction; seed 42), \col{column\_spec.py} (column provenance),
 \col{eda\_report.py} (figures, tables, \col{stats.json}) and \col{make\_macros.py} (numbers quoted in this report).
-The finalized datasets (version 1.0.0) are committed as compressed Parquet files in
-\col{data/\allowbreak{}final/\allowbreak{}parquet/} (54~MB in total, the same rows and columns as the CSVs), with row
-counts, default rates and SHA-256 hashes in \col{data/\allowbreak{}final/\allowbreak{}DATASET\_VERSION.json}.
+The finalized datasets (version 1.0.0) are committed in \col{data/\allowbreak{}final/} as CSV; the BNPL and SME
+files are zipped (\col{.csv.zip}) because they exceed GitHub's 100~MB file limit. Row counts, default rates and SHA-256
+hashes are in \col{data/\allowbreak{}final/\allowbreak{}DATASET\_VERSION.json}.
 The serving models are trained on exactly this version. The build script writes to \col{data/\allowbreak{}final/\allowbreak{}}: \col{gallios\_\{bnpl,\allowbreak{}car\_loan,\allowbreak{}home\_loan,\allowbreak{}sme\_lending\}\_dataset.csv},
 \col{gallios\_master\_dataset.csv}, \col{data\_dictionary.csv} and 5{,}000-row samples.
 The ensemble, PCA and input-monitor classes are in \col{apps/\allowbreak{}ai-\allowbreak{}core/\allowbreak{}app/\allowbreak{}ml/\allowbreak{}ensemble.py}, and the payload-to-feature

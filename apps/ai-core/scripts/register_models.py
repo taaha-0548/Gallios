@@ -9,8 +9,8 @@ AI Core refuses to load a model whose file no longer matches this manifest, and
 pipeline-crew anchors each entry on-chain as a MODEL_REGISTERED audit event.
 
 Stacked-ensemble models (v2) write <use_case>_model_metrics.json next to the model, and each is
-trained on its own dataset, recorded as the committed data/final/parquet/gallios_<use_case>_dataset.parquet
-(the same rows as the locally rebuilt CSV). Legacy (v1) models fall back to
+trained on its own committed dataset, data/final/gallios_<use_case>_dataset.csv (.csv.zip for BNPL and SME,
+which are over GitHub's file-size limit). Legacy (v1) models fall back to
 selected_models_summary.json and app/data/processed_ml_dataset.csv.
 """
 
@@ -45,7 +45,9 @@ def sha256(path: Path) -> str:
 
 def _ensemble_entry(uc: str, info: dict) -> dict:
     e, cv = info["test"]["ensemble"], info["cv"]["ensemble"]
-    data = REPO / "data" / "final" / "parquet" / f"gallios_{uc}_dataset.parquet"
+    data = REPO / "data" / "final" / f"gallios_{uc}_dataset.csv"
+    if uc in ("bnpl", "sme_lending"):  # committed zipped: over GitHub's 100 MB file limit
+        data = data.with_name(data.name + ".zip")
     return {
         "algorithm": "stacked_ensemble(xgboost,hist_gbm,logistic)",
         "model_version": info.get("version"),

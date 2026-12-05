@@ -3,3 +3,7 @@ infra/docker/postgres/*.sh text eol=lf
 data/* filter=lfs diff=lfs merge=lfs -text
 # Shell scripts run inside Linux containers: never CRLF (breaks `set -e`, shebangs).
 *.sh text eol=lf
+
+# Finalized datasets: keep the exact bytes (hashes are recorded in data/final/DATASET_VERSION.json)
+data/final/*.csv -text
+data/final/*.zip binary

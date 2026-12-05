@@ -72,11 +72,13 @@ docs/PolychoronAI_Platform.md
 /data/*
 !/data/final/
 
-# Credit-model datasets and training outputs. The finalized datasets are committed as Parquet
-# (data/final/parquet, version in data/final/DATASET_VERSION.json); the CSVs (2 GB) and raw sources
-# are rebuilt with apps/ai-core/scripts/build_dataset.
+# Credit-model datasets and training outputs. The finalized datasets (version in
+# data/final/DATASET_VERSION.json) are committed as CSV; BNPL and SME are zipped because GitHub
+# rejects files over 100 MB. The master file (their concatenation) and raw sources stay local.
 data/external/
 data/final/*_dataset.csv
+!data/final/gallios_car_loan_dataset.csv
+!data/final/gallios_home_loan_dataset.csv
 apps/ai-core/models_real_data/*/ensemble.joblib
 apps/ai-core/models_real_data/figures/
 apps/ai-core/*_log.txt

@@ -3,39 +3,43 @@
   "version": "1.0.0",
   "status": "final",
   "frozen_on": "2026-12-06",
-  "description": "Pakistan-calibrated credit-default datasets, one per use case. Committed as zstd Parquet (identical rows and columns to the CSVs the build script writes). The master file is the four use-case files concatenated and is not committed.",
+  "description": "Pakistan-calibrated credit-default datasets, one per use case. Car and home loan are committed as CSV; BNPL and SME as zipped CSV (each over GitHub's 100 MB file limit; the zip holds exactly the CSV). The master file is the four use-case files concatenated and is not committed.",
   "build": "apps/ai-core/scripts/build_dataset/build_gallios_datasets.py (seed 42)",
   "models_trained_on_this_version": "apps/ai-core/app/models/model_registry.json",
   "report": "docs/dataset_report/main.pdf",
   "files": {
     "bnpl": {
-      "parquet": "data/final/parquet/gallios_bnpl_dataset.parquet",
-      "parquet_sha256": "75f1317c9b33736e7d40cdbca2fda820a7db321f0b12078113f0f01378212e76",
+      "file": "data/final/gallios_bnpl_dataset.csv.zip",
+      "file_sha256": "cea012308e6855217e0fd759ecdc6426e807e8623ce54612f1674e515ee88080",
       "csv_sha256": "987ec185bc7b2364c39c3f35d0956c9f17f57de59ccdc88667e654b1db621a44",
+      "size_mb": 39.1,
       "rows": 307511,
       "columns": 95,
       "default_rate": 0.0807
     },
     "car_loan": {
-      "parquet": "data/final/parquet/gallios_car_loan_dataset.parquet",
-      "parquet_sha256": "e876d2770d9fc595e3dc6901a7a1e3d1b97fe6bfc011a291de3c74f989e6a150",
+      "file": "data/final/gallios_car_loan_dataset.csv",
+      "file_sha256": "895fe1072ecaf5e07bc413df34a2a60554287bb345517ecb23a9077fce0d10e9",
       "csv_sha256": "895fe1072ecaf5e07bc413df34a2a60554287bb345517ecb23a9077fce0d10e9",
+      "size_mb": 81.1,
       "rows": 233154,
       "columns": 43,
       "default_rate": 0.2171
     },
     "home_loan": {
-      "parquet": "data/final/parquet/gallios_home_loan_dataset.parquet",
-      "parquet_sha256": "1cc14085dba53a59c45a9efcff1fd8e3562bcb33b5ba7dd20b1154a84447da92",
+      "file": "data/final/gallios_home_loan_dataset.csv",
+      "file_sha256": "3ff1e4579bcb2efcbfb6d677a56f7abedf4e36640f7343586aa6fefc7c6b94a7",
       "csv_sha256": "3ff1e4579bcb2efcbfb6d677a56f7abedf4e36640f7343586aa6fefc7c6b94a7",
+      "size_mb": 8.8,
       "rows": 15357,
       "columns": 55,
       "default_rate": 0.1903
     },
     "sme_lending": {
-      "parquet": "data/final/parquet/gallios_sme_lending_dataset.parquet",
-      "parquet_sha256": "63205a84b04aed09e99e9efac5864ce15466ac7c4e39c7e8cd4324d1ab863f88",
+      "file": "data/final/gallios_sme_lending_dataset.csv.zip",
+      "file_sha256": "2b4724f40a750c7f610f4a17e7a3f445289f01f6204491d54a9ff53a7efeaec8",
       "csv_sha256": "c0c1b197518f757e27cd4d084d2d451a1e66ebae609d5b98cbfacda2985d215c",
+      "size_mb": 59.7,
       "rows": 897167,
       "columns": 66,
       "default_rate": 0.1756

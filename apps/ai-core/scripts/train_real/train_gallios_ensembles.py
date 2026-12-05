@@ -97,9 +97,9 @@ CONSTRAINTS: dict = {}  # monotone constraints of the use case being trained (se
 
 
 def dataset_path(uc: str) -> str:
-    """The full CSV when it has been rebuilt locally, otherwise the committed Parquet copy (identical content)."""
+    """The CSV, or the committed zipped CSV for the datasets over GitHub's 100 MB file limit (BNPL, SME)."""
     csv = os.path.join(DATA, f"gallios_{uc}_dataset.csv")
-    return csv if os.path.exists(csv) else os.path.join(DATA, "parquet", f"gallios_{uc}_dataset.parquet")
+    return csv if os.path.exists(csv) else csv + ".zip"
 
 def log(msg):
     print(f"[{time.time() - T0:7.0f}s] {MODE} {msg}", flush=True)
@@ -291,7 +291,7 @@ def train_use_case(uc):
     CONSTRAINTS = dict(SERVING_MONOTONE[uc]) if MODE == "serving" else {}
     csv = dataset_path(uc)
     log(f"== {uc}: loading")
-    df = engineer(pd.read_csv(csv, low_memory=False) if csv.endswith(".csv") else pd.read_parquet(csv), uc)
+    df = engineer(pd.read_csv(csv, low_memory=False), uc)  # pandas reads .csv.zip directly
     y_all = df["target_default"].astype(int).to_numpy()
     feats = list(SERVING_FEATURES[uc]) if MODE == "serving" else feature_columns(df, uc)
     missing = [f for f in feats if f not in df.columns]
