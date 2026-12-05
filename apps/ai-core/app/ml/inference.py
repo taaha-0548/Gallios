@@ -1,7 +1,7 @@
 """
 ML prediction & scoring inference
 =================================
-Loads a trained bundle (scripts/train_models.py) and scores one application:
+Loads a trained bundle and scores one application. Legacy logistic bundles (scripts/train_models.py):
 1. derive the unit-free entities from the runtime payload (app.ml.entity_engine)
 2. vectorise and scale the model features (app.ml.features.MODEL_FEATURES)
 3. P(default) from the logistic regression
@@ -63,7 +63,7 @@ def load_model_bundle(use_case: str) -> Dict[str, Any]:
         raise ValueError(f"Unknown use case: {use_case}")
     path = os.path.join(_models_dir(), filename)
     if not os.path.exists(path):
-        raise FileNotFoundError(f"Model artifact not found at {path}. Run scripts/train_models.py first.")
+        raise FileNotFoundError(f"Model artifact not found at {path}. Run scripts/train_real/train_gallios_ensembles.py first.")
 
     # Integrity gate (SPEC 7): never unpickle a file that is not the registered artefact.
     verify_model_file(use_case, Path(path))

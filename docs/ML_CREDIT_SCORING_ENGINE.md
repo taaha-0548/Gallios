@@ -71,9 +71,13 @@ cutoffs: 700+ low risk, 560-699 medium, below 560 high.
 ## Operating it
 
 - **Config:** `SCORING_ENGINE` in `.env` / `infra/docker/docker-compose.yml` (default `ml`).
-- **Retrain:** `pip install -r apps/ai-core/requirements-train.txt && python apps/ai-core/scripts/train_models.py`.
-  Needs only `app/data/processed_ml_dataset.csv`. The bundles are pickled with a specific scikit-learn; `requirements.txt`
-  pins it to the version they were trained with, so change the pin and retrain together.
+- **Retrain:** the service serves the v2 stacked-ensemble models. Rebuild the datasets
+  (`apps/ai-core/scripts/build_dataset`, see `docs/dataset_report/README.md`), then run
+  `python apps/ai-core/scripts/train_real/train_gallios_ensembles.py serving data/final apps/ai-core/app/models`
+  and `python apps/ai-core/scripts/register_models.py`. The bundles are pickled with specific library versions;
+  `requirements.txt` pins them, so change the pins and retrain together.
+- **Legacy model:** `scripts/train_models.py` (the two-feature logistic demo) refuses to write into `app/models`
+  while v2 models are registered; use `--out DIR` to train it elsewhere.
 - **Regenerate the dataset** (`scripts/prepare_dataset.py`) needs the raw files in `data/`. They are no longer tracked in git (they were LFS pointers, and a hosted clone tried to fetch the 1.26 GB file); get them from Kinza and keep them local. They are git-ignored.
   The transactions file is 1.26 GB. They are not needed to retrain or run.
 

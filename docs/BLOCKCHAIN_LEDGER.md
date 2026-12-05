@@ -99,7 +99,7 @@ alert is on the chain, the operator cannot quietly hide it later.
 ## Model registry
 
 `apps/ai-core/scripts/register_models.py` writes `app/models/model_registry.json` (SHA-256
-of every `.joblib` and of the training dataset). Re-run it after `train_models.py` and
+of every `.joblib` and of the training dataset). Re-run it after `train_real/train_gallios_ensembles.py` and
 commit both. AI Core re-hashes a model before unpickling and **refuses to serve a product
 whose file does not match** (`MODEL_INTEGRITY_ENFORCE=false` only logs, for retraining
 sessions). pipeline-crew records each version as `MODEL_REGISTERED`, which is anchored with

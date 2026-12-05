@@ -18,7 +18,11 @@ What this model is, honestly
   high risk.)
 
 Selection of the regularisation strength uses the validation split only; the test split is reported, never used to choose.
-Run:  python scripts/train_models.py        (needs pandas and scikit-learn: pip install -r requirements-train.txt)
+Run:  python scripts/train_models.py [--out DIR]   (needs pandas and scikit-learn: pip install -r requirements-train.txt)
+
+Superseded: the service now serves the v2 stacked-ensemble models (scripts/train_real/train_gallios_ensembles.py).
+This script refuses to write into app/models while those are registered, so it cannot overwrite them by accident;
+pass --out DIR to train this legacy model somewhere else.
 """
 
 import json
@@ -56,10 +60,28 @@ def vif(X: np.ndarray) -> list:
     return [round(float(v), 3) for v in np.diag(np.linalg.inv(np.atleast_2d(corr)))]
 
 
+def _serves_v2_models(models_dir: str) -> bool:
+    """True if the registry in models_dir lists stacked-ensemble models (read from JSON; nothing is unpickled)."""
+    path = os.path.join(models_dir, "model_registry.json")
+    if not os.path.exists(path):
+        return False
+    with open(path, encoding="utf-8") as fh:
+        models = json.load(fh).get("models", {})
+    return any(str(m.get("algorithm", "")).startswith("stacked_ensemble") for m in models.values())
+
+
 def main() -> None:
     base = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     csv = os.path.join(base, "app", "data", "processed_ml_dataset.csv")
-    out_dir = os.path.join(base, "app", "models")
+    service_dir = os.path.join(base, "app", "models")
+    args = sys.argv[1:]
+    out_dir = os.path.abspath(args[args.index("--out") + 1]) if "--out" in args else service_dir
+    if os.path.normcase(out_dir) == os.path.normcase(service_dir) and _serves_v2_models(service_dir):
+        sys.exit("app/models holds the v2 stacked-ensemble models; this legacy script would overwrite them.\n"
+                 "Retrain the service models with:\n"
+                 "  python apps/ai-core/scripts/train_real/train_gallios_ensembles.py serving data/final apps/ai-core/app/models\n"
+                 "  python apps/ai-core/scripts/register_models.py\n"
+                 "or train this legacy model elsewhere with --out DIR.")
     os.makedirs(out_dir, exist_ok=True)
 
     raw = pd.read_csv(csv)
