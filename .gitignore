@@ -67,3 +67,22 @@ docs/PolychoronAI_Platform.md
 .claude/agent-memory-local
 .claude/first-run
 .claude/assistant-daemon-state.json
+
+# Credit-model datasets and training outputs. The full datasets (2 GB) and raw sources
+# are rebuilt with apps/ai-core/scripts/build_dataset; only samples and metadata are committed.
+data/external/
+data/final/*_dataset.csv
+apps/ai-core/models_real_data/*/ensemble.joblib
+apps/ai-core/models_real_data/figures/
+apps/ai-core/*_log.txt
+docs/dataset_report/eda_log.txt
+
+# LaTeX build files (the compiled main.pdf is committed)
+docs/dataset_report/*.aux
+docs/dataset_report/*.log
+docs/dataset_report/*.out
+docs/dataset_report/*.toc
+docs/dataset_report/*.synctex.gz
+docs/dataset_report/*.fls
+docs/dataset_report/*.fdb_latexmk
+docs/dataset_report/figures/*.png

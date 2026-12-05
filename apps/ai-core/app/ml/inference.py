@@ -11,11 +11,15 @@ and executes runtime risk scoring:
 """
 
 import os
+from pathlib import Path
+from typing import Any, Dict
+
 import joblib
 import numpy as np
-from typing import Dict, Any, Tuple
+
 from app.ml.entity_engine import extract_runtime_entities
-from pathlib import Path
+from app.ml.feature_mapper import label as feature_label
+from app.ml.feature_mapper import payload_to_row
 from app.ml.registry import verify_model_file
 
 # Model Bundle Cache
@@ -67,6 +71,86 @@ def load_model_bundle(use_case: str) -> Dict[str, Any]:
     return bundle
 
 
+# Scorecard: PDO = 50 points. Each model's decision threshold (the PD at which it predicts default)
+# is anchored at 560, the low end of medium_risk. high_risk therefore means the model predicts a
+# default, and low_risk (>= 700) means default odds at least 2^(140/50) = 7x better than that threshold.
+PDO = 50.0
+ANCHOR_SCORE = 560.0
+MAX_FACTORS = 5
+FACTOR_MIN_LOGODDS = 0.05
+
+
+def _score_from_pd(p_default: float, threshold: float) -> int:
+    p = float(np.clip(p_default, 1e-4, 1 - 1e-4))
+    t = float(np.clip(threshold, 1e-4, 1 - 1e-4))
+    odds, odds_t = (1 - p) / p, (1 - t) / t
+    raw = ANCHOR_SCORE + PDO / np.log(2.0) * np.log(odds / odds_t)
+    return int(round(max(300.0, min(900.0, raw))))
+
+
+def _segment(score: int) -> str:
+    return "low_risk" if score >= 700 else "medium_risk" if score >= 560 else "high_risk"
+
+
+def diagnostic_flags(ml_res: Dict[str, Any]) -> list:
+    """Rule-layer flags from the model's input diagnostics. pipeline-crew turns them into manual review."""
+    diag = ml_res.get("modelDiagnostics") or {}
+    flags = []
+    if diag.get("outOfDistribution"):
+        flags.append("model_out_of_distribution")
+    if diag.get("lowInputCoverage"):
+        flags.append("model_low_input_coverage")
+    return flags
+
+
+def _predict_ensemble(use_case: str, bundle: Dict[str, Any], aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Stacked-ensemble path (model_type == 'stacked_ensemble', trained by scripts/train_real)."""
+    model = bundle["model"]
+    row = payload_to_row(aggregated_data, use_case)
+    p_default = float(model.predict_proba(row)[0])
+    credit_score = _score_from_pd(p_default, bundle["threshold"])
+
+    # Signed TreeSHAP contributions (log-odds) from the XGBoost base learner
+    increasing, reducing = [], []
+    try:
+        contrib = model.contributions(row).iloc[0]
+        values = model.tree_frame(row).iloc[0]
+        for feat in contrib.abs().sort_values(ascending=False).index:
+            c = float(contrib[feat])
+            if abs(c) < FACTOR_MIN_LOGODDS:
+                break
+            missing = values[feat] is None or (isinstance(values[feat], float) and np.isnan(values[feat]))
+            name = feature_label(feat) + (" (not provided)" if missing else "")
+            if c > 0 and len(increasing) < MAX_FACTORS:
+                increasing.append(f"{name} (elevated risk contribution)")
+            elif c < 0 and len(reducing) < MAX_FACTORS:
+                reducing.append(f"{name} (favorable risk signal)")
+    except Exception:  # explanations must never block a score
+        pass
+
+    # PCA out-of-distribution check and input coverage (drive manual review downstream)
+    try:
+        diag = model.assess_inputs(row)[0]
+    except Exception:
+        diag = {}
+    diag = {**diag, "featuresUsed": len(bundle["features"])}
+    if diag.get("featuresOutsideTrainingRange"):
+        diag["featuresOutsideTrainingRange"] = [feature_label(f) for f in diag["featuresOutsideTrainingRange"]]
+
+    return {
+        "modelDiagnostics": diag,
+        "creditScore": credit_score,
+        "defaultProbability": round(p_default, 4),
+        "riskSegment": _segment(credit_score),
+        "riskIncreasingFactors": increasing,
+        "riskReducingFactors": reducing,
+        "entities": extract_runtime_entities(aggregated_data, use_case),
+        "modelType": "stacked_ensemble",
+        "modelVersion": bundle.get("version"),
+        "decisionThreshold": round(float(bundle["threshold"]), 4),
+    }
+
+
 def predict_risk_and_score(
     use_case: str,
     aggregated_data: Dict[str, Any],
@@ -81,6 +165,8 @@ def predict_risk_and_score(
     - entities dict
     """
     bundle = load_model_bundle(use_case)
+    if bundle.get("model_type") == "stacked_ensemble":
+        return _predict_ensemble(use_case, bundle, aggregated_data)
     clf = bundle["model"]
     scaler = bundle["scaler"]
     feature_names = bundle["features"]

@@ -1,0 +1,53 @@
+{\scriptsize
+\begin{longtable}{p{4.3cm} c p{2.0cm} p{3.6cm} p{4.2cm} r}
+\caption{Column inventory -- Car loan dataset (\texttt{gallios\_car\_loan\_dataset.csv})}\label{tab:inv_car_loan}\\
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endfirsthead
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endhead
+\texttt{record\_\allowbreak{}id} & R & all & source key & prefixed with source code (HC-, LT-, LC-, SBA-) & 100.0 \\
+\texttt{use\_\allowbreak{}case} & R & all & -- & constant per file & 100.0 \\
+\texttt{source\_\allowbreak{}dataset} & R & all & -- & constant per file & 100.0 \\
+\texttt{target\_\allowbreak{}default} & R & all & see Table~\ref{tab:targets} & binary label, 1 = default & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}province} & P & PBS HIES 2024-25 & province & code$\rightarrow$name; matched on vehicle cost percentile & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}region} & P & PBS HIES 2024-25 & region & 1 urban / 2 rural; matched on vehicle cost percentile & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}household\_\allowbreak{}size} & P & PBS HIES 2024-25 & roster (1A) & members per household; matched on vehicle cost percentile & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}employment\_\allowbreak{}type} & R & L\&T Vehicle & Employment.\allowbreak{}Type & missing$\rightarrow$Unknown & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}age\_\allowbreak{}years} & T & L\&T Vehicle & Date.\allowbreak{}of.\allowbreak{}Birth, DisbursalDate & age at disbursal (years) & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount} & T & L\&T Vehicle & disbursed\_\allowbreak{}amount & INR$\times$3.3 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}vehicle\_\allowbreak{}asset\_\allowbreak{}cost} & T & L\&T Vehicle & asset\_\allowbreak{}cost & INR$\times$3.3 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}to\_\allowbreak{}value} & T & L\&T Vehicle & ltv & percent$\rightarrow$fraction & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}down\_\allowbreak{}payment\_\allowbreak{}ratio} & D & L\&T Vehicle & disbursed\_\allowbreak{}amount, asset\_\allowbreak{}cost & $1-$loan/asset & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}cnic\_\allowbreak{}on\_\allowbreak{}file} & R & L\&T Vehicle & Aadhar\_\allowbreak{}flag & national-ID flag (renamed) & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}driving\_\allowbreak{}licence\_\allowbreak{}on\_\allowbreak{}file} & R & L\&T Vehicle & Driving\_\allowbreak{}flag & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}passport\_\allowbreak{}on\_\allowbreak{}file} & R & L\&T Vehicle & Passport\_\allowbreak{}flag & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}mobile\_\allowbreak{}on\_\allowbreak{}file} & R & L\&T Vehicle & MobileNo\_\allowbreak{}Avl\_\allowbreak{}Flag & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}manufacturer\_\allowbreak{}id} & R & L\&T Vehicle & manufacturer\_\allowbreak{}id & as recorded (categorical id) & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}disbursal\_\allowbreak{}month} & T & L\&T Vehicle & DisbursalDate & month number & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}bureau\_\allowbreak{}score} & R & L\&T Vehicle & PERFORM\_\allowbreak{}CNS.\allowbreak{}SCORE & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}bureau\_\allowbreak{}score\_\allowbreak{}band} & R & L\&T Vehicle & PERFORM\_\allowbreak{}CNS.\allowbreak{}SCORE.\allowbreak{}DESCRIPTION & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}tradelines\_\allowbreak{}total} & T & L\&T Vehicle & PRI/\allowbreak{}SEC.\allowbreak{}NO.\allowbreak{}OF.\allowbreak{}ACCTS & primary + secondary & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}tradelines\_\allowbreak{}active} & T & L\&T Vehicle & PRI/\allowbreak{}SEC.\allowbreak{}ACTIVE.\allowbreak{}ACCTS & primary + secondary & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}tradelines\_\allowbreak{}overdue} & T & L\&T Vehicle & PRI/\allowbreak{}SEC.\allowbreak{}OVERDUE.\allowbreak{}ACCTS & primary + secondary & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}secured\_\allowbreak{}tradelines\_\allowbreak{}total} & R & L\&T Vehicle & SEC.\allowbreak{}NO.\allowbreak{}OF.\allowbreak{}ACCTS & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}outstanding\_\allowbreak{}balance} & T & L\&T Vehicle & PRI/\allowbreak{}SEC.\allowbreak{}CURRENT.\allowbreak{}BALANCE & sum, INR$\times$3.3 & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}sanctioned\_\allowbreak{}limit} & T & L\&T Vehicle & PRI/\allowbreak{}SEC.\allowbreak{}SANCTIONED.\allowbreak{}AMOUNT & sum, INR$\times$3.3 & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}monthly\_\allowbreak{}instalments} & T & L\&T Vehicle & PRIMARY/\allowbreak{}SEC.\allowbreak{}INSTAL.\allowbreak{}AMT & sum, INR$\times$3.3 & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}new\_\allowbreak{}accounts\_\allowbreak{}6m} & R & L\&T Vehicle & NEW.\allowbreak{}ACCTS.\allowbreak{}IN.\allowbreak{}LAST.\allowbreak{}SIX.\allowbreak{}MONTHS & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}delinquent\_\allowbreak{}accounts\_\allowbreak{}6m} & R & L\&T Vehicle & DELINQUENT.\allowbreak{}ACCTS.\allowbreak{}IN.\allowbreak{}LAST.\allowbreak{}SIX.\allowbreak{}MONTHS & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}avg\_\allowbreak{}account\_\allowbreak{}age\_\allowbreak{}months} & T & L\&T Vehicle & AVERAGE.\allowbreak{}ACCT.\allowbreak{}AGE & ``Xyrs Ymon''$\rightarrow$months & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & T & L\&T Vehicle & CREDIT.\allowbreak{}HISTORY.\allowbreak{}LENGTH & ``Xyrs Ymon''$\rightarrow$months & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}inquiries\_\allowbreak{}total} & R & L\&T Vehicle & NO.\allowbreak{}OF\_\allowbreak{}INQUIRIES & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}utilization} & D & L\&T Vehicle & balance, sanctioned & outstanding$^+$/sanctioned & 41.3 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}ntn\_\allowbreak{}registered} & R & L\&T Vehicle & PAN\_\allowbreak{}flag & tax-ID flag (PAN$\approx$NTN) & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}voter\_\allowbreak{}registration\_\allowbreak{}on\_\allowbreak{}file} & R & L\&T Vehicle & VoterID\_\allowbreak{}flag & as recorded & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}car\_\allowbreak{}ltv} & D & L\&T Vehicle & ltv & copy of loan\_to\_value & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & D & L\&T Vehicle & bureau utilization & copy & 41.3 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & D & L\&T Vehicle & bureau credit history & copy & 100.0 \\
+\bottomrule
+\end{longtable}
+}

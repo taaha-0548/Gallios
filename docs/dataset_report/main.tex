@@ -1,0 +1,740 @@
+\documentclass[conference,10pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\graphicspath{{figures/}}
+\input{macros.tex}
+\input{model_macros.tex}
+
+\newcommand{\col}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{A Pakistan-Calibrated, Multi-Domain Credit-Default Dataset\\for Use-Case-Specific Scoring in the Gallios Platform}
+
+\author{\IEEEauthorblockN{Gallios Project Team}
+\IEEEauthorblockA{Final Year Project --- Dataset Construction and Exploratory Data Analysis Report}}
+
+\maketitle
+
+\begin{abstract}
+Gallios scores credit applicants for four products --- Buy-Now-Pay-Later (BNPL), car loans, home loans and SME
+lending --- by aggregating consented data from eight provider domains (bank, digital wallet, credit bureau, telco,
+utility, investment, Federal Board of Revenue and e-commerce). Training one model per product requires a labelled
+dataset whose columns follow the same domain schema. No public Pakistani loan book with observed repayment outcomes
+exists, so we construct the datasets in three layers: (i) a real foreign lending book with an observed default label
+anchors each use case; (ii) every monetary value is normalised to Pakistani rupees (PKR) by calibrating the anchor
+income distribution to the Pakistan Bureau of Statistics Household Integrated Economic Survey (HIES) 2024-25, or by a
+fixed exchange rate; and (iii) every domain the anchor does not observe is filled with real Pakistani records ---
+\hiesHouseholds{} HIES households, \hiesEnterprises{} HIES household enterprises and \ecomCustomers{} customers /
+\ecomVendors{} vendors of a Pakistani e-commerce marketplace --- by rank-based statistical matching on non-target keys.
+The result is \totalRows{} labelled records across four files with full column-level provenance. We document every
+source, column, transformation and leakage control, and report an exploratory analysis showing that the default signal
+resides in same-borrower columns (hold-out AUC \aucBnpl, \aucCar, \aucHome{} and \aucSme), while matched Pakistani
+columns contribute realistic distributions but no independent signal. Finally, we train one stacked ensemble per use
+case (class-weighted XGBoost, histogram gradient boosting and logistic regression, combined by a logistic
+meta-learner) under stratified 5-fold cross-validation. On untouched test splits it reaches ROC-AUC \mAucSme{} (SME),
+\mAucBnpl{} (BNPL), \mAucHome{} (home) and \mAucCar{} (car), with balanced accuracy between \mBalCar{} and \mBalSme.
+\end{abstract}
+
+\begin{IEEEkeywords}
+credit scoring, alternative data, statistical matching, data fusion, Pakistan, HIES, BNPL, SME lending, dataset documentation
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Gallios routes each loan application to a use-case agent whose model consumes a fixed set of provider domains
+(Table~\ref{tab:domains}). The mapping from provider database tables to domains is defined in the project document
+\emph{use case to db mapping} and in \col{use\_case\_config.json}. A supervised probability-of-default (PD) model for
+each agent needs (a) a binary default label and (b) features that follow this domain schema.
+
+Pakistani borrower-level credit outcomes are not public: the State Bank of Pakistan eCIB, commercial banks, mobile
+wallets (Easypaisa, JazzCash), telecom operators, electricity distribution companies and the Federal Board of Revenue
+do not release individual records. This report therefore documents a transparent compromise:
+\begin{itemize}
+\item labels and same-borrower credit histories come from real public lending books (Section~\ref{sec:sources});
+\item all money is expressed in PKR and every record is placed in a Pakistani province and urban/rural context;
+\item all remaining domains are populated with \emph{real Pakistani records} via statistical matching
+\cite{dorazio2006,andridge2010};
+\item every column is tagged with its provenance category so that downstream users can see exactly what is
+observed, transformed, matched or engineered.
+\end{itemize}
+The construction is fully scripted and reproducible (Section~\ref{sec:repro}).
+
+\begin{table}[!t]
+\centering
+\caption{Provider domains required by each Gallios use case}
+\label{tab:domains}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Domain (provider) & BNPL & Car & Home & SME \\
+\midrule
+\col{banking} (commercial bank) & \checkmark & \checkmark & \checkmark & \checkmark \\
+\col{bureau} (credit bureau) & \checkmark & \checkmark & \checkmark & \checkmark \\
+\col{wallet} (digital wallet) & \checkmark & & & \\
+\col{telco} (telecom operator) & \checkmark & & & \\
+\col{fbr} (Federal Board of Revenue) & & \checkmark & \checkmark & \checkmark \\
+\col{utility} (utility company) & & & \checkmark & \checkmark \\
+\col{investment} (investment provider) & & & \checkmark & \\
+\col{ecommerce} (marketplace) & & & & \checkmark \\
+\midrule
+\col{pk\_context} (added: province, region) & \checkmark & \checkmark & \checkmark & \checkmark \\
+\col{derived} (added: model features) & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Data Sources}\label{sec:sources}
+%=====================================================================
+Table~\ref{tab:sources} lists every dataset used. \emph{Anchors} supply the label and the same-borrower columns;
+\emph{donors} supply matched records for the missing domains. Seven of the eight provider domains are filled from
+Pakistani donors; only the SME bureau block uses a foreign donor because no Pakistani bureau data is public.
+
+\begin{table*}[!t]
+\centering
+\caption{Data sources, role in the construction, records used and licence}
+\label{tab:sources}
+\footnotesize
+\begin{tabular}{p{3.6cm} p{1.3cm} p{3.0cm} p{4.6cm} p{3.2cm}}
+\toprule
+Dataset & Role & Records used & Content used & Origin / mirror / licence \\
+\midrule
+Home Credit Default Risk \cite{homecredit} & Anchor: BNPL & \rowsBnpl{} applications (+ bureau, bureau\_balance, card, instalment, POS, previous-application tables) & Income, employment, demographics, card and instalment repayment behaviour, bureau tradelines, phone flags, label \col{TARGET} & Kaggle competition; HF mirror \col{mohameddhameem/\allowbreak{}home-\allowbreak{}credit-\allowbreak{}default-\allowbreak{}risk}; research / non-commercial \\
+L\&T Vehicle Loan Default \cite{ltfs} & Anchor: Car & \rowsCar{} vehicle loans (India) & Loan, asset cost, LTV, identity flags (Aadhaar, PAN), CIBIL-style bureau summary, label \col{loan\_default} & Kaggle / Analytics Vidhya; GitHub mirror \col{xavierigneous/\allowbreak{}Vehicle-\allowbreak{}Loan-\allowbreak{}Default-\allowbreak{}Prediction} \\
+Lending Club 2007--2014 \cite{lendingclub} & Anchor: Home; donor: SME bureau & \rowsHome{} loans with purpose \emph{house} or \emph{home\_improvement}; \lcSmallBiz{} \emph{small\_business} loans as donors & Income, employment, home ownership, instalment, DTI, credit-report fields, income verification, label \col{loan\_status} & Kaggle; HF mirror \col{zafar0171/\allowbreak{}loan\_default\_dataset} \\
+U.S. SBA 7(a) national loans \cite{li2018sba} & Anchor: SME & \rowsSme{} resolved loans & Loan amount, guarantee, revolving / LowDoc flags, NAICS, business age, employees, jobs, label \col{MIS\_Status} & Kaggle; HF mirror \col{MaddRaf/\allowbreak{}SBAnational}; public domain (U.S. Gov.) \\
+\midrule
+PBS HIES 2024-25 \cite{hies2025} & Pakistani donor & \hiesHouseholds{} households with income; \hiesEnterprises{} household enterprises & Sections 1A, 1B, 2C, 6C/6D, 8A, 9B, 11: income, ICT and account ownership, utility and mobile bills, committees, savings, gold, securities, enterprise revenue and costs & Pakistan Bureau of Statistics microdata (\col{Stata-\allowbreak{}data-\allowbreak{}1.zip}); PBS dissemination policy \\
+Pakistan's Largest E-Commerce Dataset \cite{pkecom} & Pakistani donor & \ecomLines{} order lines; \ecomCustomers{} customers; \ecomVendors{} vendor codes ($\geq$20 orders) & Order value, status (complete / cancelled / refunded), payment method (COD, Easypay, JazzWallet, cards) & Kaggle; HF mirror \col{sajeelkazmi/\allowbreak{}PakistanBiggest\allowbreak{}Ecommerce\allowbreak{}DatasetCleaned} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Target definitions}
+Table~\ref{tab:targets} gives the exact label rule per anchor. Records whose outcome is not yet resolved (e.g.\ Lending
+Club \emph{Current}, SBA loans without \col{MIS\_Status}) are removed so that every label is an observed outcome.
+
+\begin{table}[!t]
+\centering
+\caption{Default label (\col{target\_default}) per use case}
+\label{tab:targets}
+\footnotesize
+\begin{tabular}{p{1.0cm} p{4.6cm} r}
+\toprule
+Use case & Rule ($1$ = default) & Rate (\%) \\
+\midrule
+BNPL & \col{TARGET}=1: client had payment difficulties (late by more than $X$ days on at least one of the first $Y$ instalments; $X,Y$ undisclosed by the provider) & \drBnpl \\
+Car & \col{loan\_default}=1: EMI default on the vehicle loan & \drCar \\
+Home & Charged Off, Default or Late (31--120 days) $\rightarrow 1$; Fully Paid $\rightarrow 0$; others dropped & \drHome \\
+SME & \col{MIS\_Status}=CHGOFF $\rightarrow 1$; P I F (paid in full) $\rightarrow 0$ & \drSme \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Construction Methodology}
+%=====================================================================
+Fig.~\ref{fig:pipeline} summarises the pipeline. All steps are implemented in
+\col{apps/\allowbreak{}ai-\allowbreak{}core/\allowbreak{}scripts/\allowbreak{}build\_dataset/\allowbreak{}build\_gallios\_datasets.py} with a fixed random seed (42).
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 6mm,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, font=\scriptsize, minimum height=9mm, text width=24mm, fill=#1},
+  box/.default={white},
+  arr/.style={-{Stealth[length=2mm]}, draw=black!60, thick}]
+\node[box={blue!8}] (anch) {Anchor lending books\\(Home Credit, L\&T,\\Lending Club, SBA)};
+\node[box={green!8}, below=of anch] (don) {Pakistani donors\\(HIES 2024-25,\\PK e-commerce)};
+\node[box, right=of anch] (lab) {Resolve outcome,\\define \col{target\_default}};
+\node[box, right=of lab] (map) {Map columns to\\provider domains\\(Table~\ref{tab:domains})};
+\node[box, right=of map] (pkr) {Normalise money\\to PKR (Eq.~\ref{eq:calib}, \ref{eq:fx})};
+\node[box, right=of pkr] (leak) {Leakage guard\\(Table~\ref{tab:leakage})};
+\node[box, below=of leak] (match) {Rank hot-deck\\matching on\\non-target key (Eq.~\ref{eq:hotdeck})};
+\node[box, left=of match] (der) {Derived features\\and provenance tags};
+\node[box={orange!10}, left=of der] (out) {Four use-case CSVs\\+ master CSV\\+ data dictionary};
+\node[box, left=of out] (prof) {Donor profiles\\(household, enterprise,\\customer, vendor)};
+\draw[arr] (anch) -- (lab); \draw[arr] (lab) -- (map); \draw[arr] (map) -- (pkr); \draw[arr] (pkr) -- (leak);
+\draw[arr] (leak) -- (match); \draw[arr] (match) -- (der); \draw[arr] (der) -- (out);
+\draw[arr] (don) -- (prof); \draw[arr] (prof.south) -- ++(0,-3mm) -| (match.south);
+\end{tikzpicture}
+\caption{Dataset construction pipeline. Blue: labelled anchors; green: Pakistani donors; orange: deliverables.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Schema mapping}
+Anchor fields are renamed to \col{<domain>\_\_<feature>} following the provider schema. Example: Home Credit
+\col{AMT\_REQ\_CREDIT\_BUREAU\_QRT} $\rightarrow$ \col{bureau\_\_inquiries\_3m}; L\&T \col{PAN\_flag}
+$\rightarrow$ \col{fbr\_\_ntn\_registered} (Indian PAN is the counterpart of the Pakistani NTN); SBA \col{NAICS}
+$\rightarrow$ \col{fbr\_\_industry\_sector\_naics2}. Multi-row source tables (Home Credit card, instalment, POS,
+bureau and bureau-balance histories) are aggregated to one row per applicant (counts, means, maxima, shares over the
+last 12 or 24 months). The column-by-column mapping is given in Appendix Tables~\ref{tab:inv_bnpl}--\ref{tab:inv_sme_lending}.
+
+\subsection{Normalisation to Pakistani rupees}
+Let $y_i$ be the anchor's monthly income in its native unit and $\tilde m_{\text{HIES}}$ the median monthly household
+income of HIES 2024-25 (PKR~\hiesMedianIncome). For anchors that report income (Home Credit, Lending Club) every money
+column $x$ is multiplied by a single calibration constant
+\begin{equation}
+k = \frac{\tilde m_{\text{HIES}}}{\operatorname{median}_i(y_i)}, \qquad x^{\text{PKR}} = k\,x,
+\label{eq:calib}
+\end{equation}
+giving $k_{HC}=\kHC$ (median Home Credit income \hcRawMedian/month) and $k_{LC}=\kLC$ (median Lending Club home-purpose
+income \$\lcRawMedian/month). A single constant preserves every within-borrower ratio (DTI, utilisation, instalment
+to income) and the income rank order, while placing the median applicant at the Pakistani household median
+(Fig.~\ref{fig:income}). Anchors without income use fixed exchange rates
+\begin{equation}
+x^{\text{PKR}} = 3.3\,x^{\text{INR}} \;(\text{L\&T}), \qquad x^{\text{PKR}} = 280\,x^{\text{USD}} \;(\text{SBA}).
+\label{eq:fx}
+\end{equation}
+Percent-valued fields are rescaled to fractions (e.g.\ LTV, revolving utilisation, DTI). HIES values are already in
+PKR (2024-25); e-commerce values are PKR at 2016--18 prices and are suffixed \col{\_pkr\_2016\_18}.
+
+\subsection{Statistical matching of missing domains}
+For a domain $d$ not observed in the anchor, each anchor record $i$ receives the record of a real donor $j$ from a
+domain-specific Pakistani dataset. Let $u_i$ be the percentile rank of a shared, non-target key in the anchor and
+$v_j$ the (survey-weighted, for HIES) percentile of the corresponding donor key. Within stratum $s$ (sector group for
+SME, otherwise one stratum),
+\begin{equation}
+j^\ast(i) = \arg\min_{j\in\mathcal{D}_s} \left| v_j - (u_i + \varepsilon_i) \right|, \quad \varepsilon_i\sim\mathcal{N}(0,0.01^2),
+\label{eq:hotdeck}
+\end{equation}
+a rank (nearest-neighbour) hot-deck \cite{andridge2010}. Matching keys are: monthly income (BNPL, home), vehicle cost
+(car context), loan size within sector group (SME enterprise, vendor and bureau donors), and online spend vs income
+(BNPL e-commerce). Household amounts are transferred as shares of the donor's income and re-applied to the anchor's
+PKR income, $x_i = (x_{j^\ast}/m_{j^\ast})\,y^{\text{PKR}}_i$, so that bill-to-income and asset-to-income ratios remain
+realistic. \textbf{The label is never used in matching.} Under the conditional-independence assumption of statistical
+matching \cite{dorazio2006}, matched columns carry information about default only through the matching key.
+
+\subsection{Derived features}
+To align with the current Gallios model inputs, the \col{derived} domain adds:
+debt-burden ratio $\mathrm{DBR}=(\text{instalment}+\text{card min.\ due})/\text{income}$ (BNPL) or
+$\mathrm{DTI}+\text{instalment}/\text{income}$ (home);
+cash-flow stability $1-\mathrm{clip}(\mathrm{DBR},0,1)$;
+credit utilisation (card, else bureau); credit-history length (months); car LTV;
+asset coverage $(\text{savings}+\text{gold}+\text{securities})/\text{loan}$; and SME profit margin.
+
+\subsection{Leakage control}
+Columns that are only known after the outcome were removed before any processing (Table~\ref{tab:leakage}). The
+recorded SBA term is a subtle case: charged-off loans have truncated terms (median \termMedCO{} vs \termMedPIF{}
+months; a term of zero implies a \termZeroRate\% default rate), giving a univariate AUC of \termAUC{}
+(Fig.~\ref{fig:leak}). Keeping it inflated SME hold-out AUC from 0.83 to 0.98; it was therefore excluded
+\cite{kaufman2012}.
+
+\begin{table}[!t]
+\centering
+\caption{Columns excluded to prevent target leakage}
+\label{tab:leakage}
+\footnotesize
+\begin{tabular}{p{1.4cm} p{3.0cm} p{3.0cm}}
+\toprule
+Source & Excluded field(s) & Reason \\
+\midrule
+SBA & \col{ChgOffPrinGr}, \col{ChgOffDate} & Defined only after charge-off \\
+SBA & \col{BalanceGross}, \col{DisbursementDate} & Post-origination state \\
+SBA & \col{Term} & Truncated on default (Fig.~\ref{fig:leak}) \\
+Lending Club & payment, recovery, \col{last\_*}, \col{out\_prncp} & Post-origination performance \\
+Lending Club & \col{grade}, \col{int\_rate} & Encode lender's own risk model \\
+All & label in matching & Never used as a matching key \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_leakage_term}
+\caption{Distribution of the recorded SBA loan term by outcome. The truncation of charged-off terms makes this field a
+post-outcome proxy; it is excluded from the SME dataset.}
+\label{fig:leak}
+\end{figure}
+
+\subsection{Column provenance taxonomy}\label{sec:provenance}
+Every column carries one of five categories (Appendix tables, column \emph{Cat.}):
+\textbf{R} real, same borrower, as recorded (possibly renamed or recoded);
+\textbf{T} real, same borrower, transformed (aggregated, unit / currency converted, ratio of own fields);
+\textbf{P} matched real record from a Pakistani donor;
+\textbf{F} matched real record from a foreign donor;
+\textbf{D} derived / engineered. \emph{No column contains generated (simulated) values}: P and F columns are real
+observations from another unit, linked by Eq.~\eqref{eq:hotdeck}; the only stochastic element is the matching jitter.
+Each domain additionally has a \col{<domain>\_\_provenance} string column naming its source(s).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_provenance_composition}
+\caption{Feature columns per use case by provenance category.}
+\label{fig:prov}
+\end{figure}
+
+%=====================================================================
+\section{Exploratory Data Analysis}
+%=====================================================================
+\subsection{Size, label balance and composition}
+Table~\ref{tab:summary} and Figs.~\ref{fig:prov}--\ref{fig:balance} summarise the four files. Default rates range from
+\drBnpl\% (BNPL) to \drCar\% (car). Pakistani-sourced (P) columns number \pkBnpl{} (BNPL), \pkCar{} (car),
+\pkHome{} (home) and \pkSme{} (SME). The car file is dominated by same-borrower columns because the L\&T book already
+covers all three car-loan domains.
+
+\input{tables/tab_summary.tex}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_class_balance}
+\caption{Default rate and record count per use case.}
+\label{fig:balance}
+\end{figure}
+
+\subsection{Missing values}
+Fig.~\ref{fig:missing} shows mean missingness per domain. Structural gaps dominate: Home Credit card aggregates exist
+only for applicants holding a Home Credit card; Lending Club \col{months\_since\_*} fields are empty when no event
+occurred; HIES gas and water bills are empty for households without the connection; and SME e-commerce storefront
+metrics are empty by design outside trade, food and manufacturing. Missingness is therefore informative and should be
+handled with indicators or tree models rather than mean imputation.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_missingness}
+\caption{Mean share of missing values by domain and use case (n/a: domain not part of the use case).}
+\label{fig:missing}
+\end{figure}
+
+\subsection{Pakistan calibration}
+After Eq.~\eqref{eq:calib}, BNPL and home-loan incomes share the HIES median (PKR~\hiesMedianIncome/month) while
+keeping their own dispersion (Fig.~\ref{fig:income}). Province shares follow the survey-weighted Pakistani
+distribution --- Punjab \provPunjab\%, Sindh \provSindh\%, Khyber Pakhtunkhwa \provKP\%, Balochistan \provBaloch\% ---
+in the household-matched files (Fig.~\ref{fig:province}); the SME file follows the province mix of HIES
+\emph{enterprises}, which over-represents Khyber Pakhtunkhwa.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_income_calibration}
+\caption{Monthly income in PKR: HIES 2024-25 population (weighted) versus the calibrated BNPL and home-loan anchors.}
+\label{fig:income}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_province}
+\caption{Province distribution of records versus the weighted HIES population.}
+\label{fig:province}
+\end{figure}
+
+\subsection{Pakistani domain profiles}
+\emph{Utilities} (Fig.~\ref{fig:util}): among home-loan records with the connection, median monthly bills are
+PKR~\billElec{} (electricity), PKR~\billGas{} (gas) and PKR~\billWater{} (water). Piped-gas coverage is highest in Sindh
+and lowest in Balochistan, mirroring the national gas network.
+
+\emph{Digital finance} (Fig.~\ref{fig:digital}): mobile-money account ownership (Easypaisa / JazzCash) ranges from
+\mmKP\% of households in Khyber Pakhtunkhwa to \mmSindh\% in Sindh. In the e-commerce marketplace, cash on delivery
+accounts for \payCOD\% of order lines, mobile wallets for \payWallet\% and cards / bank gateways for \payCard\% ---
+the payment behaviour that a BNPL product competes with.
+
+\emph{Small enterprises} (Fig.~\ref{fig:sme}): the median HIES household enterprise earns PKR~\entRevenue{} per year at
+a median margin of \entMargin\%; only \entTax\% report taxes or licence fees and \entDigital\% of owners sell through a
+digital platform, reflecting Pakistan's informal SME sector. Consequently \col{fbr\_\_pays\_business\_taxes} is a sparse
+feature.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_pk_utilities}
+\caption{(a) Monthly utility bills of home-loan records (matched from HIES, households with the connection only);
+(b) share of households paying electricity and piped-gas bills by province (HIES 2024-25, weighted).}
+\label{fig:util}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_pk_digital_finance}
+\caption{(a) Account ownership and online shopping by province (HIES 2024-25, weighted); (b) payment-method mix of the
+Pakistani e-commerce marketplace (mobile wallet = Easypay / Easypaisa and JazzCash wallets and vouchers).}
+\label{fig:digital}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_pk_sme}
+\caption{Pakistani household enterprises (HIES 2024-25 Section 11): (a) profit margin by sector group; (b) share
+reporting taxes / licence fees and share whose owner sells on a digital platform.}
+\label{fig:sme}
+\end{figure*}
+
+\subsection{Risk drivers}
+Fig.~\ref{fig:drivers} shows monotone, economically sensible gradients: BNPL default falls steadily with the external
+bureau score; car default rises with LTV up to 0.90; home-loan default rises with DTI quintile; and SME charge-off
+varies by sector, highest in transport and construction. Fig.~\ref{fig:uni} and Table~\ref{tab:univariate} rank
+single features by out-of-sample univariate AUC (categorical features target-encoded on a disjoint half).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_default_by_driver}
+\caption{Default rate by a key driver per use case (dashed line: overall rate).}
+\label{fig:drivers}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_univariate_auc}
+\caption{Top-12 single-feature AUCs per use case, coloured by provenance category.}
+\label{fig:uni}
+\end{figure*}
+
+\input{tables/tab_univariate.tex}
+
+\subsection{Correlation and redundancy}
+Spearman correlations of the strongest numeric features are shown in Fig.~\ref{fig:corr}. \redundPairs{} numeric column
+pairs have $|\rho_S|\geq 0.98$ (Appendix Table~\ref{tab:redundancy}). They arise from (i) \col{derived} copies of
+source columns (e.g.\ \col{derived\_\_car\_ltv} = \col{banking\_\_loan\_to\_value}), (ii) the same quantity stored in two
+domains (monthly income and FBR declared income), and (iii) rank matching: a matched column is a monotone function of
+its matching key (e.g.\ \col{banking\_\_business\_annual\_revenue} versus \col{banking\_\_loan\_amount\_approved},
+$\rho_S\approx1$). One column of each pair should be dropped before fitting linear models; the Gallios VIF$<$1.75
+constraint will remove them automatically.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_correlation}
+\caption{Spearman correlation of the nine strongest numeric features and the target per use case.}
+\label{fig:corr}
+\end{figure*}
+
+\subsection{Matching fidelity and contribution}\label{sec:fidelity}
+Matching should reproduce the donor distributions. Fig.~\ref{fig:fidelity} compares empirical CDFs: the home-loan
+utility burden versus the weighted HIES population (KS~=~\ksUtil) and BNPL online spend versus all marketplace
+customers (KS~=~\ksSpend). Small differences arise because anchors with many records draw repeatedly from the matched
+region of the donor distribution.
+
+Table~\ref{tab:summary} quantifies predictive contribution. A gradient-boosted model \cite{chen2016xgboost} on all
+features attains hold-out AUC \aucBnpl{} (BNPL), \aucCar{} (car), \aucHome{} (home) and \aucSme{} (SME); using only
+same-borrower columns (R, T, D) yields \aucSameBnpl, \aucSameCar, \aucSameHome{} and \aucSameSme{} --- i.e.\ no loss.
+Matched columns alone reach \aucMatchedBnpl, \aucMatchedCar, \aucMatchedHome{} and \aucMatchedSme; the higher SME value
+is inherited from the matching key (loan size within sector), not from independent information. This confirms the
+design intent: the default signal is real and same-borrower, while Pakistani columns provide schema completeness and
+realistic, locally-calibrated input distributions for the deployed connectors.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_matching_fidelity}
+\caption{Empirical CDFs of matched variables: dataset versus donor population.}
+\label{fig:fidelity}
+\end{figure*}
+
+%=====================================================================
+\section{Model Training and Results}\label{sec:models}
+%=====================================================================
+\subsection{Protocol}
+One model is trained per use-case file, following the recommendations in Section~\ref{sec:recs}. Identifier,
+provenance and \col{source\_dataset} columns are removed, together with one column of every redundant pair in
+Table~\ref{tab:redundancy}. This leaves \mFeatBnpl{} (BNPL), \mFeatCar{} (car), \mFeatHome{} (home) and \mFeatSme{} (SME)
+features. Categorical columns are used natively by the tree models and one-hot encoded for the linear model; missing
+values are kept as missing (trees) or median-imputed with indicator columns (linear model). The procedure is:
+\begin{enumerate}
+\item \emph{Feature engineering.} Ratios that a credit officer would compute are added per use case: the mean of the
+external bureau scores, loan term and payment-to-income for BNPL; loan-to-value, overdue share and inquiry intensity for
+car; debt-burden and instalment-to-income ratios for home; and guarantee share and loan size per employee for SME.
+\item \emph{Hyperparameter search.} XGBoost (12 trials) and HistGBM (6 trials) are tuned by random search, each trial
+scored by 3-fold CV AUC on a stratified sample of at most 120{,}000 training rows. The search improved XGBoost CV AUC by
+\mTuneXBnpl{} (BNPL), \mTuneXCar{} (car), \mTuneXHome{} (home) and \mTuneXSme{} (SME).
+\item \emph{PCA gate.} Block PCA features are tested by 3-fold CV and kept only if they raise AUC
+(Section~\ref{sec:pca}).
+\item \emph{Hold-out.} A stratified 80/20 split. The 20\% test set
+(\mTestBnpl, \mTestCar, \mTestHome{} and \mTestSme{} records) is used exactly once, at the end.
+\item \emph{Stratified 5-fold cross-validation} on the 80\% training split. In every fold three base learners are fitted:
+XGBoost \cite{chen2016xgboost} (histogram trees, early stopping on an inner 10\% split), histogram gradient boosting
+(HistGBM) and an L2-regularised logistic regression on quantile-normalised inputs \cite{pedregosa2011}. Their
+out-of-fold (OOF) probabilities are stored.
+\item \emph{Stacking.} A logistic-regression meta-learner \cite{wolpert1992} combines the logits of the three OOF
+probabilities. Ensemble cross-validation scores come from a second 5-fold pass of the meta-learner over the OOF matrix,
+so no prediction is ever scored by a model that saw its label.
+\item \emph{Refit and test.} The base learners are refitted on the full training split; XGBoost uses
+1.1$\times$ the mean early-stopping tree count from the folds. The ensemble is then scored once on the test set.
+\end{enumerate}
+
+\subsection{Handling class imbalance}
+Defaults are the minority class (\drBnpl\% to \drCar\%). Imbalance is handled at three levels:
+\begin{enumerate}
+\item \emph{Cost weighting} in every base learner: XGBoost uses $w_{+}=N_{-}/N_{+}$ (\texttt{scale\_pos\_weight}),
+and HistGBM and the logistic model use balanced class weights.
+\item \emph{Recalibration.} The meta-learner is fitted \emph{without} weights, so it maps the up-weighted base scores
+back to a calibrated probability of default (PD) with the true base rate. This is the quantity a credit policy needs.
+\item \emph{Threshold choice.} The approve/decline threshold $\tau$ maximises Youden's $J=\text{TPR}-\text{FPR}$
+\cite{youden1950} on the OOF predictions, which is equivalent to maximising balanced accuracy.
+\end{enumerate}
+Re-sampling methods such as SMOTE were not used. Synthetic minority rows would add artificial records to a dataset whose
+documentation guarantees that every row is real (Section~\ref{sec:provenance}), and with tree ensembles cost weighting gives the same
+benefit.
+
+\subsection{Results}
+Table~\ref{tab:model_cv} reports ROC-AUC for every learner. Cross-validation is stable: the fold standard deviation is
+at most \mCvSdHome{} (home, the smallest file) and below 0.003 elsewhere, and test AUC agrees with CV AUC. This
+indicates no overfitting and no leakage. The two boosting models are nearly identical, and the logistic model trails
+them, most clearly on SME, where non-linear interactions between sector, approval year and guarantee share matter. The
+stacked ensemble gains \mGainBnpl{} (BNPL), \mGainCar{} (car), \mGainHome{} (home) and \mGainSme{} (SME) CV AUC over
+the best single learner. The ensemble is therefore valuable for robustness and calibration rather than for raw
+discrimination. Meta-learner weights confirm this: for SME the logistic model receives weight \mWSmeLogistic, while
+for the small home-loan file all three learners contribute (\mWHomeXgboost, \mWHomeHistgbm, \mWHomeLogistic).
+
+\input{tables/tab_model_cv.tex}
+\input{tables/tab_model_test.tex}
+
+Table~\ref{tab:model_test} gives the test-set operating characteristics:
+\begin{itemize}
+\item \emph{SME} reaches AUC \mAucSme{} (Gini \mGiniSme, KS \mKsSme) and balanced accuracy \mBalSme, catching
+\mRecSme{} of defaults at specificity \mSpecSme.
+\item \emph{BNPL} reaches AUC \mAucBnpl{} and balanced accuracy \mBalBnpl, with recall \mRecBnpl{} on an 8\% minority
+class.
+\item \emph{Home loan} (AUC \mAucHome) and \emph{car loan} (AUC \mAucCar) are weaker. Their anchors carry less
+borrower information: Lending Club has no bureau score in the retained fields, and L\&T has no income and two-wheeler-scale
+loans. The car result matches published results on the L\&T data, where reported hold-out AUCs are around 0.66--0.68.
+\end{itemize}
+Fig.~\ref{fig:roc} shows the ROC and precision--recall curves, Fig.~\ref{fig:importance} the strongest XGBoost
+features and Table~\ref{tab:confusion} the confusion matrices.
+
+\input{tables/tab_confusion.tex}
+
+\subsection{Why plain accuracy is not the target metric}
+With imbalanced labels, plain accuracy rewards declining no one. The best achievable accuracy on the test set is
+\mMaxAccBnpl{} for BNPL and \mMaxAccCar{} for car loans. These equal the \emph{majority baseline} of always
+predicting ``no default'' (\mBaseBnpl{} and \mBaseCar), and that baseline detects zero defaulters. Accuracy at the
+Youden threshold is lower (\mAccBnpl{} BNPL, \mAccCar{} car), because the model deliberately trades false alarms for
+recall. Only SME exceeds its baseline in plain accuracy (\mMaxAccSme{} vs \mBaseSme). For credit decisions we therefore
+report ROC-AUC, Gini and KS for ranking quality, and balanced accuracy, recall and specificity for the decision rule.
+A target of ``70--80\%'' is met by SME on every metric (AUC \mAucSme, balanced accuracy \mBalSme). BNPL meets it on AUC
+(\mAucBnpl) and reaches \mBalBnpl{} balanced accuracy. Home (\mAucHome) and car (\mAucCar) fall short. Closing that gap
+requires more informative borrower data, for example Pakistani bureau and bank-statement records from the live
+connectors, not a different algorithm. The flat ensemble gain in Table~\ref{tab:model_cv} shows that the algorithmic
+headroom on these features is exhausted.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.49\textwidth]{fig_roc_pr_bnpl}\hfill
+\includegraphics[width=0.49\textwidth]{fig_roc_pr_car_loan}\\[2mm]
+\includegraphics[width=0.49\textwidth]{fig_roc_pr_home_loan}\hfill
+\includegraphics[width=0.49\textwidth]{fig_roc_pr_sme_lending}
+\caption{Test-set ROC (left of each pair) and precision--recall curves (right) for BNPL, car, home and SME (reading
+order). Legend values are AUC and average precision. The XGBoost and HistGBM curves lie almost exactly under the
+ensemble curve. Dashed lines: chance (ROC) and default rate (PR).}
+\label{fig:roc}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.49\textwidth]{fig_importance_bnpl}\hfill
+\includegraphics[width=0.49\textwidth]{fig_importance_car_loan}\\[2mm]
+\includegraphics[width=0.49\textwidth]{fig_importance_home_loan}\hfill
+\includegraphics[width=0.49\textwidth]{fig_importance_sme_lending}
+\caption{Top-15 XGBoost features by gain for BNPL, car, home and SME (reading order). The leading features are
+same-borrower fields of the anchor book (bureau scores and repayment history for BNPL and home, loan terms and bureau
+score for car, SBA loan-programme fields for SME); matched Pakistani columns rarely enter the top 15 (Section~\ref{sec:fidelity}).}
+\label{fig:importance}
+\end{figure*}
+
+%=====================================================================
+\subsection{Principal component analysis}\label{sec:pca}
+PCA was evaluated in three roles. Correlated columns were first grouped into blocks (bureau scores, card usage,
+delinquency, inquiries, affordability, loan size and credit depth). Each block was standardised and reduced to the
+components that retain 80\% of its variance (at most two).
+\begin{enumerate}
+\item \emph{Extra tree features.} The block components were appended to the XGBoost and HistGBM inputs.
+\item \emph{Decorrelated linear inputs.} The components replaced their block in the logistic learner, an alternative to
+dropping columns by variance inflation.
+\item \emph{Input monitoring.} A PCA fitted to all numeric training features (90\% of variance) reconstructs every new
+applicant. An applicant is flagged as out of distribution when the reconstruction error exceeds the 99th percentile
+of the training errors, or when at least a third of the supplied features fall outside the central 99\% training range.
+A separate flag is raised when fewer than half of the model's inputs are present.
+\end{enumerate}
+Roles~1 and~2 were gated by 3-fold CV and the PCA was refitted inside each fold. Table~\ref{tab:pca} shows that the
+gate rejected both roles for every use case. Tree ensembles already split on the raw correlated columns, and replacing a
+block by its components removes information the logistic model uses. PCA is therefore kept only in role~3, where it
+flags about 1\% of genuine test applicants. Because the models are trained on non-Pakistani anchor books, this monitor
+is what keeps an unusual Pakistani applicant from being scored silently.
+
+\input{tables/tab_pca.tex}
+
+\subsection{Serving models and integration}\label{sec:serving}
+The research models above use every dataset column, but the live service receives only the fields that the provider
+connectors return. A second set of \emph{serving} models is therefore trained on the subset of same-borrower columns
+that can be mapped from a connector payload (\sFeatBnpl, \sFeatCar, \sFeatHome{} and \sFeatSme{} features). Absolute
+loan amounts are excluded for car and home because the anchor books use different currencies and product scales; only
+unit-free ratios enter.
+
+Two constraints make the serving models safe to explain to an applicant:
+\begin{itemize}
+\item \emph{Monotonicity.} Risk features such as loan-to-value, debt burden, days past due and utilisation are
+constrained so that the PD can only rise with them, in both boosting learners. Without the constraint the car model
+assigned a lower PD to a 95\% loan-to-value applicant than to a 40\% one, because the L\&T book has fewer than
+900 loans above 90\% LTV.
+\item \emph{Non-negative stacking.} A base learner that receives a negative meta-learner weight is dropped and the
+meta-learner refitted, so the ensemble stays a positive combination of monotone learners.
+\end{itemize}
+
+Table~\ref{tab:model_serving} compares the serving models with the research models and with the v1 models that they
+replace. Test AUC rises from \vOneAucBnpl{} to \sAucBnpl{} for BNPL, from \vOneAucCar{} to \sAucCar{} for car, from
+\vOneAucHome{} to \sAucHome{} for home and from \vOneAucSme{} to \sAucSme{} for SME. The SME serving model loses most
+against its research model, because the payload carries few of the SBA programme fields that drive SME risk.
+
+\input{tables/tab_model_serving.tex}
+
+Fig.~\ref{fig:serving} shows the scoring path. The feature mapper turns a consented payload into model columns.
+Bureau fields are used only when the bureau domain allows sharing. The ensemble returns a PD, which is converted to a
+300--900 score with 50 points to double the odds. Each model's decision threshold is anchored at 560, the boundary
+between the high- and medium-risk segments. TreeSHAP contributions from the XGBoost learner list the main risk-raising
+and risk-reducing factors. The input monitor's flags travel with the score, and the orchestration service routes any
+flagged application to manual review. Every model file and its training data are hashed into a registry that the
+audit ledger anchors on-chain.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, node distance=4mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=3pt, fill=white},
+  base/.style={box, minimum width=20mm, fill=gray!8},
+  note/.style={box, dashed},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box] (pay) {Consented connector\\payload};
+\node[box, right=of pay] (map) {Feature mapper\\(PKR ratios, consent)};
+\node[box, right=of map] (fe) {Feature\\engineering};
+\node[base, right=12mm of fe, yshift=11mm] (xgb) {XGBoost};
+\node[base, right=12mm of fe] (hgb) {HistGBM};
+\node[base, right=12mm of fe, yshift=-11mm] (lr) {Logistic};
+\node[box, right=12mm of hgb] (meta) {Non-negative\\stacking};
+\node[box, right=of meta] (score) {PD $\rightarrow$ score\\(threshold = 560)};
+\node[box, below=17mm of fe] (ood) {PCA input monitor\\(reconstruction, range, coverage)};
+\node[box] (crew) at (score |- ood) {Decision service:\\manual review if flagged};
+\node[note] (shap) at (score |- xgb) {TreeSHAP factors};
+\node[draw, dotted, rounded corners=3pt, inner xsep=3pt, inner ysep=2pt, fit=(xgb)(lr)] (bases) {};
+\node[font=\scriptsize, below=0.5mm of bases] {boosting learners: monotone constraints};
+\draw[arr] (pay) -- (map);
+\draw[arr] (map) -- (fe);
+\draw[arr] (fe.east) -- ++(4mm,0) |- (xgb.west);
+\draw[arr] (fe.east) -- (hgb.west);
+\draw[arr] (fe.east) -- ++(4mm,0) |- (lr.west);
+\draw[arr] (xgb.east) -- ++(4mm,0) |- (meta.west);
+\draw[arr] (hgb.east) -- (meta.west);
+\draw[arr] (lr.east) -- ++(4mm,0) |- (meta.west);
+\draw[arr] (meta) -- (score);
+\draw[arr] ([yshift=1.5mm]xgb.east) -- ([yshift=1.5mm]xgb.east -| shap.west);
+\draw[arr] (fe.south) -- (ood.north);
+\draw[arr] (ood.east) -- node[below, font=\scriptsize]{out-of-distribution / low-coverage flags} (crew.west);
+\draw[arr] (score.south) -- (crew.north);
+\draw[arr] (shap.south) -- (score.north);
+\end{tikzpicture}
+\caption{Serving pipeline. A consented payload is mapped to model features and scored by two monotone-constrained
+boosting learners and a logistic model, combined by non-negative stacking. The PD is converted to a 300--900 score anchored at the decision threshold,
+and TreeSHAP gives the explanation factors. The PCA input monitor runs in parallel; its flags send the application to
+manual review.}
+\label{fig:serving}
+\end{figure*}
+
+%=====================================================================
+\section{Limitations}
+%=====================================================================
+\begin{enumerate}
+\item \emph{Non-Pakistani labels.} Default behaviour reflects Home Credit's emerging markets, India (L\&T) and the U.S.
+(Lending Club, SBA). Re-training on Pakistani outcomes is required before production use.
+\item \emph{Matched domains carry no independent signal.} Under conditional independence \cite{dorazio2006}, P and F
+columns cannot reveal relationships between, e.g., utility payment behaviour and default. Models should not be
+interpreted as evidence about those relationships.
+\item \emph{Scale mismatch in SME.} SBA loans (median PKR 25.2M after conversion) are much larger than HIES micro
+enterprises; do not form loan-to-revenue ratios across sources.
+\item \emph{Car anchor.} L\&T loans are predominantly two-wheeler scale and contain no income; \col{monthly\_income} and
+DBR are unavailable for the car model.
+\item \emph{Home anchor.} Lending Club home-purpose loans are unsecured personal loans, not mortgages, and number
+\rowsHome.
+\item \emph{Currency and time.} Fixed FX rates (Eq.~\ref{eq:fx}) and 2016--18 e-commerce prices are approximations;
+amounts must not be compared across use-case files.
+\item \emph{Licensing.} Home Credit data is for research use; HIES is subject to the PBS dissemination policy.
+\item \emph{SME vintage effect.} The SME model's strongest feature is the SBA approval year
+(Fig.~\ref{fig:importance}): loans approved shortly before the 2007--09 U.S. recession defaulted far more often.
+This is a genuine origination-time field, but it encodes a U.S. macroeconomic cycle that will not transfer to
+Pakistan. A deployed model should replace it with a Pakistani macro or vintage indicator, or drop it; the SME AUC of
+\mAucSme{} should be read with this in mind.
+\item \emph{Model performance ceiling.} The home (\mAucHome) and car (\mAucCar) models stay near 0.70 AUC or below.
+Their anchors carry limited borrower information. Feature engineering, tuning and stacking together added less than
+0.01 AUC, so more modelling effort alone will not close the gap (Section~\ref{sec:models}).
+\end{enumerate}
+
+%=====================================================================
+\section{Recommendations for Model Training}\label{sec:recs}
+%=====================================================================
+(i) Train one model per use-case file; never pool files. (ii) Use stratified train/validation/test splits; for BNPL
+(\drBnpl\% positives) use class weights or threshold tuning. (iii) Drop one column of each redundant pair
+(Table~\ref{tab:redundancy}) and all \col{*\_\_provenance}, \col{record\_id}, \col{use\_case} and \col{source\_dataset}
+columns. (iv) Keep missing-value indicators for structural gaps. (v) Report performance on same-borrower features
+separately from matched features. (vi) Encode \col{pk\_context} province / region only as context, not as a risk
+driver.
+
+%=====================================================================
+\section{Reproducibility}\label{sec:repro}
+%=====================================================================
+All code is in \col{apps/\allowbreak{}ai-\allowbreak{}core/\allowbreak{}scripts/\allowbreak{}build\_dataset/\allowbreak{}}:
+\col{download\_sources.py} (Hugging Face, GitHub and PBS downloads into \col{data/\allowbreak{}external/\allowbreak{}raw/\allowbreak{}}),
+\col{build\_gallios\_datasets.py} (construction; seed 42), \col{column\_spec.py} (column provenance),
+\col{eda\_report.py} (figures, tables, \col{stats.json}) and \col{make\_macros.py} (numbers quoted in this report).
+Outputs are in \col{data/\allowbreak{}final/\allowbreak{}}: \col{gallios\_\{bnpl,\allowbreak{}car\_loan,\allowbreak{}home\_loan,\allowbreak{}sme\_lending\}\_dataset.csv},
+\col{gallios\_master\_dataset.csv}, \col{data\_dictionary.csv} and 5{,}000-row samples.
+The ensemble, PCA and input-monitor classes are in \col{apps/\allowbreak{}ai-\allowbreak{}core/\allowbreak{}app/\allowbreak{}ml/\allowbreak{}ensemble.py}, and the payload-to-feature
+mapping is in \col{app/\allowbreak{}ml/\allowbreak{}feature\_mapper.py}. Training code is in \col{apps/\allowbreak{}ai-\allowbreak{}core/\allowbreak{}scripts/\allowbreak{}train\_real/\allowbreak{}}:
+\col{train\_gallios\_ensembles.py} (engineering, tuning, PCA gate, CV, stacking and test evaluation; seed 42) runs in
+\col{research} mode for Section~\ref{sec:models} and in \col{serving} mode for the models the service loads, and
+\col{make\_model\_tables.py} writes the model tables and numbers. \col{scripts/\allowbreak{}register\_models.py} hashes the serving
+models into \col{app/\allowbreak{}models/\allowbreak{}model\_registry.json}.
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{homecredit} Home Credit Group, ``Home Credit Default Risk,'' Kaggle competition, 2018. [Online]. Available: \url{https://www.kaggle.com/c/home-credit-default-risk}
+\bibitem{ltfs} L\&T Financial Services and Analytics Vidhya, ``Vehicle Loan Default Prediction,'' 2019. [Online]. Available: \url{https://www.kaggle.com/datasets/avikpaul4u/vehicle-loan-default-prediction}
+\bibitem{lendingclub} Lending Club, ``Loan data 2007--2014,'' Kaggle. [Online]. Available: \url{https://www.kaggle.com/datasets/devanshi23/loan-data-2007-2014}
+\bibitem{li2018sba} M. Li, A. Mickel, and S. Taylor, ``Should this loan be approved or denied?: A large dataset with class assignment guidelines,'' \emph{J. Statistics Education}, vol.~26, no.~1, pp.~55--66, 2018.
+\bibitem{hies2025} Pakistan Bureau of Statistics, ``Household Integrated Economic Survey (HIES) 2024-25, microdata,'' Islamabad, 2025. [Online]. Available: \url{https://www.pbs.gov.pk/hies/}
+\bibitem{pkecom} Z. Usmani, ``Pakistan's Largest E-Commerce Dataset,'' Kaggle. [Online]. Available: \url{https://www.kaggle.com/datasets/zusmani/pakistans-largest-ecommerce-dataset}
+\bibitem{dorazio2006} M. D'Orazio, M. Di Zio, and M. Scanu, \emph{Statistical Matching: Theory and Practice}. Chichester, U.K.: Wiley, 2006.
+\bibitem{andridge2010} R. R. Andridge and R. J. A. Little, ``A review of hot deck imputation for survey non-response,'' \emph{Int. Statistical Review}, vol.~78, no.~1, pp.~40--64, 2010.
+\bibitem{kaufman2012} S. Kaufman, S. Rosset, C. Perlich, and O. Stitelman, ``Leakage in data mining: Formulation, detection, and avoidance,'' \emph{ACM Trans. Knowl. Discov. Data}, vol.~6, no.~4, pp.~1--21, 2012.
+\bibitem{chen2016xgboost} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. 22nd ACM SIGKDD}, 2016, pp.~785--794.
+\bibitem{pedregosa2011} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{wolpert1992} D. H. Wolpert, ``Stacked generalization,'' \emph{Neural Networks}, vol.~5, no.~2, pp.~241--259, 1992.
+\bibitem{youden1950} W. J. Youden, ``Index for rating diagnostic tests,'' \emph{Cancer}, vol.~3, no.~1, pp.~32--35, 1950.
+\end{thebibliography}
+
+%=====================================================================
+\onecolumn
+\appendices
+\section{Column Inventories}
+Category codes: R real as recorded; T real transformed; P matched Pakistani donor; F matched foreign donor; D derived.
+$k_{HC}$ and $k_{LC}$ are the PKR calibration constants of Eq.~\eqref{eq:calib}; ``share of HIES income'' denotes the
+ratio transfer described in Section~III-C.
+
+\input{tables/tab_inventory_bnpl.tex}
+\input{tables/tab_inventory_car_loan.tex}
+\input{tables/tab_inventory_home_loan.tex}
+\input{tables/tab_inventory_sme_lending.tex}
+
+\section{Descriptive Statistics}
+All money columns are in PKR (columns suffixed \col{\_pkr\_2016\_18} at 2016--18 prices). Missing \% is the share of
+empty cells.
+
+\input{tables/tab_desc_bnpl.tex}
+\input{tables/tab_cat_bnpl.tex}
+\input{tables/tab_desc_car_loan.tex}
+\input{tables/tab_cat_car_loan.tex}
+\input{tables/tab_desc_home_loan.tex}
+\input{tables/tab_cat_home_loan.tex}
+\input{tables/tab_desc_sme_lending.tex}
+\input{tables/tab_cat_sme_lending.tex}
+
+\section{Redundant Column Pairs}
+\input{tables/tab_redundancy.tex}
+
+\end{document}

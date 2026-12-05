@@ -1,0 +1,19 @@
+\begin{table*}[!t]
+\centering
+\caption{Final use-case datasets: size, label balance, column provenance and hold-out XGBoost AUC by feature subset}
+\label{tab:summary}
+\footnotesize
+\begin{tabular}{lrrr rrrrr rrr}
+\toprule
+ & & & & \multicolumn{5}{c}{Feature columns by provenance} & \multicolumn{3}{c}{Hold-out AUC} \\
+\cmidrule(lr){5-9}\cmidrule(lr){10-12}
+Use case & Rows & Features & Default (\%) & R & T & P & F & D & All & Same-borrower & Matched only \\
+\midrule
+BNPL & 307,511 & 86 & 8.07 & 17 & 40 & 24 & 0 & 5 & 0.767 & 0.768 & 0.521 \\
+Car loan & 233,154 & 35 & 21.71 & 14 & 13 & 3 & 0 & 5 & 0.645 & 0.646 & 0.499 \\
+Home loan & 15,357 & 45 & 19.03 & 12 & 14 & 14 & 0 & 5 & 0.704 & 0.703 & 0.537 \\
+SME & 897,167 & 56 & 17.56 & 3 & 11 & 21 & 15 & 6 & 0.820 & 0.821 & 0.665 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}\parbox{0.95\textwidth}{\scriptsize R = real, as recorded; T = real, transformed; P = matched record from Pakistani donor; F = matched record from foreign donor; D = derived. AUC: XGBoost (300 trees, depth 5) on a stratified 25\% hold-out of up to 200{,}000 sampled rows.}
+\end{table*}

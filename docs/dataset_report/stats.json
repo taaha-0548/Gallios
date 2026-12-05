@@ -1,0 +1,245 @@
+{
+ "hies_households": 29788,
+ "hies_enterprises": 5879,
+ "hies_median_monthly_income": 49333,
+ "hies_weighted_median_monthly_income": 50334,
+ "k_hc": 4.023105674481822,
+ "k_lc": 8.222222222222223,
+ "hc_raw_median_monthly_income": 12262,
+ "lc_raw_median_monthly_income": 6000.0,
+ "ecom_order_lines": 584524,
+ "ecom_customers": 115326,
+ "ecom_vendors": 659,
+ "lc_small_business_donors": 4766,
+ "summary": [
+  {
+   "use_case": "bnpl",
+   "rows": 307511,
+   "columns": 95,
+   "features": 86,
+   "default_rate": 0.0807,
+   "positives": 24825,
+   "n_R": 17,
+   "n_T": 40,
+   "n_P": 24,
+   "n_F": 0,
+   "n_D": 5,
+   "pk_share": 0.2791
+  },
+  {
+   "use_case": "car_loan",
+   "rows": 233154,
+   "columns": 43,
+   "features": 35,
+   "default_rate": 0.2171,
+   "positives": 50611,
+   "n_R": 14,
+   "n_T": 13,
+   "n_P": 3,
+   "n_F": 0,
+   "n_D": 5,
+   "pk_share": 0.0857
+  },
+  {
+   "use_case": "home_loan",
+   "rows": 15357,
+   "columns": 55,
+   "features": 45,
+   "default_rate": 0.1903,
+   "positives": 2923,
+   "n_R": 12,
+   "n_T": 14,
+   "n_P": 14,
+   "n_F": 0,
+   "n_D": 5,
+   "pk_share": 0.3111
+  },
+  {
+   "use_case": "sme_lending",
+   "rows": 897167,
+   "columns": 66,
+   "features": 56,
+   "default_rate": 0.1756,
+   "positives": 157558,
+   "n_R": 3,
+   "n_T": 11,
+   "n_P": 21,
+   "n_F": 15,
+   "n_D": 6,
+   "pk_share": 0.375
+  }
+ ],
+ "missing_by_domain": {
+  "bnpl": {
+   "banking": 18.75,
+   "bureau": 20.23,
+   "telco": 9.29,
+   "wallet": 0.0,
+   "fbr": NaN,
+   "utility": NaN,
+   "investment": NaN,
+   "ecommerce": NaN,
+   "pk_context": 0.0,
+   "derived": 9.45
+  },
+  "car_loan": {
+   "banking": 0.0,
+   "bureau": 3.91,
+   "telco": NaN,
+   "wallet": NaN,
+   "fbr": 0.0,
+   "utility": NaN,
+   "investment": NaN,
+   "ecommerce": NaN,
+   "pk_context": 0.0,
+   "derived": 19.56
+  },
+  "home_loan": {
+   "banking": 0.57,
+   "bureau": 15.01,
+   "telco": NaN,
+   "wallet": NaN,
+   "fbr": 0.0,
+   "utility": 29.18,
+   "investment": 0.02,
+   "ecommerce": NaN,
+   "pk_context": 0.0,
+   "derived": 0.03
+  },
+  "sme_lending": {
+   "banking": 2.87,
+   "bureau": 25.65,
+   "telco": NaN,
+   "wallet": NaN,
+   "fbr": 0.0,
+   "utility": 25.88,
+   "investment": NaN,
+   "ecommerce": 56.32,
+   "pk_context": 0.31,
+   "derived": 0.11
+  }
+ },
+ "province_shares": {
+  "HIES (weighted)": {
+   "Punjab": 55.84000015258789,
+   "Sindh": 24.139999389648438,
+   "Khyber Pakhtunkhwa": 14.8100004196167,
+   "Balochistan": 5.199999809265137
+  },
+  "BNPL": {
+   "Punjab": 55.69,
+   "Sindh": 24.42,
+   "Khyber Pakhtunkhwa": 14.84,
+   "Balochistan": 5.05
+  },
+  "Car loan": {
+   "Punjab": 55.86,
+   "Sindh": 23.9,
+   "Khyber Pakhtunkhwa": 15.08,
+   "Balochistan": 5.16
+  },
+  "Home loan": {
+   "Punjab": 56.05,
+   "Sindh": 24.04,
+   "Khyber Pakhtunkhwa": 15.38,
+   "Balochistan": 4.53
+  },
+  "SME": {
+   "Punjab": 41.05,
+   "Sindh": 10.74,
+   "Khyber Pakhtunkhwa": 41.73,
+   "Balochistan": 6.49
+  }
+ },
+ "utility_medians": {
+  "Electricity": 2753.8543,
+  "Gas": 1341.5367999999999,
+  "Water": 770.8116
+ },
+ "digital_by_province": {
+  "Mobile-money account": {
+   "Punjab": 41.31,
+   "Sindh": 43.95,
+   "Khyber Pakhtunkhwa": 29.06,
+   "Balochistan": 38.4
+  },
+  "Bank account": {
+   "Punjab": 49.45,
+   "Sindh": 40.25,
+   "Khyber Pakhtunkhwa": 45.23,
+   "Balochistan": 39.48
+  },
+  "Online shopper": {
+   "Punjab": 11.39,
+   "Sindh": 15.71,
+   "Khyber Pakhtunkhwa": 6.27,
+   "Balochistan": 10.12
+  }
+ },
+ "payment_mix": {
+  "Cash on delivery": 46.65,
+  "Mobile wallet": 30.6,
+  "Card / bank": 21.42,
+  "Other": 1.32
+ },
+ "enterprise_margin_median": 0.2657417289220918,
+ "enterprise_tax_share": 0.0023813573737030106,
+ "enterprise_digital_share": 0.032658615410784145,
+ "enterprise_revenue_median": 960000.0,
+ "univariate_auc_by_category": {
+  "bnpl": {
+   "D": 0.579,
+   "P": 0.521,
+   "R": 0.66,
+   "T": 0.581
+  },
+  "car_loan": {
+   "D": 0.565,
+   "P": 0.505,
+   "R": 0.564,
+   "T": 0.567
+  },
+  "home_loan": {
+   "D": 0.637,
+   "P": 0.523,
+   "R": 0.553,
+   "T": 0.607
+  },
+  "sme_lending": {
+   "D": 0.628,
+   "F": 0.56,
+   "P": 0.645,
+   "R": 0.611,
+   "T": 0.689
+  }
+ },
+ "term_auc": 0.8076828035903272,
+ "term_median_chgoff": 50.0,
+ "term_median_pif": 84.0,
+ "term0_default_rate": 0.9106699751861043,
+ "ks_utility": 0.0589544880367901,
+ "ks_online_spend": 0.03633809917974801,
+ "model_auc": {
+  "bnpl": {
+   "all": 0.7670000574883161,
+   "same-borrower (R,T,D)": 0.7677449127985211,
+   "matched only (P,F)": 0.5205864536364184
+  },
+  "car_loan": {
+   "all": 0.6450626447613835,
+   "same-borrower (R,T,D)": 0.6461981863472982,
+   "matched only (P,F)": 0.49871812644401303
+  },
+  "home_loan": {
+   "all": 0.7040351937075143,
+   "same-borrower (R,T,D)": 0.7028788491467559,
+   "matched only (P,F)": 0.5370996079956738
+  },
+  "sme_lending": {
+   "all": 0.8203567296236752,
+   "same-borrower (R,T,D)": 0.8214698720376102,
+   "matched only (P,F)": 0.6645466397831603
+  }
+ },
+ "redundant_pairs": 20
+}

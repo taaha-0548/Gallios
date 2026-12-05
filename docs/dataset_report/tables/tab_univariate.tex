@@ -1,0 +1,39 @@
+\begin{table}[!t]
+\centering
+\caption{Strongest single predictors (univariate AUC, out-of-sample) and the best matched column per use case}
+\label{tab:univariate}
+\scriptsize
+\begin{tabular}{l p{4.0cm} c r}
+\toprule
+Use case & Column & Cat. & AUC \\
+\midrule
+BNPL & \texttt{bureau\_\allowbreak{}\_\allowbreak{}external\_\allowbreak{}score\_\allowbreak{}2} & R & 0.660 \\
+BNPL & \texttt{bureau\_\allowbreak{}\_\allowbreak{}external\_\allowbreak{}score\_\allowbreak{}3} & R & 0.644 \\
+BNPL & \texttt{bureau\_\allowbreak{}\_\allowbreak{}external\_\allowbreak{}score\_\allowbreak{}1} & R & 0.583 \\
+BNPL & \texttt{banking\_\allowbreak{}\_\allowbreak{}age\_\allowbreak{}years} & T & 0.581 \\
+BNPL & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & D & 0.579 \\
+\quad best matched & \texttt{wallet\_\allowbreak{}\_\allowbreak{}avg\_\allowbreak{}order\_\allowbreak{}value\_\allowbreak{}pkr\_\allowbreak{}2016\_\allowbreak{}18} & P & 0.521 \\
+\midrule
+Car loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount} & T & 0.567 \\
+Car loan & \texttt{derived\_\allowbreak{}\_\allowbreak{}car\_\allowbreak{}ltv} & D & 0.565 \\
+Car loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}to\_\allowbreak{}value} & T & 0.565 \\
+Car loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}down\_\allowbreak{}payment\_\allowbreak{}ratio} & D & 0.565 \\
+Car loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}bureau\_\allowbreak{}score\_\allowbreak{}band} & R & 0.564 \\
+\quad best matched & \texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}household\_\allowbreak{}size} & P & 0.505 \\
+\midrule
+Home loan & \texttt{derived\_\allowbreak{}\_\allowbreak{}dbr} & D & 0.637 \\
+Home loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}to\_\allowbreak{}income} & D & 0.609 \\
+Home loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}debt\_\allowbreak{}to\_\allowbreak{}income\_\allowbreak{}ratio} & T & 0.607 \\
+Home loan & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & D & 0.601 \\
+Home loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}utilization} & T & 0.601 \\
+\quad best matched & \texttt{utility\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}gas\_\allowbreak{}connection} & P & 0.523 \\
+\midrule
+SME & \texttt{banking\_\allowbreak{}\_\allowbreak{}approval\_\allowbreak{}fy} & T & 0.689 \\
+SME & \texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount\_\allowbreak{}approved} & T & 0.645 \\
+SME & \texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}annual\_\allowbreak{}revenue} & P & 0.645 \\
+SME & \texttt{fbr\_\allowbreak{}\_\allowbreak{}urban\_\allowbreak{}rural} & T & 0.642 \\
+SME & \texttt{banking\_\allowbreak{}\_\allowbreak{}lender\_\allowbreak{}same\_\allowbreak{}state} & D & 0.628 \\
+\quad best matched & \texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}annual\_\allowbreak{}revenue} & P & 0.645 \\
+\bottomrule
+\end{tabular}
+\end{table}

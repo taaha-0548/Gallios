@@ -1,0 +1,63 @@
+{\scriptsize
+\begin{longtable}{p{4.3cm} c p{2.0cm} p{3.6cm} p{4.2cm} r}
+\caption{Column inventory -- Home loan dataset (\texttt{gallios\_home\_loan\_dataset.csv})}\label{tab:inv_home_loan}\\
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endfirsthead
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endhead
+\texttt{record\_\allowbreak{}id} & R & all & source key & prefixed with source code (HC-, LT-, LC-, SBA-) & 100.0 \\
+\texttt{use\_\allowbreak{}case} & R & all & -- & constant per file & 100.0 \\
+\texttt{source\_\allowbreak{}dataset} & R & all & -- & constant per file & 100.0 \\
+\texttt{target\_\allowbreak{}default} & R & all & see Table~\ref{tab:targets} & binary label, 1 = default & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}province} & P & PBS HIES 2024-25 & province & code$\rightarrow$name; matched on monthly income percentile & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}region} & P & PBS HIES 2024-25 & region & 1 urban / 2 rural; matched on monthly income percentile & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}household\_\allowbreak{}size} & P & PBS HIES 2024-25 & roster (1A) & members per household; matched on monthly income percentile & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}monthly\_\allowbreak{}income} & T & Lending Club & annual\_\allowbreak{}inc & $/12$, $\times k_{LC}$ (PKR calibration) & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}employment\_\allowbreak{}years} & T & Lending Club & emp\_\allowbreak{}length & text$\rightarrow$years & 95.4 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}home\_\allowbreak{}ownership} & R & Lending Club & home\_\allowbreak{}ownership & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}purpose} & R & Lending Club & purpose & as recorded (house / home\_improvement) & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount} & T & Lending Club & loan\_\allowbreak{}amnt & $\times k_{LC}$ & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}term\_\allowbreak{}months} & T & Lending Club & term & text$\rightarrow$months & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}monthly\_\allowbreak{}instalment} & T & Lending Club & installment & $\times k_{LC}$ & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}to\_\allowbreak{}income} & D & Lending Club & installment, annual\_\allowbreak{}inc & instalment / monthly income & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & T & Lending Club & issue\_\allowbreak{}d, earliest\_\allowbreak{}cr\_\allowbreak{}line & difference in months & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}open\_\allowbreak{}credit\_\allowbreak{}accounts} & R & Lending Club & open\_\allowbreak{}acc & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}total\_\allowbreak{}credit\_\allowbreak{}accounts} & R & Lending Club & total\_\allowbreak{}acc & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}utilization} & T & Lending Club & revol\_\allowbreak{}util & percent $\rightarrow$ fraction & 99.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}balance} & T & Lending Club & revol\_\allowbreak{}bal & $\times k_{LC}$ & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}credit\_\allowbreak{}limit} & T & Lending Club & total\_\allowbreak{}rev\_\allowbreak{}hi\_\allowbreak{}lim & $\times k_{LC}$ & 65.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}total\_\allowbreak{}outstanding\_\allowbreak{}balance} & T & Lending Club & tot\_\allowbreak{}cur\_\allowbreak{}bal & $\times k_{LC}$ & 65.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}delinquencies\_\allowbreak{}2y} & R & Lending Club & delinq\_\allowbreak{}2yrs & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}accounts\_\allowbreak{}now\_\allowbreak{}delinquent} & R & Lending Club & acc\_\allowbreak{}now\_\allowbreak{}delinq & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}months\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}delinquency} & R & Lending Club & mths\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}delinq & as recorded & 47.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}public\_\allowbreak{}records\_\allowbreak{}defaults} & R & Lending Club & pub\_\allowbreak{}rec & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}months\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}public\_\allowbreak{}record} & R & Lending Club & mths\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}record & as recorded & 14.4 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}collections\_\allowbreak{}12m} & R & Lending Club & collections\_\allowbreak{}12\_\allowbreak{}mths\_\allowbreak{}ex\_\allowbreak{}med & as recorded & 99.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}collection\_\allowbreak{}amount} & T & Lending Club & tot\_\allowbreak{}coll\_\allowbreak{}amt & $\times k_{LC}$ & 65.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}inquiries\_\allowbreak{}6m} & R & Lending Club & inq\_\allowbreak{}last\_\allowbreak{}6mths & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}debt\_\allowbreak{}to\_\allowbreak{}income\_\allowbreak{}ratio} & T & Lending Club & dti & percent$\rightarrow$fraction & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}declared\_\allowbreak{}annual\_\allowbreak{}income} & T & Lending Club & annual\_\allowbreak{}inc & $\times k_{LC}$ & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}income\_\allowbreak{}verification\_\allowbreak{}status} & R & Lending Club & verification\_\allowbreak{}status & as recorded & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}income\_\allowbreak{}verified} & T & Lending Club & verification\_\allowbreak{}status & $\neq$ Not Verified $\rightarrow$1 & 100.0 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}electricity\_\allowbreak{}bill\_\allowbreak{}monthly} & P & PBS HIES 2024-25 & 6C item 045101 & share of HIES income $\times$ anchor PKR income & 88.3 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}gas\_\allowbreak{}bill\_\allowbreak{}monthly} & P & PBS HIES 2024-25 & 6C item 045201 & share of HIES income $\times$ anchor PKR income & 38.8 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}water\_\allowbreak{}bill\_\allowbreak{}monthly} & P & PBS HIES 2024-25 & 6C item 044101 & share of HIES income $\times$ anchor PKR income & 26.9 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}gas\_\allowbreak{}connection} & P & PBS HIES 2024-25 & 6C item 045201 & gas bill $>$0 & 100.0 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}total\_\allowbreak{}bills\_\allowbreak{}to\_\allowbreak{}income} & P & PBS HIES 2024-25 & 6C items, income & HIES bills / HIES income & 100.0 \\
+\texttt{investment\_\allowbreak{}\_\allowbreak{}savings\_\allowbreak{}total} & P & PBS HIES 2024-25 & 9B code 951 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{investment\_\allowbreak{}\_\allowbreak{}profit\_\allowbreak{}on\_\allowbreak{}savings\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 9B code 953 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{investment\_\allowbreak{}\_\allowbreak{}gold\_\allowbreak{}jewellery\_\allowbreak{}value} & P & PBS HIES 2024-25 & 9B code 955 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{investment\_\allowbreak{}\_\allowbreak{}securities\_\allowbreak{}value} & P & PBS HIES 2024-25 & 9B code 958 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{investment\_\allowbreak{}\_\allowbreak{}dividends\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 9B code 960 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{investment\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}securities} & P & PBS HIES 2024-25 & 9B code 958 & securities $>$0 & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}dbr} & D & Lending Club & dti, installment, annual\_\allowbreak{}inc & dti + instalment/income & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}asset\_\allowbreak{}coverage} & D & Lending Club+PBS HIES 2024-25 & savings, gold, securities, loan & (savings+gold+securities)/loan & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & D & Lending Club & bureau credit history & copy & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & D & Lending Club & revol\_\allowbreak{}util & copy of revolving utilisation & 99.9 \\
+\bottomrule
+\end{longtable}
+}

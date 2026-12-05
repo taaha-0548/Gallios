@@ -1,0 +1,21 @@
+\begin{table*}[!t]
+\centering
+\caption{Principal component analysis in the pipeline. Block PCA: correlated feature groups (columns$\to$components, variance retained) and the 3-fold CV AUC change when the components are added to XGBoost or replace the block in the logistic learner; components are kept only for a gain $\geq 0.001$. OOD: share of test applicants flagged by the PCA reconstruction / range detector.}
+\label{tab:pca}
+\footnotesize
+\begin{tabular}{l l p{6.2cm} r r l r}
+\toprule
+Use case & Feature set & PCA blocks & $\Delta$AUC XGB & $\Delta$AUC LR & Used in & OOD \% \\
+\midrule
+BNPL & research & \parbox[t]{6.2cm}{\raggedright bureau scores (3$\to$2, 73\%); card usage (5$\to$2, 91\%); repayment (4$\to$1, 87\%); delinquency (6$\to$2, 87\%); inquiries (3$\to$2, 69\%); affordability (4$\to$2, 99\%)} & +0.0002 & -0.0019 & rejected & 1.0 \\
+Car loan & research & \parbox[t]{6.2cm}{\raggedright credit depth (8$\to$1, 83\%); delinquency (3$\to$1, 81\%); loan size (3$\to$2, 98\%)} & -0.0004 & -0.0045 & rejected & 1.0 \\
+Home loan & research & \parbox[t]{6.2cm}{\raggedright credit size (5$\to$2, 67\%); affordability (5$\to$2, 80\%); delinquency (4$\to$2, 95\%)} & -0.0020 & -0.0060 & rejected & 1.1 \\
+SME & research & \parbox[t]{6.2cm}{\raggedright business size (5$\to$2, 86\%)} & -0.0005 & -0.0034 & rejected & 1.1 \\
+\midrule
+BNPL & serving & \parbox[t]{6.2cm}{\raggedright card usage (5$\to$2, 91\%); delinquency (3$\to$1, 82\%); affordability (2$\to$1, 52\%)} & -0.0005 & -0.0007 & rejected & 1.0 \\
+Car loan & serving & \parbox[t]{6.2cm}{\raggedright credit depth (4$\to$2, 93\%); delinquency (2$\to$1, 75\%)} & -0.0005 & -0.0074 & rejected & 0.9 \\
+Home loan & serving & \parbox[t]{6.2cm}{\raggedright credit size (2$\to$1, 62\%); affordability (4$\to$2, 78\%); delinquency (2$\to$1, 97\%)} & -0.0052 & -0.0011 & rejected & 1.0 \\
+SME & serving & \parbox[t]{6.2cm}{\raggedright none} & -- & -- & rejected & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table*}

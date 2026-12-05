@@ -8,7 +8,7 @@ Output:   creditScore (300-900), defaultProbability, recommendedLoanTenure,
 """
 
 from typing import Dict, Any
-from app.ml.inference import predict_risk_and_score
+from app.ml.inference import diagnostic_flags, predict_risk_and_score
 
 HARD_STOP_DTI      = 0.55
 HARD_STOP_DELINQ90 = 1
@@ -85,6 +85,7 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     risk_segment = ml_res["riskSegment"]
 
     flags.extend(ml_res["riskIncreasingFactors"])
+    flags.extend(diagnostic_flags(ml_res))
 
     # Domain Soft Flags
     if dbr > FLAG_DTI_ELEVATED:
@@ -119,6 +120,8 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
             "debtBurdenRatio":       round(dbr, 3),
             "riskSegment":           risk_segment,
             "flags":                 flags,
+            "modelDiagnostics": ml_res.get("modelDiagnostics"),
+            "modelVersion": ml_res.get("modelVersion"),
             "_ml_explainability": {
                 "risk_increasing": ml_res["riskIncreasingFactors"],
                 "risk_reducing":   ml_res["riskReducingFactors"],
