@@ -95,6 +95,12 @@ RNG = np.random.default_rng(SEED)
 CONSTRAINTS: dict = {}  # monotone constraints of the use case being trained (serving mode)
 
 
+
+def dataset_path(uc: str) -> str:
+    """The full CSV when it has been rebuilt locally, otherwise the committed Parquet copy (identical content)."""
+    csv = os.path.join(DATA, f"gallios_{uc}_dataset.csv")
+    return csv if os.path.exists(csv) else os.path.join(DATA, "parquet", f"gallios_{uc}_dataset.parquet")
+
 def log(msg):
     print(f"[{time.time() - T0:7.0f}s] {MODE} {msg}", flush=True)
 
@@ -283,9 +289,9 @@ def sha256(path):
 def train_use_case(uc):
     global CONSTRAINTS
     CONSTRAINTS = dict(SERVING_MONOTONE[uc]) if MODE == "serving" else {}
-    csv = os.path.join(DATA, f"gallios_{uc}_dataset.csv")
+    csv = dataset_path(uc)
     log(f"== {uc}: loading")
-    df = engineer(pd.read_csv(csv, low_memory=False), uc)
+    df = engineer(pd.read_csv(csv, low_memory=False) if csv.endswith(".csv") else pd.read_parquet(csv), uc)
     y_all = df["target_default"].astype(int).to_numpy()
     feats = list(SERVING_FEATURES[uc]) if MODE == "serving" else feature_columns(df, uc)
     missing = [f for f in feats if f not in df.columns]
@@ -379,7 +385,8 @@ def train_use_case(uc):
         bundle = {
             "model": model, "features": feats, "model_type": "stacked_ensemble", "use_case": uc,
             "version": VERSION, "threshold": thr,
-            "training_data": {"file": f"data/final/gallios_{uc}_dataset.csv", "sha256": sha256(csv)},
+            "training_data": {"file": os.path.relpath(csv, os.path.join(DATA, "..", "..")).replace(os.sep, "/"),
+                              "sha256": sha256(csv)},
             "metrics": {"cv_roc_auc": round(cv["ensemble"]["roc_auc"]["mean"], 4),
                         "test_roc_auc": round(e["roc_auc"], 4), "test_gini": round(e["gini"], 4),
                         "test_ks_stat": round(e["ks"], 4), "test_pr_auc": round(e["pr_auc"], 4),

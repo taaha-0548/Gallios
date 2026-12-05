@@ -21,8 +21,9 @@ python -I eda_report.py ../../../../data/external/raw ../../../../data/final ../
 python -I make_macros.py ../../../../docs/dataset_report
 ```
 
-To regenerate the model results (Section "Model Training and Results"), run from `Gallios/`. The full
-datasets in `data/final/` are not committed (2 GB); rebuild them first with the commands above.
+To regenerate the model results (Section "Model Training and Results"), run from `Gallios/`. The finalized
+datasets (version 1.0.0, see `data/final/DATASET_VERSION.json`) are committed as Parquet in `data/final/parquet/`,
+and training reads them when the CSVs have not been rebuilt, so no rebuild is needed.
 
 ```
 # research models (all columns) -> apps/ai-core/models_real_data, about 50 minutes

@@ -69,10 +69,12 @@ docs/PolychoronAI_Platform.md
 .claude/assistant-daemon-state.json
 
 # Raw dataset inputs for apps/ai-core/scripts/prepare_dataset.py (large; not needed to run, train or deploy)
-/data/
+/data/*
+!/data/final/
 
-# Credit-model datasets and training outputs. The full datasets (2 GB) and raw sources
-# are rebuilt with apps/ai-core/scripts/build_dataset; only samples and metadata are committed.
+# Credit-model datasets and training outputs. The finalized datasets are committed as Parquet
+# (data/final/parquet, version in data/final/DATASET_VERSION.json); the CSVs (2 GB) and raw sources
+# are rebuilt with apps/ai-core/scripts/build_dataset.
 data/external/
 data/final/*_dataset.csv
 apps/ai-core/models_real_data/*/ensemble.joblib
