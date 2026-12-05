@@ -1,0 +1,104 @@
+{\scriptsize
+\begin{longtable}{p{4.3cm} c p{2.0cm} p{3.6cm} p{4.2cm} r}
+\caption{Column inventory -- BNPL dataset (\texttt{gallios\_bnpl\_dataset.csv})}\label{tab:inv_bnpl}\\
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endfirsthead
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endhead
+\texttt{record\_\allowbreak{}id} & R & all & source key & prefixed with source code (HC-, LT-, LC-, SBA-) & 100.0 \\
+\texttt{use\_\allowbreak{}case} & R & all & -- & constant per file & 100.0 \\
+\texttt{source\_\allowbreak{}dataset} & R & all & -- & constant per file & 100.0 \\
+\texttt{target\_\allowbreak{}default} & R & all & see Table~\ref{tab:targets} & binary label, 1 = default & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}province} & P & PBS HIES 2024-25 & province & code$\rightarrow$name; matched on monthly income percentile & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}region} & P & PBS HIES 2024-25 & region & 1 urban / 2 rural; matched on monthly income percentile & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}household\_\allowbreak{}size} & P & PBS HIES 2024-25 & roster (1A) & members per household; matched on monthly income percentile & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}monthly\_\allowbreak{}income} & T & Home Credit & AMT\_\allowbreak{}INCOME\_\allowbreak{}TOTAL & $/12$, $\times k_{HC}$ (PKR calibration) & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}income\_\allowbreak{}type} & R & Home Credit & NAME\_\allowbreak{}INCOME\_\allowbreak{}TYPE & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}employment\_\allowbreak{}years} & T & Home Credit & DAYS\_\allowbreak{}EMPLOYED & $-$days/365.25; sentinel 365243$\rightarrow$NA & 82.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}occupation} & R & Home Credit & OCCUPATION\_\allowbreak{}TYPE & as recorded & 68.7 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}organization\_\allowbreak{}type} & R & Home Credit & ORGANIZATION\_\allowbreak{}TYPE & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}age\_\allowbreak{}years} & T & Home Credit & DAYS\_\allowbreak{}BIRTH & $-$days/365.25 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}education} & R & Home Credit & NAME\_\allowbreak{}EDUCATION\_\allowbreak{}TYPE & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}family\_\allowbreak{}status} & R & Home Credit & NAME\_\allowbreak{}FAMILY\_\allowbreak{}STATUS & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}children\_\allowbreak{}count} & R & Home Credit & CNT\_\allowbreak{}CHILDREN & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}owns\_\allowbreak{}car} & T & Home Credit & FLAG\_\allowbreak{}OWN\_\allowbreak{}CAR & Y/N$\rightarrow$1/0 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}owns\_\allowbreak{}realty} & T & Home Credit & FLAG\_\allowbreak{}OWN\_\allowbreak{}REALTY & Y/N$\rightarrow$1/0 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}requested\_\allowbreak{}amount} & T & Home Credit & AMT\_\allowbreak{}CREDIT & $\times k_{HC}$ & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}goods\_\allowbreak{}price} & T & Home Credit & AMT\_\allowbreak{}GOODS\_\allowbreak{}PRICE & $\times k_{HC}$ & 99.9 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}requested\_\allowbreak{}instalment} & T & Home Credit & AMT\_\allowbreak{}ANNUITY & $\times k_{HC}$ & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}contract\_\allowbreak{}type} & R & Home Credit & NAME\_\allowbreak{}CONTRACT\_\allowbreak{}TYPE & as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}to\_\allowbreak{}income} & D & Home Credit & AMT\_\allowbreak{}ANNUITY, AMT\_\allowbreak{}INCOME\_\allowbreak{}TOTAL & annuity / monthly income & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}avg\_\allowbreak{}balance\_\allowbreak{}12m} & T & Home Credit & credit\_\allowbreak{}card\_\allowbreak{}balance.\allowbreak{}AMT\_\allowbreak{}BALANCE & mean over last 12 months, $\times k_{HC}$ & 28.3 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}credit\_\allowbreak{}limit} & T & Home Credit & AMT\_\allowbreak{}CREDIT\_\allowbreak{}LIMIT\_\allowbreak{}ACTUAL & max over 12 months, $\times k_{HC}$ & 28.3 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}avg\_\allowbreak{}utilization\_\allowbreak{}12m} & T & Home Credit & AMT\_\allowbreak{}BALANCE, credit limit & mean monthly balance/limit & 23.2 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}min\_\allowbreak{}due\_\allowbreak{}avg} & T & Home Credit & AMT\_\allowbreak{}INST\_\allowbreak{}MIN\_\allowbreak{}REGULARITY & mean, $\times k_{HC}$ & 28.3 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}min\_\allowbreak{}due\_\allowbreak{}met\_\allowbreak{}rate} & T & Home Credit & AMT\_\allowbreak{}PAYMENT\_\allowbreak{}CURRENT & share of months paid $\geq$ minimum & 28.3 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}dpd\_\allowbreak{}months\_\allowbreak{}12m} & T & Home Credit & SK\_\allowbreak{}DPD & months with DPD$>$0 & 28.3 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}avg\_\allowbreak{}atm\_\allowbreak{}drawings} & T & Home Credit & AMT\_\allowbreak{}DRAWINGS\_\allowbreak{}ATM\_\allowbreak{}CURRENT & mean, $\times k_{HC}$ & 19.9 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalments\_\allowbreak{}count} & T & Home Credit & installments\_\allowbreak{}payments & count of instalments & 94.8 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}late\_\allowbreak{}rate} & T & Home Credit & DAYS\_\allowbreak{}ENTRY\_\allowbreak{}PAYMENT, DAYS\_\allowbreak{}INSTALMENT & share paid after due date & 94.8 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}avg\_\allowbreak{}days\_\allowbreak{}late} & T & Home Credit & same & mean $\max(0,\text{paid}-\text{due})$ days & 94.8 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}underpaid\_\allowbreak{}rate} & T & Home Credit & AMT\_\allowbreak{}PAYMENT, AMT\_\allowbreak{}INSTALMENT & share paid $<$99\% of due & 94.8 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}instalment\_\allowbreak{}paid\_\allowbreak{}to\_\allowbreak{}due\_\allowbreak{}ratio} & T & Home Credit & same & $\sum$paid / $\sum$due & 94.8 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}pos\_\allowbreak{}loans\_\allowbreak{}count} & T & Home Credit & POS\_\allowbreak{}CASH\_\allowbreak{}balance.\allowbreak{}SK\_\allowbreak{}ID\_\allowbreak{}PREV & distinct POS loans & 94.1 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}pos\_\allowbreak{}dpd\_\allowbreak{}months} & T & Home Credit & SK\_\allowbreak{}DPD\_\allowbreak{}DEF & months with DPD$>$0 & 94.1 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}prev\_\allowbreak{}applications} & T & Home Credit & previous\_\allowbreak{}application & count & 94.6 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}prev\_\allowbreak{}refusal\_\allowbreak{}rate} & T & Home Credit & NAME\_\allowbreak{}CONTRACT\_\allowbreak{}STATUS & share Refused & 94.6 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}prev\_\allowbreak{}pos\_\allowbreak{}share} & T & Home Credit & NAME\_\allowbreak{}PORTFOLIO & share POS & 94.6 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}tradelines\_\allowbreak{}total} & T & Home Credit & bureau.\allowbreak{}SK\_\allowbreak{}ID\_\allowbreak{}BUREAU & count & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}tradelines\_\allowbreak{}active} & T & Home Credit & CREDIT\_\allowbreak{}ACTIVE & count Active & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & T & Home Credit & DAYS\_\allowbreak{}CREDIT & $-\min$/30.44 & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}new\_\allowbreak{}credit\_\allowbreak{}6m} & T & Home Credit & DAYS\_\allowbreak{}CREDIT & tradelines opened in last 180 days & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}max\_\allowbreak{}days\_\allowbreak{}overdue} & T & Home Credit & CREDIT\_\allowbreak{}DAY\_\allowbreak{}OVERDUE & max & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}late\_\allowbreak{}months\_\allowbreak{}24m} & T & Home Credit & bureau\_\allowbreak{}balance.\allowbreak{}STATUS & months with status 1--5 (last 24) & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}severe\_\allowbreak{}late\_\allowbreak{}months\_\allowbreak{}24m} & T & Home Credit & bureau\_\allowbreak{}balance.\allowbreak{}STATUS & months with status 3--5 (last 24) & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}prolongations} & T & Home Credit & CNT\_\allowbreak{}CREDIT\_\allowbreak{}PROLONG & sum & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}bad\_\allowbreak{}debt\_\allowbreak{}accounts} & T & Home Credit & CREDIT\_\allowbreak{}ACTIVE & count Bad debt & 85.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}active\_\allowbreak{}utilization} & T & Home Credit & AMT\_\allowbreak{}CREDIT\_\allowbreak{}SUM\_\allowbreak{}DEBT/\allowbreak{}SUM & active debt / active limit & 69.6 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}max\_\allowbreak{}overdue\_\allowbreak{}amount} & T & Home Credit & AMT\_\allowbreak{}CREDIT\_\allowbreak{}MAX\_\allowbreak{}OVERDUE & max, $\times k_{HC}$ & 59.8 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}active\_\allowbreak{}outstanding} & T & Home Credit & AMT\_\allowbreak{}CREDIT\_\allowbreak{}SUM\_\allowbreak{}DEBT & sum over active, $\times k_{HC}$ & 70.6 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}active\_\allowbreak{}credit\_\allowbreak{}limit} & T & Home Credit & AMT\_\allowbreak{}CREDIT\_\allowbreak{}SUM & sum over active, $\times k_{HC}$ & 70.6 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}active\_\allowbreak{}overdue\_\allowbreak{}amount} & T & Home Credit & AMT\_\allowbreak{}CREDIT\_\allowbreak{}SUM\_\allowbreak{}OVERDUE & sum over active, $\times k_{HC}$ & 70.6 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}inquiries\_\allowbreak{}1m} & R & Home Credit & AMT\_\allowbreak{}REQ\_\allowbreak{}CREDIT\_\allowbreak{}BUREAU\_\allowbreak{}MON & as recorded & 86.5 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}inquiries\_\allowbreak{}3m} & R & Home Credit & AMT\_\allowbreak{}REQ\_\allowbreak{}CREDIT\_\allowbreak{}BUREAU\_\allowbreak{}QRT & as recorded & 86.5 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}inquiries\_\allowbreak{}12m} & R & Home Credit & AMT\_\allowbreak{}REQ\_\allowbreak{}CREDIT\_\allowbreak{}BUREAU\_\allowbreak{}YEAR & as recorded & 86.5 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}external\_\allowbreak{}score\_\allowbreak{}1} & R & Home Credit & EXT\_\allowbreak{}SOURCE\_\allowbreak{}1 & as recorded (provider-normalised to [0,1]) & 43.6 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}external\_\allowbreak{}score\_\allowbreak{}2} & R & Home Credit & EXT\_\allowbreak{}SOURCE\_\allowbreak{}2 & as recorded (provider-normalised to [0,1]) & 99.8 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}external\_\allowbreak{}score\_\allowbreak{}3} & R & Home Credit & EXT\_\allowbreak{}SOURCE\_\allowbreak{}3 & as recorded (provider-normalised to [0,1]) & 80.2 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}mobile\_\allowbreak{}reachable} & R & Home Credit & FLAG\_\allowbreak{}CONT\_\allowbreak{}MOBILE & as recorded & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}work\_\allowbreak{}phone\_\allowbreak{}flag} & R & Home Credit & FLAG\_\allowbreak{}WORK\_\allowbreak{}PHONE & as recorded & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}home\_\allowbreak{}phone\_\allowbreak{}flag} & R & Home Credit & FLAG\_\allowbreak{}PHONE & as recorded & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}email\_\allowbreak{}flag} & R & Home Credit & FLAG\_\allowbreak{}EMAIL & as recorded & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}months\_\allowbreak{}since\_\allowbreak{}device\_\allowbreak{}change} & T & Home Credit & DAYS\_\allowbreak{}LAST\_\allowbreak{}PHONE\_\allowbreak{}CHANGE & $-$days/30.44 & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}mobile\_\allowbreak{}charges\_\allowbreak{}monthly} & P & PBS HIES 2024-25 & 6D item 083001 & annual/12, share of HIES income $\times$ anchor PKR income & 92.9 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}internet\_\allowbreak{}charges\_\allowbreak{}monthly} & P & PBS HIES 2024-25 & 6D item 083002 & annual/12, share of HIES income $\times$ anchor PKR income & 14.1 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}smartphone\_\allowbreak{}owner} & P & PBS HIES 2024-25 & 2C s2cq02 & any member owns smartphone & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}phones\_\allowbreak{}in\_\allowbreak{}household} & P & PBS HIES 2024-25 & 2C s2cq02 & members owning a phone & 100.0 \\
+\texttt{telco\_\allowbreak{}\_\allowbreak{}internet\_\allowbreak{}user\_\allowbreak{}share} & P & PBS HIES 2024-25 & 2C s2cq05 & share of members using internet & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}mobile\_\allowbreak{}money\_\allowbreak{}account} & P & PBS HIES 2024-25 & 2C s2cq15 & any member Easypaisa/JazzCash (2,3) & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}bank\_\allowbreak{}account} & P & PBS HIES 2024-25 & 2C s2cq15 & any member bank account (1,3) & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}online\_\allowbreak{}shopper} & P & PBS HIES 2024-25 & 2C s2cq111--118 & any online purchase & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}pays\_\allowbreak{}online\_\allowbreak{}with\_\allowbreak{}mobile\_\allowbreak{}money} & P & PBS HIES 2024-25 & 2C s2cq114 & paid online by mobile money & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}committee\_\allowbreak{}contribution\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 8A code 831 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}committee\_\allowbreak{}payout\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 8A code 801 & share of HIES income $\times$ anchor PKR income & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}online\_\allowbreak{}orders\_\allowbreak{}total} & P & PK E-commerce & increment\_\allowbreak{}id & distinct orders per customer & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}online\_\allowbreak{}months\_\allowbreak{}active} & P & PK E-commerce & created\_\allowbreak{}at & (last$-$first)/30.44, $\geq$1 & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}online\_\allowbreak{}spend\_\allowbreak{}monthly\_\allowbreak{}pkr\_\allowbreak{}2016\_\allowbreak{}18} & P & PK E-commerce & grand\_\allowbreak{}total & $\sum$/months active (PKR 2016--18) & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}avg\_\allowbreak{}order\_\allowbreak{}value\_\allowbreak{}pkr\_\allowbreak{}2016\_\allowbreak{}18} & P & PK E-commerce & grand\_\allowbreak{}total & mean (PKR 2016--18) & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}mobile\_\allowbreak{}wallet\_\allowbreak{}payment\_\allowbreak{}share} & P & PK E-commerce & payment\_\allowbreak{}method & share Easypay/JazzWallet/vouchers & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}cash\_\allowbreak{}on\_\allowbreak{}delivery\_\allowbreak{}share} & P & PK E-commerce & payment\_\allowbreak{}method & share COD & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}bank\_\allowbreak{}payment\_\allowbreak{}share} & P & PK E-commerce & payment\_\allowbreak{}method & share card / bank gateway & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}order\_\allowbreak{}fulfilled\_\allowbreak{}rate} & P & PK E-commerce & status & share complete/received/paid/closed & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}order\_\allowbreak{}cancel\_\allowbreak{}rate} & P & PK E-commerce & status & share canceled & 100.0 \\
+\texttt{wallet\_\allowbreak{}\_\allowbreak{}order\_\allowbreak{}refund\_\allowbreak{}rate} & P & PK E-commerce & status & share refunded & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}dbr} & D & Home Credit & AMT\_\allowbreak{}ANNUITY, card min due, income & (annuity + card min due) / monthly income & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & D & Home Credit & card /\allowbreak{} bureau utilisation & card utilisation, else bureau active utilisation & 76.5 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}cash\_\allowbreak{}flow\_\allowbreak{}stability} & D & Home Credit & derived\_\allowbreak{}\_\allowbreak{}dbr & $1-\mathrm{clip}(\mathrm{dbr},0,1)$ & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & D & Home Credit & bureau credit history & copy of bureau credit history (months) & 85.7 \\
+\bottomrule
+\end{longtable}
+}

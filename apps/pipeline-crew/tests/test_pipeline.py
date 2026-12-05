@@ -76,7 +76,7 @@ async def test_audit_trail_is_ordered_pii_free_and_verifies(make_client):
     flat = str(trail)
     assert body["customer_id"] not in flat and "rcpt-" not in flat  # no PII / secrets on audit rows
     score_evt = trail[-1]["metadata"]
-    assert score_evt["model_version"] == "bnpl_v1" and score_evt["score"] == 742 and score_evt["explanation_hash"]
+    assert score_evt["model_version"] == "bnpl_ml_v4" and score_evt["score"] == 742 and score_evt["explanation_hash"]
 
     verify = client.get("/internal/audit/verify-chain", headers=AUTH).json()
     assert verify["valid"] and verify["checked"] == len(trail) and verify["head"] == result["audit_head_hash"]
@@ -122,6 +122,19 @@ async def test_source_down_mid_flow_is_retried_then_routed_to_manual_review(make
     assert result["status"] == "manual_review"
     assert "SOURCE_UNAVAILABLE:telco" in result["manual_review_reasons"]
     assert result["riskAssessment"] is not None  # still scored; a human confirms
+
+
+@pytest.mark.parametrize("flag,reason", [("model_out_of_distribution", "MODEL_OUT_OF_DISTRIBUTION"),
+                                         ("model_low_input_coverage", "MODEL_LOW_INPUT_COVERAGE"),
+                                         ("model_input_out_of_range", "MODEL_OUT_OF_DISTRIBUTION")])
+async def test_model_input_diagnostics_route_to_manual_review(make_client, flag, reason):
+    up = FakeUpstreams()
+    up.ai_score["riskAssessment"]["flags"] = ["thin_credit_file", flag]
+    client, _ = await make_client(up)
+    result = run(client, golden_request())
+    assert result["status"] == "manual_review"
+    assert reason in result["manual_review_reasons"]
+    assert result["riskAssessment"]["creditScore"] == 742  # scored; a human confirms
 
 
 async def test_holder_denial_degrades_domain_without_review(make_client):

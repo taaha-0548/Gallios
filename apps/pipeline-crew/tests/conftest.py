@@ -86,6 +86,7 @@ class FakeUpstreams:
     consumed_receipts: list[str] = field(default_factory=list)
     headers_seen: list[dict[str, str]] = field(default_factory=list)
     fetch_attempts: dict[str, int] = field(default_factory=dict)
+    ai_score: dict[str, Any] = field(default_factory=lambda: json.loads(json.dumps(AI_SCORE)))
     models: dict[str, Any] = field(
         default_factory=lambda: {
             "registry_version": 1,
@@ -139,7 +140,7 @@ class FakeUpstreams:
                 return httpx.Response(status, json={"detail": "AI Core scoring failed"})
             assert body["use_case"] == self.use_case
             assert "aggregatedData" in body and body["aggregatedData"]["correlationId"] == body["correlationId"]
-            return httpx.Response(200, json=AI_SCORE)
+            return httpx.Response(200, json=self.ai_score)
         return httpx.Response(404)
 
 

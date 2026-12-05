@@ -10,16 +10,23 @@ Loads a trained bundle (scripts/train_models.py) and scores one application:
 
 Also exposes check_input_ranges(): whether this application's features lie inside the range the model was trained on.
 A model that is asked to extrapolate returns a confident number that means nothing, so callers fall back to the rules.
+
+Bundles with model_type "stacked_ensemble" (scripts/train_real) take a separate path: the payload is mapped to model
+features by app.ml.feature_mapper, the PD comes from the XGBoost + HistGBM + logistic ensemble, each model's decision
+threshold is anchored at score 560, drivers come from TreeSHAP, and the range check uses the ensemble's PCA input
+monitor (reconstruction error, training range, input coverage).
 """
 
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import joblib
 import numpy as np
 
 from app.ml.entity_engine import extract_runtime_entities
-from pathlib import Path
+from app.ml.feature_mapper import label as feature_label
+from app.ml.feature_mapper import payload_to_row
 from app.ml.registry import verify_model_file
 
 _MODELS_CACHE: Dict[str, Any] = {}
@@ -85,6 +92,11 @@ def probability_to_score(p_default: float, pdo: Dict[str, float]) -> int:
 def check_input_ranges(use_case: str, aggregated_data: Dict[str, Any]) -> Tuple[bool, List[str]]:
     """(all inside the training range, names of the features that are outside it)."""
     bundle = load_model_bundle(use_case)
+    if bundle.get("model_type") == "stacked_ensemble":
+        diag = _ensemble_diagnostics(bundle, payload_to_row(aggregated_data, use_case))
+        if not diag.get("outOfDistribution"):
+            return True, []
+        return False, list(diag.get("featuresOutsideTrainingRange") or []) or ["pca_reconstruction_error"]
     entities = extract_runtime_entities(aggregated_data, use_case)
     ranges = bundle.get("feature_ranges") or {}
     outside = []
@@ -95,8 +107,115 @@ def check_input_ranges(use_case: str, aggregated_data: Dict[str, Any]) -> Tuple[
     return (not outside, outside)
 
 
+# Stacked-ensemble scorecard: 50 points to double the odds, with each model's decision threshold (the PD at which it
+# predicts default) at 560, the low end of medium_risk. high_risk therefore means the model predicts a default.
+ENSEMBLE_PDO = 50.0
+ANCHOR_SCORE = 560.0
+MAX_FACTORS = 5
+FACTOR_MIN_LOGODDS = 0.05
+
+
+def _score_from_pd(p_default: float, threshold: float) -> int:
+    p = float(np.clip(p_default, 1e-4, 1 - 1e-4))
+    t = float(np.clip(threshold, 1e-4, 1 - 1e-4))
+    raw = ANCHOR_SCORE + ENSEMBLE_PDO / np.log(2.0) * np.log(((1 - p) / p) / ((1 - t) / t))
+    return int(round(max(300.0, min(900.0, raw))))
+
+
+def diagnostic_flags(ml_res: Dict[str, Any]) -> List[str]:
+    """Flags from the model's input diagnostics. pipeline-crew turns them into manual review."""
+    diag = ml_res.get("modelDiagnostics") or {}
+    flags = []
+    if diag.get("outOfDistribution"):
+        flags.append("model_out_of_distribution")
+    if diag.get("lowInputCoverage"):
+        flags.append("model_low_input_coverage")
+    return flags
+
+
+def _grossly_outside(model, row) -> List[str]:
+    """Features more than one training range-width beyond the central 99% band, e.g. a utilisation of 350%. A single
+    such value means the model would be extrapolating, whatever the other features say."""
+    ood = getattr(model, "ood", None)
+    if ood is None:
+        return []
+    out = []
+    for feat, lo in ood.lo_.items():
+        hi = ood.hi_.get(feat)
+        if feat not in row.columns or hi is None or not np.isfinite(lo) or not np.isfinite(hi):
+            continue
+        try:
+            value = float(row[feat].iloc[0])
+        except (TypeError, ValueError):
+            continue
+        width = max(hi - lo, 1e-9)
+        if np.isfinite(value) and (value < lo - width or value > hi + width):
+            out.append(feat)
+    return out
+
+
+def _ensemble_diagnostics(bundle: Dict[str, Any], row) -> Dict[str, Any]:
+    try:
+        diag = bundle["model"].assess_inputs(row)[0]
+    except Exception:  # diagnostics must never block a score
+        diag = {}
+    gross = _grossly_outside(bundle["model"], row)
+    if gross:
+        outside = list(diag.get("featuresOutsideTrainingRange") or [])
+        diag["featuresOutsideTrainingRange"] = outside + [f for f in gross if f not in outside]
+        diag["outOfDistribution"] = True
+    diag = {**diag, "featuresUsed": len(bundle["features"])}
+    if diag.get("featuresOutsideTrainingRange"):
+        diag["featuresOutsideTrainingRange"] = [feature_label(f) for f in diag["featuresOutsideTrainingRange"]]
+    return diag
+
+
+def _ensemble_drivers(model, row) -> Tuple[List[str], List[str]]:
+    """Signed TreeSHAP contributions (log-odds) from the XGBoost base learner, largest first."""
+    increasing, reducing = [], []
+    try:
+        contrib = model.contributions(row).iloc[0]
+        values = model.tree_frame(row).iloc[0]
+    except Exception:  # explanations must never block a score
+        return increasing, reducing
+    for feat in contrib.abs().sort_values(ascending=False).index:
+        c = float(contrib[feat])
+        if abs(c) < FACTOR_MIN_LOGODDS:
+            break
+        value = values[feat]
+        missing = value is None or (isinstance(value, float) and np.isnan(value))
+        name = feature_label(feat) + (" (not provided)" if missing else "")
+        if c > 0 and len(increasing) < MAX_FACTORS:
+            increasing.append(f"{name} raises the estimated default risk")
+        elif c < 0 and len(reducing) < MAX_FACTORS:
+            reducing.append(f"{name} lowers the estimated default risk")
+    return increasing, reducing
+
+
+def _predict_ensemble(use_case: str, bundle: Dict[str, Any], aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
+    model = bundle["model"]
+    row = payload_to_row(aggregated_data, use_case)
+    p_default = float(model.predict_proba(row)[0])
+    credit_score = _score_from_pd(p_default, bundle["threshold"])
+    increasing, reducing = _ensemble_drivers(model, row)
+    return {
+        "creditScore": credit_score,
+        "defaultProbability": round(p_default, 4),
+        "riskSegment": segment_for(credit_score),
+        "riskIncreasingFactors": increasing,
+        "riskReducingFactors": reducing,
+        "entities": extract_runtime_entities(aggregated_data, use_case),
+        "modelType": "stacked_ensemble",
+        "modelVersion": bundle.get("version", "unknown"),
+        "decisionThreshold": round(float(bundle["threshold"]), 4),
+        "modelDiagnostics": _ensemble_diagnostics(bundle, row),
+    }
+
+
 def predict_risk_and_score(use_case: str, aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     bundle = load_model_bundle(use_case)
+    if bundle.get("model_type") == "stacked_ensemble":
+        return _predict_ensemble(use_case, bundle, aggregated_data)
     clf, scaler, names = bundle["model"], bundle["scaler"], bundle["features"]
 
     entities = extract_runtime_entities(aggregated_data, use_case)

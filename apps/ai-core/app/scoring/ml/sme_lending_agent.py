@@ -8,7 +8,7 @@ Output:   creditScore (300-900), smeCreditScore (300-900), businessHealthScore (
 """
 
 from typing import Dict, Any
-from app.ml.inference import predict_risk_and_score
+from app.ml.inference import diagnostic_flags, predict_risk_and_score
 
 HARD_STOP_DEFAULTS = 1
 HARD_STOP_DE_RATIO = 3.0
@@ -101,6 +101,7 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         risk_segment = "medium_risk"
 
     flags.extend(ml_res["riskIncreasingFactors"])
+    flags.extend(diagnostic_flags(ml_res))
 
     # Domain Soft Flags
     if dbr > 0.40:
@@ -122,6 +123,7 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
             "debtBurdenRatio":      round(dbr, 3),
             "riskSegment":          risk_segment,
             "flags":                flags,
+            "modelDiagnostics":       ml_res.get("modelDiagnostics"),
             "_ml_explainability": {
                 "risk_increasing": ml_res["riskIncreasingFactors"],
                 "risk_reducing":   ml_res["riskReducingFactors"],

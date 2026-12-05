@@ -1,0 +1,447 @@
+{
+ "use_case": "bnpl",
+ "mode": "serving",
+ "version": "2.0.0",
+ "rows_train": 246008,
+ "rows_test": 61503,
+ "default_rate": 0.08072881945686496,
+ "majority_baseline_accuracy": 0.9192722306228964,
+ "n_features": 20,
+ "features": [
+  "banking__monthly_income",
+  "banking__employment_years",
+  "banking__card_credit_limit",
+  "banking__card_avg_balance_12m",
+  "banking__card_avg_utilization_12m",
+  "banking__card_min_due_avg",
+  "bureau__tradelines_active",
+  "bureau__max_days_overdue",
+  "bureau__late_months_24m",
+  "bureau__bad_debt_accounts",
+  "bureau__active_utilization",
+  "bureau__active_outstanding",
+  "bureau__inquiries_3m",
+  "wallet__has_mobile_money_account",
+  "wallet__has_bank_account",
+  "fe__ext_score_mean",
+  "fe__credit_term",
+  "fe__payment_to_income",
+  "fe__card_balance_to_income",
+  "fe__bureau_outstanding_to_income"
+ ],
+ "k_folds": 5,
+ "xgb_trees_final": 599,
+ "tuning": {
+  "xgboost": {
+   "params": {
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "min_child_weight": 50.0,
+    "subsample": 0.7,
+    "colsample_bytree": 0.6,
+    "reg_lambda": 1.0,
+    "reg_alpha": 0.0,
+    "gamma": 1.0
+   },
+   "tuning_auc": 0.7485366430114899,
+   "default_auc": 0.7467724885879429,
+   "trials": 12
+  },
+  "hist_gbm": {
+   "params": {
+    "learning_rate": 0.08,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 200,
+    "l2_regularization": 0.0
+   },
+   "tuning_auc": 0.7483965562479827,
+   "default_auc": 0.7453028030039371,
+   "trials": 6
+  }
+ },
+ "pca": {
+  "trees": false,
+  "lr": false,
+  "auc_gain": {
+   "xgboost": -0.00046357155014623935,
+   "logistic": -0.0007336763147140305
+  },
+  "blocks": {
+   "card_usage": {
+    "columns": [
+     "banking__card_avg_balance_12m",
+     "banking__card_credit_limit",
+     "banking__card_avg_utilization_12m",
+     "banking__card_min_due_avg",
+     "fe__card_balance_to_income"
+    ],
+    "explained_variance": [
+     0.7812,
+     0.1305
+    ]
+   },
+   "delinquency": {
+    "columns": [
+     "bureau__max_days_overdue",
+     "bureau__late_months_24m",
+     "bureau__bad_debt_accounts"
+    ],
+    "explained_variance": [
+     0.8241
+    ]
+   },
+   "affordability": {
+    "columns": [
+     "fe__payment_to_income",
+     "fe__bureau_outstanding_to_income"
+    ],
+    "explained_variance": [
+     0.5219
+    ]
+   }
+  }
+ },
+ "ood": {
+  "components_variance": 0.9228,
+  "error_threshold": 2.9612347635768295,
+  "test_flag_rate": 0.0098,
+  "test_low_coverage_rate": 0.1042
+ },
+ "monotone_constraints": {
+  "fe__ext_score_mean": -1,
+  "bureau__max_days_overdue": 1,
+  "bureau__late_months_24m": 1,
+  "bureau__bad_debt_accounts": 1,
+  "bureau__active_utilization": 1,
+  "banking__card_avg_utilization_12m": 1,
+  "fe__payment_to_income": 1,
+  "bureau__inquiries_3m": 1
+ },
+ "imbalance": "XGBoost scale_pos_weight=neg/pos; HistGBM and logistic class_weight='balanced'; threshold tuned on OOF (max Youden J); unweighted meta-learner recalibrates PD",
+ "meta_coefficients": {
+  "xgboost": 0.5971,
+  "hist_gbm": 0.3884,
+  "logistic": 0.0
+ },
+ "cv": {
+  "xgboost": {
+   "roc_auc": {
+    "mean": 0.754727486374718,
+    "std": 0.003084690828747952
+   },
+   "gini": {
+    "mean": 0.5094549727494359,
+    "std": 0.006169381657495904
+   },
+   "ks": {
+    "mean": 0.37913436101479714,
+    "std": 0.003075283335961637
+   },
+   "pr_auc": {
+    "mean": 0.2372219441496842,
+    "std": 0.005639367725647608
+   },
+   "accuracy": {
+    "mean": 0.681172942904059,
+    "std": 0.004557177676213395
+   },
+   "balanced_accuracy": {
+    "mean": 0.6889559998576232,
+    "std": 0.0015534535553446047
+   },
+   "precision": {
+    "mean": 0.16068843586705614,
+    "std": 0.0014472188294718253
+   },
+   "recall": {
+    "mean": 0.6982376636455186,
+    "std": 0.005735762685155343
+   },
+   "specificity": {
+    "mean": 0.6796743360697279,
+    "std": 0.005376016531318656
+   },
+   "f1": {
+    "mean": 0.2612443131852241,
+    "std": 0.001724913199994611
+   }
+  },
+  "hist_gbm": {
+   "roc_auc": {
+    "mean": 0.7539179641466018,
+    "std": 0.003291371589011958
+   },
+   "gini": {
+    "mean": 0.5078359282932036,
+    "std": 0.006582743178023916
+   },
+   "ks": {
+    "mean": 0.3794847027591063,
+    "std": 0.0022466638315989476
+   },
+   "pr_auc": {
+    "mean": 0.23583531363574378,
+    "std": 0.0058819240706415345
+   },
+   "accuracy": {
+    "mean": 0.6772909754847628,
+    "std": 0.004380239427155767
+   },
+   "balanced_accuracy": {
+    "mean": 0.6891640584895903,
+    "std": 0.0013726311209703954
+   },
+   "precision": {
+    "mean": 0.15971610054787555,
+    "std": 0.0013676403028615191
+   },
+   "recall": {
+    "mean": 0.7033232628398791,
+    "std": 0.00513150687355381
+   },
+   "specificity": {
+    "mean": 0.6750048541393013,
+    "std": 0.005145583876425275
+   },
+   "f1": {
+    "mean": 0.2603093399875461,
+    "std": 0.00162979439353468
+   }
+  },
+  "logistic": {
+   "roc_auc": {
+    "mean": 0.7335987859924051,
+    "std": 0.0026182457644743622
+   },
+   "gini": {
+    "mean": 0.4671975719848101,
+    "std": 0.005236491528948725
+   },
+   "ks": {
+    "mean": 0.35082183906178804,
+    "std": 0.003953511775462049
+   },
+   "pr_auc": {
+    "mean": 0.2071946007070991,
+    "std": 0.005692476025644412
+   },
+   "accuracy": {
+    "mean": 0.6770877391497812,
+    "std": 0.001459232005717304
+   },
+   "balanced_accuracy": {
+    "mean": 0.6744705583432131,
+    "std": 0.002175317421123581
+   },
+   "precision": {
+    "mean": 0.15459228489122595,
+    "std": 0.0005176875535444255
+   },
+   "recall": {
+    "mean": 0.67134944612286,
+    "std": 0.006235579287175316
+   },
+   "specificity": {
+    "mean": 0.6775916705635658,
+    "std": 0.002086791549803557
+   },
+   "f1": {
+    "mean": 0.25131241582978336,
+    "std": 0.001070992404730899
+   }
+  },
+  "ensemble": {
+   "roc_auc": {
+    "mean": 0.7553133186851234,
+    "std": 0.0030906539968365257
+   },
+   "gini": {
+    "mean": 0.5106266373702468,
+    "std": 0.006181307993673051
+   },
+   "ks": {
+    "mean": 0.3806306340094086,
+    "std": 0.0033322978946557827
+   },
+   "pr_auc": {
+    "mean": 0.23798027474949932,
+    "std": 0.0056837856960341585
+   },
+   "accuracy": {
+    "mean": 0.6917213840720917,
+    "std": 0.004732685322077483
+   },
+   "balanced_accuracy": {
+    "mean": 0.6895721350174949,
+    "std": 0.0015360808649694014
+   },
+   "precision": {
+    "mean": 0.16388061023417871,
+    "std": 0.001478936641171386
+   },
+   "recall": {
+    "mean": 0.6870090634441088,
+    "std": 0.006610187828589756
+   },
+   "specificity": {
+    "mean": 0.6921352065908811,
+    "std": 0.005655549324957802
+   },
+   "f1": {
+    "mean": 0.2646230663868632,
+    "std": 0.0016698622358127348
+   }
+  },
+  "soft_vote": {
+   "roc_auc": {
+    "mean": 0.7525967884940903,
+    "std": 0.0026257680882874573
+   },
+   "gini": {
+    "mean": 0.5051935769881803,
+    "std": 0.005251536176574914
+   },
+   "ks": {
+    "mean": 0.3776916024876738,
+    "std": 0.0012930612905464305
+   },
+   "pr_auc": {
+    "mean": 0.23384031450782894,
+    "std": 0.006035604086471759
+   },
+   "accuracy": {
+    "mean": 0.7043876548240848,
+    "std": 0.00267307049661372
+   },
+   "balanced_accuracy": {
+    "mean": 0.6877346289211795,
+    "std": 0.0007649748946120008
+   },
+   "precision": {
+    "mean": 0.167080818105087,
+    "std": 0.0009955615624079113
+   },
+   "recall": {
+    "mean": 0.6678751258811682,
+    "std": 0.002946372374285563
+   },
+   "specificity": {
+    "mean": 0.7075941319611907,
+    "std": 0.003131509166318877
+   },
+   "f1": {
+    "mean": 0.26728952949948204,
+    "std": 0.001124963606721806
+   }
+  }
+ },
+ "test": {
+  "xgboost": {
+   "roc_auc": 0.7583133385821448,
+   "gini": 0.5166266771642896,
+   "ks": 0.3867445139429257,
+   "pr_auc": 0.2440728104840595,
+   "brier": 0.19423837165710417,
+   "accuracy": 0.6824707737833927,
+   "balanced_accuracy": 0.691981416343354,
+   "precision": 0.16205680341563022,
+   "recall": 0.7033232628398791,
+   "specificity": 0.6806395698468287,
+   "f1": 0.2634179459133255,
+   "threshold": 0.4801408350467682,
+   "confusion": {
+    "tn": 38482,
+    "fp": 18056,
+    "fn": 1473,
+    "tp": 3492
+   }
+  },
+  "hist_gbm": {
+   "roc_auc": 0.7575599111357059,
+   "gini": 0.5151198222714117,
+   "ks": 0.3850729381378019,
+   "pr_auc": 0.2447248400525518,
+   "brier": 0.19543656100588996,
+   "accuracy": 0.6791863811521389,
+   "balanced_accuracy": 0.6906543138272695,
+   "precision": 0.1607077205882353,
+   "recall": 0.7043303121852971,
+   "specificity": 0.6769783154692419,
+   "f1": 0.2617025257249766,
+   "threshold": 0.4805424972737498,
+   "confusion": {
+    "tn": 38275,
+    "fp": 18263,
+    "fn": 1468,
+    "tp": 3497
+   }
+  },
+  "logistic": {
+   "roc_auc": 0.7316906947450648,
+   "gini": 0.4633813894901295,
+   "ks": 0.3499127555202025,
+   "pr_auc": 0.21172022569220794,
+   "brier": 0.20850647850132267,
+   "accuracy": 0.6781783002455165,
+   "balanced_accuracy": 0.6732953875686529,
+   "precision": 0.15445563012677108,
+   "recall": 0.667472306143001,
+   "specificity": 0.6791184689943047,
+   "f1": 0.2508610574921464,
+   "threshold": 0.5038652025275089,
+   "confusion": {
+    "tn": 38396,
+    "fp": 18142,
+    "fn": 1651,
+    "tp": 3314
+   }
+  },
+  "ensemble": {
+   "roc_auc": 0.758783380440472,
+   "gini": 0.517566760880944,
+   "ks": 0.3879833246393437,
+   "pr_auc": 0.24528668602004988,
+   "brier": 0.06769282611191343,
+   "accuracy": 0.693771035559241,
+   "balanced_accuracy": 0.6935346587739989,
+   "precision": 0.16585553895822291,
+   "recall": 0.6932527693856999,
+   "specificity": 0.6938165481622979,
+   "f1": 0.26767244731316586,
+   "threshold": 0.08111255728252503,
+   "confusion": {
+    "tn": 39227,
+    "fp": 17311,
+    "fn": 1523,
+    "tp": 3442
+   }
+  },
+  "ensemble_max_accuracy_threshold": {
+   "roc_auc": 0.758783380440472,
+   "gini": 0.517566760880944,
+   "ks": 0.3879833246393437,
+   "pr_auc": 0.24528668602004988,
+   "brier": 0.06769282611191343,
+   "accuracy": 0.9184755215192755,
+   "balanced_accuracy": 0.5262064473601105,
+   "precision": 0.4610492845786963,
+   "recall": 0.05840886203423968,
+   "specificity": 0.9940040326859811,
+   "f1": 0.10368251698248122,
+   "threshold": 0.37287450709712466,
+   "confusion": {
+    "tn": 56199,
+    "fp": 339,
+    "fn": 4675,
+    "tp": 290
+   }
+  }
+ },
+ "library_versions": {
+  "python": "3.11.6",
+  "scikit-learn": "1.4.1.post1",
+  "xgboost": "2.0.3",
+  "pandas": "3.0.5",
+  "numpy": "1.26.4"
+ }
+}

@@ -1,0 +1,74 @@
+{\scriptsize
+\begin{longtable}{p{4.3cm} c p{2.0cm} p{3.6cm} p{4.2cm} r}
+\caption{Column inventory -- SME dataset (\texttt{gallios\_sme\_lending\_dataset.csv})}\label{tab:inv_sme_lending}\\
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endfirsthead
+\toprule
+Column & Cat. & Source & Source field(s) & Transformation & Filled \% \\
+\midrule
+\endhead
+\texttt{record\_\allowbreak{}id} & R & all & source key & prefixed with source code (HC-, LT-, LC-, SBA-) & 100.0 \\
+\texttt{use\_\allowbreak{}case} & R & all & -- & constant per file & 100.0 \\
+\texttt{source\_\allowbreak{}dataset} & R & all & -- & constant per file & 100.0 \\
+\texttt{target\_\allowbreak{}default} & R & all & see Table~\ref{tab:targets} & binary label, 1 = default & 100.0 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}province} & P & PBS HIES 2024-25 & province & code$\rightarrow$name; matched on matched enterprise household & 99.7 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}region} & P & PBS HIES 2024-25 & region & 1 urban / 2 rural; matched on matched enterprise household & 99.7 \\
+\texttt{pk\_\allowbreak{}context\_\allowbreak{}\_\allowbreak{}household\_\allowbreak{}size} & P & PBS HIES 2024-25 & roster (1A) & members per household; matched on matched enterprise household & 99.7 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount\_\allowbreak{}approved} & T & SBA 7(a) & GrAppv & USD$\times$280 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount\_\allowbreak{}disbursed} & T & SBA 7(a) & DisbursementGross & USD$\times$280 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}guaranteed\_\allowbreak{}share} & D & SBA 7(a) & SBA\_\allowbreak{}Appv, GrAppv & guaranteed / approved & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}line} & T & SBA 7(a) & RevLineCr & Y/N$\rightarrow$1/0 & 69.1 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}low\_\allowbreak{}doc\_\allowbreak{}program} & T & SBA 7(a) & LowDoc & Y/N$\rightarrow$1/0 & 99.3 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}lender\_\allowbreak{}same\_\allowbreak{}state} & D & SBA 7(a) & State, BankState & equal $\rightarrow$1 & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}approval\_\allowbreak{}fy} & T & SBA 7(a) & ApprovalFY & parsed year & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}annual\_\allowbreak{}revenue} & P & PBS HIES 2024-25 & 11B code 285 & PKR 2024-25 as recorded & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}operating\_\allowbreak{}cost\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 11A codes 201--245 & sum of cost items & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}profit\_\allowbreak{}margin} & P & PBS HIES 2024-25 & 11A/\allowbreak{}11B & (revenue$-$cost)/revenue, clip $[-1,1]$ & 100.0 \\
+\texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}assets\_\allowbreak{}value} & P & PBS HIES 2024-25 & 11 codes 290, 291 & property + equipment value & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}industry\_\allowbreak{}sector\_\allowbreak{}naics2} & T & SBA 7(a) & NAICS & first two digits & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}sector\_\allowbreak{}group} & T & SBA 7(a) & NAICS & 7 sector groups & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}status} & T & SBA 7(a) & NewExist & 1/2$\rightarrow$existing/new & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}age\_\allowbreak{}over\_\allowbreak{}2y} & T & SBA 7(a) & NewExist & existing$\rightarrow$1 & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}employees} & R & SBA 7(a) & NoEmp & as recorded & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}jobs\_\allowbreak{}created} & R & SBA 7(a) & CreateJob & as recorded & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}jobs\_\allowbreak{}retained} & R & SBA 7(a) & RetainedJob & as recorded & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}franchise} & T & SBA 7(a) & FranchiseCode & code $\notin\{0,1\}\rightarrow$1 & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}urban\_\allowbreak{}rural} & T & SBA 7(a) & UrbanRural & code$\rightarrow$label & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}taxes\_\allowbreak{}and\_\allowbreak{}licence\_\allowbreak{}fees\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 11A code 210 & PKR as recorded & 100.0 \\
+\texttt{fbr\_\allowbreak{}\_\allowbreak{}pays\_\allowbreak{}business\_\allowbreak{}taxes} & P & PBS HIES 2024-25 & 11A code 210 & $>$0$\rightarrow$1 & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & F & Lending Club (small business) & issue\_\allowbreak{}d, earliest\_\allowbreak{}cr\_\allowbreak{}line & difference in months & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}open\_\allowbreak{}credit\_\allowbreak{}accounts} & F & Lending Club (small business) & open\_\allowbreak{}acc & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}total\_\allowbreak{}credit\_\allowbreak{}accounts} & F & Lending Club (small business) & total\_\allowbreak{}acc & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}utilization} & F & Lending Club (small business) & revol\_\allowbreak{}util & percent $\rightarrow$ fraction & 99.7 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}balance} & F & Lending Club (small business) & revol\_\allowbreak{}bal & USD$\times$280 & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}credit\_\allowbreak{}limit} & F & Lending Club (small business) & total\_\allowbreak{}rev\_\allowbreak{}hi\_\allowbreak{}lim & USD$\times$280 & 23.8 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}total\_\allowbreak{}outstanding\_\allowbreak{}balance} & F & Lending Club (small business) & tot\_\allowbreak{}cur\_\allowbreak{}bal & USD$\times$280 & 23.8 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}delinquencies\_\allowbreak{}2y} & F & Lending Club (small business) & delinq\_\allowbreak{}2yrs & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}accounts\_\allowbreak{}now\_\allowbreak{}delinquent} & F & Lending Club (small business) & acc\_\allowbreak{}now\_\allowbreak{}delinq & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}months\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}delinquency} & F & Lending Club (small business) & mths\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}delinq & as recorded & 36.3 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}public\_\allowbreak{}records\_\allowbreak{}defaults} & F & Lending Club (small business) & pub\_\allowbreak{}rec & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}months\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}public\_\allowbreak{}record} & F & Lending Club (small business) & mths\_\allowbreak{}since\_\allowbreak{}last\_\allowbreak{}record & as recorded & 7.9 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}collections\_\allowbreak{}12m} & F & Lending Club (small business) & collections\_\allowbreak{}12\_\allowbreak{}mths\_\allowbreak{}ex\_\allowbreak{}med & as recorded & 100.0 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}collection\_\allowbreak{}amount} & F & Lending Club (small business) & tot\_\allowbreak{}coll\_\allowbreak{}amt & USD$\times$280 & 23.8 \\
+\texttt{bureau\_\allowbreak{}\_\allowbreak{}inquiries\_\allowbreak{}6m} & F & Lending Club (small business) & inq\_\allowbreak{}last\_\allowbreak{}6mths & as recorded & 100.0 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}utility\_\allowbreak{}bill\_\allowbreak{}monthly} & P & PBS HIES 2024-25 & 11A code 201 & average monthly (PKR) & 74.1 \\
+\texttt{utility\_\allowbreak{}\_\allowbreak{}utility\_\allowbreak{}to\_\allowbreak{}revenue} & P & PBS HIES 2024-25 & 11A 201, 11B 285 & utility/revenue, clip $[0,1]$ & 74.1 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}storefront} & D & SBA 7(a) & NAICS & trade/food/manufacturing $\rightarrow$1 (rule) & 100.0 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}months\_\allowbreak{}active} & P & PK E-commerce & created\_\allowbreak{}at by vendor & (last$-$first)/30.44 & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}orders\_\allowbreak{}total} & P & PK E-commerce & increment\_\allowbreak{}id by vendor & distinct orders & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}monthly\_\allowbreak{}gmv\_\allowbreak{}pkr\_\allowbreak{}2016\_\allowbreak{}18} & P & PK E-commerce & grand\_\allowbreak{}total by vendor & $\sum$/months (PKR 2016--18) & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}avg\_\allowbreak{}order\_\allowbreak{}value\_\allowbreak{}pkr\_\allowbreak{}2016\_\allowbreak{}18} & P & PK E-commerce & grand\_\allowbreak{}total by vendor & mean (PKR 2016--18) & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}fulfilled\_\allowbreak{}rate} & P & PK E-commerce & status & share fulfilled & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}cancel\_\allowbreak{}rate} & P & PK E-commerce & status & share canceled & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}refund\_\allowbreak{}rate} & P & PK E-commerce & status & share refunded & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}storefront\_\allowbreak{}mobile\_\allowbreak{}wallet\_\allowbreak{}share} & P & PK E-commerce & payment\_\allowbreak{}method & share Easypay/JazzWallet & 34.7 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}owner\_\allowbreak{}sells\_\allowbreak{}on\_\allowbreak{}digital\_\allowbreak{}platform} & P & PBS HIES 2024-25 & 1B s1bq14 & codes 1--3$\rightarrow$1 & 100.0 \\
+\texttt{ecommerce\_\allowbreak{}\_\allowbreak{}owner\_\allowbreak{}digital\_\allowbreak{}platform\_\allowbreak{}income\_\allowbreak{}annual} & P & PBS HIES 2024-25 & 1B s1bq16 & PKR as recorded & 3.1 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}profit\_\allowbreak{}margin} & D & PBS HIES 2024-25 & business profit margin & copy & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & D & Lending Club & bureau credit history & copy & 100.0 \\
+\texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & D & Lending Club & revol\_\allowbreak{}util & copy & 99.7 \\
+\bottomrule
+\end{longtable}
+}

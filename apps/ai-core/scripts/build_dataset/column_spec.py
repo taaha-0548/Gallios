@@ -1,0 +1,265 @@
+"""
+Column-level provenance for every column of the Gallios use-case datasets.
+
+Each entry: column -> (category, source dataset, source field(s), transformation)
+
+Categories
+  R  Real, same borrower, value as recorded in the source (possibly renamed/recoded)
+  T  Real, same borrower, transformed (aggregated / unit or currency conversion / ratio of own fields)
+  P  Matched real record from a PAKISTANI donor (PBS HIES 2024-25 or Pakistan e-commerce)
+  F  Matched real record from a FOREIGN donor (Lending Club small-business borrowers)
+  D  Derived / engineered feature (formula over other columns)
+"""
+
+CATEGORY_LABEL = {
+    "R": "Real (as recorded)",
+    "T": "Real (transformed)",
+    "P": "Matched (Pakistani donor)",
+    "F": "Matched (foreign donor)",
+    "D": "Derived (engineered)",
+}
+
+HC, LT, LC, SBA = "Home Credit", "L\\&T Vehicle", "Lending Club", "SBA 7(a)"
+HIES, PKE = "PBS HIES 2024-25", "PK E-commerce"
+KHC = "$\\times k_{HC}$"
+KLC = "$\\times k_{LC}$"
+XINR = "INR$\\times$3.3"
+XUSD = "USD$\\times$280"
+SHARE = "share of HIES income $\\times$ anchor PKR income"
+
+META = {
+    "record_id": ("R", "all", "source key", "prefixed with source code (HC-, LT-, LC-, SBA-)"),
+    "use_case": ("R", "all", "--", "constant per file"),
+    "source_dataset": ("R", "all", "--", "constant per file"),
+    "target_default": ("R", "all", "see Table~\\ref{tab:targets}", "binary label, 1 = default"),
+}
+
+
+def _pk_context(key):
+    return {
+        "pk_context__province": ("P", HIES, "province", f"code$\\rightarrow$name; matched on {key}"),
+        "pk_context__region": ("P", HIES, "region", f"1 urban / 2 rural; matched on {key}"),
+        "pk_context__household_size": ("P", HIES, "roster (1A)", f"members per household; matched on {key}"),
+    }
+
+
+def _lc_bureau(cat, src, fx):
+    t = "T" if cat == "R" else cat  # transformed fields
+    return {
+        "bureau__credit_history_months": (t, src, "issue\\_d, earliest\\_cr\\_line", "difference in months"),
+        "bureau__open_credit_accounts": (cat, src, "open\\_acc", "as recorded"),
+        "bureau__total_credit_accounts": (cat, src, "total\\_acc", "as recorded"),
+        "bureau__revolving_utilization": (t, src, "revol\\_util", "percent $\\rightarrow$ fraction"),
+        "bureau__revolving_balance": (t, src, "revol\\_bal", fx),
+        "bureau__revolving_credit_limit": (t, src, "total\\_rev\\_hi\\_lim", fx),
+        "bureau__total_outstanding_balance": (t, src, "tot\\_cur\\_bal", fx),
+        "bureau__delinquencies_2y": (cat, src, "delinq\\_2yrs", "as recorded"),
+        "bureau__accounts_now_delinquent": (cat, src, "acc\\_now\\_delinq", "as recorded"),
+        "bureau__months_since_last_delinquency": (cat, src, "mths\\_since\\_last\\_delinq", "as recorded"),
+        "bureau__public_records_defaults": (cat, src, "pub\\_rec", "as recorded"),
+        "bureau__months_since_last_public_record": (cat, src, "mths\\_since\\_last\\_record", "as recorded"),
+        "bureau__collections_12m": (cat, src, "collections\\_12\\_mths\\_ex\\_med", "as recorded"),
+        "bureau__collection_amount": (t, src, "tot\\_coll\\_amt", fx),
+        "bureau__inquiries_6m": (cat, src, "inq\\_last\\_6mths", "as recorded"),
+    }
+
+
+BNPL = {
+    "banking__monthly_income": ("T", HC, "AMT\\_INCOME\\_TOTAL", f"$/12$, {KHC} (PKR calibration)"),
+    "banking__income_type": ("R", HC, "NAME\\_INCOME\\_TYPE", "as recorded"),
+    "banking__employment_years": ("T", HC, "DAYS\\_EMPLOYED", "$-$days/365.25; sentinel 365243$\\rightarrow$NA"),
+    "banking__occupation": ("R", HC, "OCCUPATION\\_TYPE", "as recorded"),
+    "banking__organization_type": ("R", HC, "ORGANIZATION\\_TYPE", "as recorded"),
+    "banking__age_years": ("T", HC, "DAYS\\_BIRTH", "$-$days/365.25"),
+    "banking__education": ("R", HC, "NAME\\_EDUCATION\\_TYPE", "as recorded"),
+    "banking__family_status": ("R", HC, "NAME\\_FAMILY\\_STATUS", "as recorded"),
+    "banking__children_count": ("R", HC, "CNT\\_CHILDREN", "as recorded"),
+    "banking__owns_car": ("T", HC, "FLAG\\_OWN\\_CAR", "Y/N$\\rightarrow$1/0"),
+    "banking__owns_realty": ("T", HC, "FLAG\\_OWN\\_REALTY", "Y/N$\\rightarrow$1/0"),
+    "banking__requested_amount": ("T", HC, "AMT\\_CREDIT", KHC),
+    "banking__goods_price": ("T", HC, "AMT\\_GOODS\\_PRICE", KHC),
+    "banking__requested_instalment": ("T", HC, "AMT\\_ANNUITY", KHC),
+    "banking__contract_type": ("R", HC, "NAME\\_CONTRACT\\_TYPE", "as recorded"),
+    "banking__instalment_to_income": ("D", HC, "AMT\\_ANNUITY, AMT\\_INCOME\\_TOTAL", "annuity / monthly income"),
+    "banking__card_avg_balance_12m": ("T", HC, "credit\\_card\\_balance.AMT\\_BALANCE", f"mean over last 12 months, {KHC}"),
+    "banking__card_credit_limit": ("T", HC, "AMT\\_CREDIT\\_LIMIT\\_ACTUAL", f"max over 12 months, {KHC}"),
+    "banking__card_avg_utilization_12m": ("T", HC, "AMT\\_BALANCE, credit limit", "mean monthly balance/limit"),
+    "banking__card_min_due_avg": ("T", HC, "AMT\\_INST\\_MIN\\_REGULARITY", f"mean, {KHC}"),
+    "banking__card_min_due_met_rate": ("T", HC, "AMT\\_PAYMENT\\_CURRENT", "share of months paid $\\geq$ minimum"),
+    "banking__card_dpd_months_12m": ("T", HC, "SK\\_DPD", "months with DPD$>$0"),
+    "banking__card_avg_atm_drawings": ("T", HC, "AMT\\_DRAWINGS\\_ATM\\_CURRENT", f"mean, {KHC}"),
+    "banking__instalments_count": ("T", HC, "installments\\_payments", "count of instalments"),
+    "banking__instalment_late_rate": ("T", HC, "DAYS\\_ENTRY\\_PAYMENT, DAYS\\_INSTALMENT", "share paid after due date"),
+    "banking__instalment_avg_days_late": ("T", HC, "same", "mean $\\max(0,\\text{paid}-\\text{due})$ days"),
+    "banking__instalment_underpaid_rate": ("T", HC, "AMT\\_PAYMENT, AMT\\_INSTALMENT", "share paid $<$99\\% of due"),
+    "banking__instalment_paid_to_due_ratio": ("T", HC, "same", "$\\sum$paid / $\\sum$due"),
+    "banking__pos_loans_count": ("T", HC, "POS\\_CASH\\_balance.SK\\_ID\\_PREV", "distinct POS loans"),
+    "banking__pos_dpd_months": ("T", HC, "SK\\_DPD\\_DEF", "months with DPD$>$0"),
+    "banking__prev_applications": ("T", HC, "previous\\_application", "count"),
+    "banking__prev_refusal_rate": ("T", HC, "NAME\\_CONTRACT\\_STATUS", "share Refused"),
+    "banking__prev_pos_share": ("T", HC, "NAME\\_PORTFOLIO", "share POS"),
+    "bureau__tradelines_total": ("T", HC, "bureau.SK\\_ID\\_BUREAU", "count"),
+    "bureau__tradelines_active": ("T", HC, "CREDIT\\_ACTIVE", "count Active"),
+    "bureau__credit_history_months": ("T", HC, "DAYS\\_CREDIT", "$-\\min$/30.44"),
+    "bureau__new_credit_6m": ("T", HC, "DAYS\\_CREDIT", "tradelines opened in last 180 days"),
+    "bureau__max_days_overdue": ("T", HC, "CREDIT\\_DAY\\_OVERDUE", "max"),
+    "bureau__late_months_24m": ("T", HC, "bureau\\_balance.STATUS", "months with status 1--5 (last 24)"),
+    "bureau__severe_late_months_24m": ("T", HC, "bureau\\_balance.STATUS", "months with status 3--5 (last 24)"),
+    "bureau__prolongations": ("T", HC, "CNT\\_CREDIT\\_PROLONG", "sum"),
+    "bureau__bad_debt_accounts": ("T", HC, "CREDIT\\_ACTIVE", "count Bad debt"),
+    "bureau__active_utilization": ("T", HC, "AMT\\_CREDIT\\_SUM\\_DEBT/SUM", "active debt / active limit"),
+    "bureau__max_overdue_amount": ("T", HC, "AMT\\_CREDIT\\_MAX\\_OVERDUE", f"max, {KHC}"),
+    "bureau__active_outstanding": ("T", HC, "AMT\\_CREDIT\\_SUM\\_DEBT", f"sum over active, {KHC}"),
+    "bureau__active_credit_limit": ("T", HC, "AMT\\_CREDIT\\_SUM", f"sum over active, {KHC}"),
+    "bureau__active_overdue_amount": ("T", HC, "AMT\\_CREDIT\\_SUM\\_OVERDUE", f"sum over active, {KHC}"),
+    "bureau__inquiries_1m": ("R", HC, "AMT\\_REQ\\_CREDIT\\_BUREAU\\_MON", "as recorded"),
+    "bureau__inquiries_3m": ("R", HC, "AMT\\_REQ\\_CREDIT\\_BUREAU\\_QRT", "as recorded"),
+    "bureau__inquiries_12m": ("R", HC, "AMT\\_REQ\\_CREDIT\\_BUREAU\\_YEAR", "as recorded"),
+    "bureau__external_score_1": ("R", HC, "EXT\\_SOURCE\\_1", "as recorded (provider-normalised to [0,1])"),
+    "bureau__external_score_2": ("R", HC, "EXT\\_SOURCE\\_2", "as recorded (provider-normalised to [0,1])"),
+    "bureau__external_score_3": ("R", HC, "EXT\\_SOURCE\\_3", "as recorded (provider-normalised to [0,1])"),
+    "telco__mobile_reachable": ("R", HC, "FLAG\\_CONT\\_MOBILE", "as recorded"),
+    "telco__work_phone_flag": ("R", HC, "FLAG\\_WORK\\_PHONE", "as recorded"),
+    "telco__home_phone_flag": ("R", HC, "FLAG\\_PHONE", "as recorded"),
+    "telco__email_flag": ("R", HC, "FLAG\\_EMAIL", "as recorded"),
+    "telco__months_since_device_change": ("T", HC, "DAYS\\_LAST\\_PHONE\\_CHANGE", "$-$days/30.44"),
+    "telco__mobile_charges_monthly": ("P", HIES, "6D item 083001", f"annual/12, {SHARE}"),
+    "telco__internet_charges_monthly": ("P", HIES, "6D item 083002", f"annual/12, {SHARE}"),
+    "telco__smartphone_owner": ("P", HIES, "2C s2cq02", "any member owns smartphone"),
+    "telco__phones_in_household": ("P", HIES, "2C s2cq02", "members owning a phone"),
+    "telco__internet_user_share": ("P", HIES, "2C s2cq05", "share of members using internet"),
+    "wallet__has_mobile_money_account": ("P", HIES, "2C s2cq15", "any member Easypaisa/JazzCash (2,3)"),
+    "wallet__has_bank_account": ("P", HIES, "2C s2cq15", "any member bank account (1,3)"),
+    "wallet__online_shopper": ("P", HIES, "2C s2cq111--118", "any online purchase"),
+    "wallet__pays_online_with_mobile_money": ("P", HIES, "2C s2cq114", "paid online by mobile money"),
+    "wallet__committee_contribution_annual": ("P", HIES, "8A code 831", SHARE),
+    "wallet__committee_payout_annual": ("P", HIES, "8A code 801", SHARE),
+    "wallet__online_orders_total": ("P", PKE, "increment\\_id", "distinct orders per customer"),
+    "wallet__online_months_active": ("P", PKE, "created\\_at", "(last$-$first)/30.44, $\\geq$1"),
+    "wallet__online_spend_monthly_pkr_2016_18": ("P", PKE, "grand\\_total", "$\\sum$/months active (PKR 2016--18)"),
+    "wallet__avg_order_value_pkr_2016_18": ("P", PKE, "grand\\_total", "mean (PKR 2016--18)"),
+    "wallet__mobile_wallet_payment_share": ("P", PKE, "payment\\_method", "share Easypay/JazzWallet/vouchers"),
+    "wallet__cash_on_delivery_share": ("P", PKE, "payment\\_method", "share COD"),
+    "wallet__card_bank_payment_share": ("P", PKE, "payment\\_method", "share card / bank gateway"),
+    "wallet__order_fulfilled_rate": ("P", PKE, "status", "share complete/received/paid/closed"),
+    "wallet__order_cancel_rate": ("P", PKE, "status", "share canceled"),
+    "wallet__order_refund_rate": ("P", PKE, "status", "share refunded"),
+    "derived__dbr": ("D", HC, "AMT\\_ANNUITY, card min due, income", "(annuity + card min due) / monthly income"),
+    "derived__credit_utilization": ("D", HC, "card / bureau utilisation", "card utilisation, else bureau active utilisation"),
+    "derived__cash_flow_stability": ("D", HC, "derived\\_\\_dbr", "$1-\\mathrm{clip}(\\mathrm{dbr},0,1)$"),
+    "derived__credit_history_length": ("D", HC, "bureau credit history", "copy of bureau credit history (months)"),
+    **_pk_context("monthly income percentile"),
+}
+
+CAR = {
+    "banking__employment_type": ("R", LT, "Employment.Type", "missing$\\rightarrow$Unknown"),
+    "banking__age_years": ("T", LT, "Date.of.Birth, DisbursalDate", "age at disbursal (years)"),
+    "banking__loan_amount": ("T", LT, "disbursed\\_amount", XINR),
+    "banking__vehicle_asset_cost": ("T", LT, "asset\\_cost", XINR),
+    "banking__loan_to_value": ("T", LT, "ltv", "percent$\\rightarrow$fraction"),
+    "banking__down_payment_ratio": ("D", LT, "disbursed\\_amount, asset\\_cost", "$1-$loan/asset"),
+    "banking__cnic_on_file": ("R", LT, "Aadhar\\_flag", "national-ID flag (renamed)"),
+    "banking__driving_licence_on_file": ("R", LT, "Driving\\_flag", "as recorded"),
+    "banking__passport_on_file": ("R", LT, "Passport\\_flag", "as recorded"),
+    "banking__mobile_on_file": ("R", LT, "MobileNo\\_Avl\\_Flag", "as recorded"),
+    "banking__manufacturer_id": ("R", LT, "manufacturer\\_id", "as recorded (categorical id)"),
+    "banking__disbursal_month": ("T", LT, "DisbursalDate", "month number"),
+    "bureau__bureau_score": ("R", LT, "PERFORM\\_CNS.SCORE", "as recorded"),
+    "bureau__bureau_score_band": ("R", LT, "PERFORM\\_CNS.SCORE.DESCRIPTION", "as recorded"),
+    "bureau__tradelines_total": ("T", LT, "PRI/SEC.NO.OF.ACCTS", "primary + secondary"),
+    "bureau__tradelines_active": ("T", LT, "PRI/SEC.ACTIVE.ACCTS", "primary + secondary"),
+    "bureau__tradelines_overdue": ("T", LT, "PRI/SEC.OVERDUE.ACCTS", "primary + secondary"),
+    "bureau__secured_tradelines_total": ("R", LT, "SEC.NO.OF.ACCTS", "as recorded"),
+    "bureau__outstanding_balance": ("T", LT, "PRI/SEC.CURRENT.BALANCE", f"sum, {XINR}"),
+    "bureau__sanctioned_limit": ("T", LT, "PRI/SEC.SANCTIONED.AMOUNT", f"sum, {XINR}"),
+    "bureau__monthly_instalments": ("T", LT, "PRIMARY/SEC.INSTAL.AMT", f"sum, {XINR}"),
+    "bureau__new_accounts_6m": ("R", LT, "NEW.ACCTS.IN.LAST.SIX.MONTHS", "as recorded"),
+    "bureau__delinquent_accounts_6m": ("R", LT, "DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS", "as recorded"),
+    "bureau__avg_account_age_months": ("T", LT, "AVERAGE.ACCT.AGE", "``Xyrs Ymon''$\\rightarrow$months"),
+    "bureau__credit_history_months": ("T", LT, "CREDIT.HISTORY.LENGTH", "``Xyrs Ymon''$\\rightarrow$months"),
+    "bureau__inquiries_total": ("R", LT, "NO.OF\\_INQUIRIES", "as recorded"),
+    "bureau__utilization": ("D", LT, "balance, sanctioned", "outstanding$^+$/sanctioned"),
+    "fbr__ntn_registered": ("R", LT, "PAN\\_flag", "tax-ID flag (PAN$\\approx$NTN)"),
+    "fbr__voter_registration_on_file": ("R", LT, "VoterID\\_flag", "as recorded"),
+    "derived__car_ltv": ("D", LT, "ltv", "copy of loan\\_to\\_value"),
+    "derived__credit_utilization": ("D", LT, "bureau utilization", "copy"),
+    "derived__credit_history_length": ("D", LT, "bureau credit history", "copy"),
+    **_pk_context("vehicle cost percentile"),
+}
+
+HOME = {
+    "banking__monthly_income": ("T", LC, "annual\\_inc", f"$/12$, {KLC} (PKR calibration)"),
+    "banking__employment_years": ("T", LC, "emp\\_length", "text$\\rightarrow$years"),
+    "banking__home_ownership": ("R", LC, "home\\_ownership", "as recorded"),
+    "banking__loan_purpose": ("R", LC, "purpose", "as recorded (house / home\\_improvement)"),
+    "banking__loan_amount": ("T", LC, "loan\\_amnt", KLC),
+    "banking__loan_term_months": ("T", LC, "term", "text$\\rightarrow$months"),
+    "banking__monthly_instalment": ("T", LC, "installment", KLC),
+    "banking__instalment_to_income": ("D", LC, "installment, annual\\_inc", "instalment / monthly income"),
+    **_lc_bureau("R", LC, KLC),
+    "bureau__debt_to_income_ratio": ("T", LC, "dti", "percent$\\rightarrow$fraction"),
+    "fbr__declared_annual_income": ("T", LC, "annual\\_inc", KLC),
+    "fbr__income_verification_status": ("R", LC, "verification\\_status", "as recorded"),
+    "fbr__income_verified": ("T", LC, "verification\\_status", "$\\neq$ Not Verified $\\rightarrow$1"),
+    "utility__electricity_bill_monthly": ("P", HIES, "6C item 045101", SHARE),
+    "utility__gas_bill_monthly": ("P", HIES, "6C item 045201", SHARE),
+    "utility__water_bill_monthly": ("P", HIES, "6C item 044101", SHARE),
+    "utility__has_gas_connection": ("P", HIES, "6C item 045201", "gas bill $>$0"),
+    "utility__total_bills_to_income": ("P", HIES, "6C items, income", "HIES bills / HIES income"),
+    "investment__savings_total": ("P", HIES, "9B code 951", SHARE),
+    "investment__profit_on_savings_annual": ("P", HIES, "9B code 953", SHARE),
+    "investment__gold_jewellery_value": ("P", HIES, "9B code 955", SHARE),
+    "investment__securities_value": ("P", HIES, "9B code 958", SHARE),
+    "investment__dividends_annual": ("P", HIES, "9B code 960", SHARE),
+    "investment__has_securities": ("P", HIES, "9B code 958", "securities $>$0"),
+    "derived__dbr": ("D", LC, "dti, installment, annual\\_inc", "dti + instalment/income"),
+    "derived__asset_coverage": ("D", f"{LC}+{HIES}", "savings, gold, securities, loan", "(savings+gold+securities)/loan"),
+    "derived__credit_history_length": ("D", LC, "bureau credit history", "copy"),
+    "derived__credit_utilization": ("D", LC, "revol\\_util", "copy of revolving utilisation"),
+    **_pk_context("monthly income percentile"),
+}
+
+SME = {
+    "banking__loan_amount_approved": ("T", SBA, "GrAppv", XUSD),
+    "banking__loan_amount_disbursed": ("T", SBA, "DisbursementGross", XUSD),
+    "banking__guaranteed_share": ("D", SBA, "SBA\\_Appv, GrAppv", "guaranteed / approved"),
+    "banking__revolving_line": ("T", SBA, "RevLineCr", "Y/N$\\rightarrow$1/0"),
+    "banking__low_doc_program": ("T", SBA, "LowDoc", "Y/N$\\rightarrow$1/0"),
+    "banking__lender_same_state": ("D", SBA, "State, BankState", "equal $\\rightarrow$1"),
+    "banking__approval_fy": ("T", SBA, "ApprovalFY", "parsed year"),
+    "banking__business_annual_revenue": ("P", HIES, "11B code 285", "PKR 2024-25 as recorded"),
+    "banking__business_operating_cost_annual": ("P", HIES, "11A codes 201--245", "sum of cost items"),
+    "banking__business_profit_margin": ("P", HIES, "11A/11B", "(revenue$-$cost)/revenue, clip $[-1,1]$"),
+    "banking__business_assets_value": ("P", HIES, "11 codes 290, 291", "property + equipment value"),
+    "fbr__industry_sector_naics2": ("T", SBA, "NAICS", "first two digits"),
+    "fbr__sector_group": ("T", SBA, "NAICS", "7 sector groups"),
+    "fbr__business_status": ("T", SBA, "NewExist", "1/2$\\rightarrow$existing/new"),
+    "fbr__business_age_over_2y": ("T", SBA, "NewExist", "existing$\\rightarrow$1"),
+    "fbr__employees": ("R", SBA, "NoEmp", "as recorded"),
+    "fbr__jobs_created": ("R", SBA, "CreateJob", "as recorded"),
+    "fbr__jobs_retained": ("R", SBA, "RetainedJob", "as recorded"),
+    "fbr__franchise": ("T", SBA, "FranchiseCode", "code $\\notin\\{0,1\\}\\rightarrow$1"),
+    "fbr__urban_rural": ("T", SBA, "UrbanRural", "code$\\rightarrow$label"),
+    "fbr__taxes_and_licence_fees_annual": ("P", HIES, "11A code 210", "PKR as recorded"),
+    "fbr__pays_business_taxes": ("P", HIES, "11A code 210", "$>$0$\\rightarrow$1"),
+    "utility__business_utility_bill_monthly": ("P", HIES, "11A code 201", "average monthly (PKR)"),
+    "utility__utility_to_revenue": ("P", HIES, "11A 201, 11B 285", "utility/revenue, clip $[0,1]$"),
+    "ecommerce__has_storefront": ("D", SBA, "NAICS", "trade/food/manufacturing $\\rightarrow$1 (rule)"),
+    "ecommerce__storefront_months_active": ("P", PKE, "created\\_at by vendor", "(last$-$first)/30.44"),
+    "ecommerce__storefront_orders_total": ("P", PKE, "increment\\_id by vendor", "distinct orders"),
+    "ecommerce__storefront_monthly_gmv_pkr_2016_18": ("P", PKE, "grand\\_total by vendor", "$\\sum$/months (PKR 2016--18)"),
+    "ecommerce__storefront_avg_order_value_pkr_2016_18": ("P", PKE, "grand\\_total by vendor", "mean (PKR 2016--18)"),
+    "ecommerce__storefront_fulfilled_rate": ("P", PKE, "status", "share fulfilled"),
+    "ecommerce__storefront_cancel_rate": ("P", PKE, "status", "share canceled"),
+    "ecommerce__storefront_refund_rate": ("P", PKE, "status", "share refunded"),
+    "ecommerce__storefront_mobile_wallet_share": ("P", PKE, "payment\\_method", "share Easypay/JazzWallet"),
+    "ecommerce__owner_sells_on_digital_platform": ("P", HIES, "1B s1bq14", "codes 1--3$\\rightarrow$1"),
+    "ecommerce__owner_digital_platform_income_annual": ("P", HIES, "1B s1bq16", "PKR as recorded"),
+    **_lc_bureau("F", f"{LC} (small business)", XUSD),
+    "derived__profit_margin": ("D", HIES, "business profit margin", "copy"),
+    "derived__credit_history_length": ("D", LC, "bureau credit history", "copy"),
+    "derived__credit_utilization": ("D", LC, "revol\\_util", "copy"),
+    **_pk_context("matched enterprise household"),
+}
+
+SPEC = {"bnpl": BNPL, "car_loan": CAR, "home_loan": HOME, "sme_lending": SME}

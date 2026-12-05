@@ -20,7 +20,7 @@ def test_manifest_matches_every_committed_model():
 def test_models_endpoint():
     res = TestClient(app).get("/models")
     assert res.status_code == 200
-    assert all(m["intact"] and m["model_variant"].endswith("_v1") for m in res.json()["models"])
+    assert all(m["intact"] and m["model_variant"].endswith("_ml_v4") for m in res.json()["models"])
 
 
 def test_tampered_model_is_refused(monkeypatch):

@@ -1,0 +1,5 @@
+use_case,rows,columns,default_rate
+bnpl,307511,95,0.0807
+car_loan,233154,43,0.2171
+home_loan,15357,55,0.1903
+sme_lending,897167,66,0.1756

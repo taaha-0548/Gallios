@@ -1,0 +1,18 @@
+\begin{table*}[!t]
+\centering
+\caption{ROC-AUC of each base learner, the unweighted average (soft vote) and the stacked ensemble. CV: mean$\pm$s.d.\ over 5 stratified folds of the 80\% training split. Test: untouched 20\% split.}
+\label{tab:model_cv}
+\footnotesize
+\begin{tabular}{l rrrrr rrrr}
+\toprule
+ & \multicolumn{5}{c}{5-fold CV AUC} & \multicolumn{4}{c}{Test AUC} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-10}
+Use case & XGBoost & HistGBM & Logistic & Soft vote & Stacked & XGBoost & HistGBM & Logistic & Stacked \\
+\midrule
+BNPL & 0.772$\pm$0.003 & 0.770$\pm$0.003 & 0.756$\pm$0.003 & 0.771$\pm$0.003 & 0.772$\pm$0.003 & 0.778 & 0.775 & 0.759 & \textbf{0.778} \\
+Car loan & 0.648$\pm$0.001 & 0.646$\pm$0.002 & 0.627$\pm$0.003 & 0.646$\pm$0.002 & 0.648$\pm$0.001 & 0.645 & 0.644 & 0.621 & \textbf{0.645} \\
+Home loan & 0.721$\pm$0.016 & 0.716$\pm$0.015 & 0.708$\pm$0.012 & 0.722$\pm$0.015 & 0.722$\pm$0.015 & 0.703 & 0.693 & 0.694 & \textbf{0.703} \\
+SME & 0.832$\pm$0.002 & 0.831$\pm$0.002 & 0.729$\pm$0.001 & 0.824$\pm$0.002 & 0.832$\pm$0.002 & 0.832 & 0.832 & 0.730 & \textbf{0.832} \\
+\bottomrule
+\end{tabular}
+\end{table*}

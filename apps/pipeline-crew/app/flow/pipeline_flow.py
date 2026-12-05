@@ -52,6 +52,14 @@ from app.schemas import (
 
 log = logging.getLogger(__name__)
 
+# riskAssessment.flags raised by AI Core's model-input diagnostics -> manual-review reason codes.
+# model_input_out_of_range: the scoring engine fell back to the rules because the PCA input monitor rejected the input.
+MODEL_REVIEW_FLAGS = {
+    "model_out_of_distribution": "MODEL_OUT_OF_DISTRIBUTION",
+    "model_input_out_of_range": "MODEL_OUT_OF_DISTRIBUTION",
+    "model_low_input_coverage": "MODEL_LOW_INPUT_COVERAGE",
+}
+
 
 @dataclass
 class PipelineAgents:
@@ -265,6 +273,12 @@ class CreditPipelineFlow(Flow[PipelineState]):
         if isinstance(score, (int, float)):
             metrics.CREDIT_SCORE.labels(use_case=use_case).observe(score)
         metrics.DECISIONS.labels(use_case=use_case, risk_segment=str(ra.get("riskSegment", "unknown"))).inc()
+        # AI Core model-input diagnostics (PCA out-of-distribution / low input coverage): the score was
+        # produced on an applicant profile unlike the training data, so a human confirms the decision.
+        flags = {str(f) for f in (ra.get("flags") or [])}
+        for flag, reason in MODEL_REVIEW_FLAGS.items():
+            if flag in flags:
+                self.state.manual_review_reasons.append(reason)
         reasons = list(dict.fromkeys(self.state.manual_review_reasons))
         self.state.manual_review_reasons = reasons
         self.state.status = PipelineStatus.MANUAL_REVIEW if reasons else PipelineStatus.COMPLETED

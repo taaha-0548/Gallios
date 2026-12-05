@@ -42,7 +42,7 @@ def default_mode(monkeypatch):
 # ── the model itself ──────────────────────────────────────────────────────────
 
 def test_score_calibration_is_anchored_at_the_population_odds():
-    pdo = inference.load_model_bundle("car_loan")["pdo"]
+    pdo = inference._DEFAULT_PDO                    # stacked-ensemble bundles anchor their threshold instead (560)
     p_population = 1.0 / (1.0 + pdo["base_odds"])
     assert probability_to_score(p_population, pdo) == 600
     assert probability_to_score(0.02, pdo) > probability_to_score(0.10, pdo)          # riskier, lower score
@@ -64,9 +64,10 @@ def test_model_ignores_the_currency_of_the_amounts():
 
 @needs_fixtures
 def test_a_heavier_debt_burden_lowers_the_score():
-    base = golden("car_loan")
-    light = predict_risk_and_score("car_loan", with_loan(base, declaredMonthlyIncomePKR=300_000, requestedAmountPKR=600_000, requestedTenureMonths=36))
-    heavy = predict_risk_and_score("car_loan", with_loan(base, declaredMonthlyIncomePKR=300_000, requestedAmountPKR=6_000_000, requestedTenureMonths=36))
+    # home loan: the car model has no income-based input (the L&T book records no income)
+    base = golden("home_loan")
+    light = predict_risk_and_score("home_loan", with_loan(base, declaredMonthlyIncomePKR=600_000, requestedAmountPKR=3_000_000, requestedTenureMonths=240))
+    heavy = predict_risk_and_score("home_loan", with_loan(base, declaredMonthlyIncomePKR=600_000, requestedAmountPKR=60_000_000, requestedTenureMonths=240))
     assert heavy["entities"]["dbr"] > light["entities"]["dbr"]
     assert heavy["creditScore"] < light["creditScore"]
 

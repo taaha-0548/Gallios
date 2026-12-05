@@ -1,0 +1,34 @@
+{\scriptsize
+\begin{longtable}{l p{4.6cm} p{4.6cm} r p{2.6cm}}
+\caption{Near-duplicate numeric column pairs ($|\rho_S|\geq0.98$, Spearman, 50{,}000-row sample). Keep one column of each pair when training.}\label{tab:redundancy}\\
+\toprule
+Use case & Column A & Column B & $\rho_S$ & Reason \\
+\midrule
+\endfirsthead
+\toprule
+Use case & Column A & Column B & $\rho_S$ & Reason \\
+\midrule
+\endhead
+BNPL & \texttt{banking\_\allowbreak{}\_\allowbreak{}monthly\_\allowbreak{}income} & \texttt{wallet\_\allowbreak{}\_\allowbreak{}online\_\allowbreak{}spend\_\allowbreak{}monthly\_\allowbreak{}pkr\_\allowbreak{}2016\_\allowbreak{}18} & 0.998 & matching key \\
+BNPL & \texttt{banking\_\allowbreak{}\_\allowbreak{}requested\_\allowbreak{}amount} & \texttt{banking\_\allowbreak{}\_\allowbreak{}goods\_\allowbreak{}price} & 0.985 & same source quantity \\
+BNPL & \texttt{banking\_\allowbreak{}\_\allowbreak{}card\_\allowbreak{}avg\_\allowbreak{}utilization\_\allowbreak{}12m} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & 1.000 & copy \\
+BNPL & \texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & 1.000 & copy \\
+Car loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}to\_\allowbreak{}value} & \texttt{banking\_\allowbreak{}\_\allowbreak{}down\_\allowbreak{}payment\_\allowbreak{}ratio} & -0.992 & same source quantity \\
+Car loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}to\_\allowbreak{}value} & \texttt{derived\_\allowbreak{}\_\allowbreak{}car\_\allowbreak{}ltv} & 1.000 & copy \\
+Car loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}down\_\allowbreak{}payment\_\allowbreak{}ratio} & \texttt{derived\_\allowbreak{}\_\allowbreak{}car\_\allowbreak{}ltv} & -0.992 & copy \\
+Car loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}avg\_\allowbreak{}account\_\allowbreak{}age\_\allowbreak{}months} & \texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & 0.981 & same source quantity \\
+Car loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}avg\_\allowbreak{}account\_\allowbreak{}age\_\allowbreak{}months} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & 0.981 & copy \\
+Car loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & 1.000 & copy \\
+Car loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}utilization} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & 1.000 & copy \\
+Home loan & \texttt{banking\_\allowbreak{}\_\allowbreak{}monthly\_\allowbreak{}income} & \texttt{fbr\_\allowbreak{}\_\allowbreak{}declared\_\allowbreak{}annual\_\allowbreak{}income} & 1.000 & same source quantity \\
+Home loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & 1.000 & copy \\
+Home loan & \texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}utilization} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & 1.000 & copy \\
+Home loan & \texttt{investment\_\allowbreak{}\_\allowbreak{}securities\_\allowbreak{}value} & \texttt{investment\_\allowbreak{}\_\allowbreak{}has\_\allowbreak{}securities} & 1.000 & same source quantity \\
+SME & \texttt{banking\_\allowbreak{}\_\allowbreak{}loan\_\allowbreak{}amount\_\allowbreak{}approved} & \texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}annual\_\allowbreak{}revenue} & 0.999 & matching key \\
+SME & \texttt{banking\_\allowbreak{}\_\allowbreak{}business\_\allowbreak{}profit\_\allowbreak{}margin} & \texttt{derived\_\allowbreak{}\_\allowbreak{}profit\_\allowbreak{}margin} & 1.000 & copy \\
+SME & \texttt{fbr\_\allowbreak{}\_\allowbreak{}taxes\_\allowbreak{}and\_\allowbreak{}licence\_\allowbreak{}fees\_\allowbreak{}annual} & \texttt{fbr\_\allowbreak{}\_\allowbreak{}pays\_\allowbreak{}business\_\allowbreak{}taxes} & 1.000 & same source quantity \\
+SME & \texttt{bureau\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}months} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}history\_\allowbreak{}length} & 1.000 & copy \\
+SME & \texttt{bureau\_\allowbreak{}\_\allowbreak{}revolving\_\allowbreak{}utilization} & \texttt{derived\_\allowbreak{}\_\allowbreak{}credit\_\allowbreak{}utilization} & 1.000 & copy \\
+\bottomrule
+\end{longtable}
+}
