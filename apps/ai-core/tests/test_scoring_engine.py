@@ -15,7 +15,8 @@ from app.ml import inference
 from app.ml.inference import predict_risk_and_score, probability_to_score
 from app.scoring import engine
 
-FIXTURES = Path(__file__).resolve().parents[3] / "packages" / "fixtures" / "aggregated"
+FIXTURES = next((d / "packages" / "fixtures" / "aggregated" for d in Path(__file__).resolve().parents
+                 if (d / "packages" / "fixtures" / "aggregated").exists()), Path("/nonexistent"))
 needs_fixtures = pytest.mark.skipif(not FIXTURES.exists(), reason="golden fixtures not available")
 
 

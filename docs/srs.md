@@ -350,22 +350,22 @@ USE_CASE_CONFIG = {
     "bnpl": {
         "domains": ["banking", "wallet", "bureau", "telco"],
         "rules_variant": "bnpl",
-        "model_variant": "bnpl_v1",
+        "model_variant": "bnpl_ml_v4",
     },
     "car_loan": {
         "domains": ["banking", "bureau", "fbr"],
         "rules_variant": "car_loan",
-        "model_variant": "car_loan_v1",
+        "model_variant": "car_loan_ml_v4",
     },
     "home_loan": {
         "domains": ["banking", "bureau", "fbr", "utility", "investment"],
         "rules_variant": "home_loan",
-        "model_variant": "home_loan_v1",
+        "model_variant": "home_loan_ml_v4",
     },
     "sme_lending": {
         "domains": ["banking", "bureau", "fbr", "ecommerce", "utility"],
         "rules_variant": "sme_lending",
-        "model_variant": "sme_lending_v1",
+        "model_variant": "sme_lending_ml_v4",
     },
 }
 ```

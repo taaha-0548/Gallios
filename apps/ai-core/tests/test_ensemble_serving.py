@@ -9,7 +9,9 @@ import pytest
 from app.ml import inference
 from app.ml.feature_mapper import SERVING_FEATURES, payload_to_row
 
-FIXTURES = Path(__file__).resolve().parents[3] / "packages" / "fixtures" / "aggregated"
+FIXTURES = next((d / "packages" / "fixtures" / "aggregated" for d in Path(__file__).resolve().parents
+                 if (d / "packages" / "fixtures" / "aggregated").exists()), Path("/nonexistent"))
+pytestmark = pytest.mark.skipif(not FIXTURES.exists(), reason="golden fixtures not available (e.g. in the service image)")
 USE_CASES = ["bnpl", "car_loan", "home_loan", "sme_lending"]
 
 LOAN = {
