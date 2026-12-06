@@ -16,6 +16,7 @@ Score → segment thresholds:
 """
 
 from typing import Dict, Any
+from app.config.emi import estimate_emi
 
 
 # ---------------------------------------------------------------------------
@@ -99,7 +100,7 @@ def run_bnpl_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("declared_income_below_bank_estimate")
 
     # Estimated monthly installment on the requested amount (flat-rate approx)
-    emi            = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0
+    emi            = estimate_emi(requested_amount, requested_tenure, "bnpl")
     # DBR: total debt service (existing + new requested EMI) vs effective income.
     # Drives both the hard stop and the affordability score component — so the
     # requested amount, tenure, and declared income directly move the score.

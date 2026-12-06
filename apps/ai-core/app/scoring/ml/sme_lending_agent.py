@@ -9,6 +9,7 @@ Output:   creditScore (300-900), smeCreditScore (300-900), businessHealthScore (
 
 from typing import Dict, Any
 from app.ml.inference import diagnostic_flags, predict_risk_and_score
+from app.config.emi import estimate_emi
 
 HARD_STOP_DEFAULTS = 1
 HARD_STOP_DE_RATIO = 3.0
@@ -44,7 +45,7 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     avg_monthly_inflow  = accounts[0].get("avgMonthlyInflow", 0) if accounts else 0
     monthly_debt_service= banking_rollup.get("monthlyDebtService", 0)
 
-    emi            = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0
+    emi            = estimate_emi(requested_amount, requested_tenure, "sme_lending")
     if declared_income > 0 and avg_monthly_inflow > 0:
         dbr_income = 0.5 * avg_monthly_inflow + 0.5 * declared_income
     else:

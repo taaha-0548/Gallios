@@ -32,6 +32,7 @@ from typing import Dict, Any
 from datetime import date, datetime
 
 from app.config.sbp_limits import SBP_LIMITS
+from app.config.emi import estimate_emi
 
 W_DTI       = 0.35
 W_BUREAU     = 0.25
@@ -53,6 +54,8 @@ HARD_STOP_LTV      = 0.90
 SBP_DBR_CAP     = SBP_LIMITS["consumer"]["dbr_cap"]
 SBP_MAX_LTV     = SBP_LIMITS["auto"]["max_ltv"]
 SBP_MAX_TENOR   = SBP_LIMITS["auto"]["max_tenor_months"]
+SBP_MAX_TENOR_LARGE = SBP_LIMITS["auto"]["max_tenor_months_above_1000cc"]
+LARGE_ENGINE_CC = 1000
 SBP_AUTO_LIMIT  = SBP_LIMITS["auto"]["aggregate_limit_pkr"]
 DBR_DECLINE_AT  = min(HARD_STOP_DTI, SBP_DBR_CAP)
 LTV_DECLINE_ABOVE = min(HARD_STOP_LTV, SBP_MAX_LTV)
@@ -124,7 +127,7 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("declared_income_below_bank_estimate")
 
     # EMI on requested amount (flat-rate approx, no interest)
-    emi             = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0
+    emi             = estimate_emi(requested_amount, requested_tenure, "car_loan")
     dbr             = _safe_div(monthly_debt + emi, monthly_income, fallback=0.0)
     dti             = _safe_div(monthly_debt, monthly_income, fallback=1.0)
 
@@ -151,6 +154,9 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         return _declined("bureau_90d_delinquency", ["delinquency_90d"])
     if defaults >= HARD_STOP_DEFAULTS:
         return _declined("active_default_present", ["active_default"])
+    if vehicle.get("isImported") is True:
+        # PRCF O-7: new and used imported vehicles are not eligible for bank auto financing.
+        return _declined("imported_vehicle_not_eligible", ["imported_vehicle", "sbp_imported_vehicle"])
     if ltv > LTV_DECLINE_ABOVE and v_price > 0:
         extra = ["sbp_min_down_payment"] if ltv > SBP_MAX_LTV else []
         return _declined("ltv_exceeds_policy", ["ltv_too_high", *extra])
@@ -243,7 +249,14 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("bureau_data_unavailable")
     # SBP checks that cannot decline outright: the tenor cap depends on engine capacity (not in the payload;
     # 36 months above 1,000 cc) and the Rs 3M limit is aggregate across all banks (we only see this request).
-    if requested_tenure > SBP_MAX_TENOR:
+    engine_cc = vehicle.get("engineCapacityCC")
+    if isinstance(engine_cc, (int, float)) and engine_cc > 0:
+        max_tenor = SBP_MAX_TENOR_LARGE if engine_cc > LARGE_ENGINE_CC else SBP_MAX_TENOR
+    else:
+        max_tenor = SBP_MAX_TENOR            # unknown: assume up to 1,000 cc, and ask for the field when it matters
+        if requested_tenure > SBP_MAX_TENOR_LARGE:
+            flags.append("engine_capacity_unknown")
+    if requested_tenure > max_tenor:
         flags.append("tenure_exceeds_sbp_max")
     if max(requested_amount, loan_amt) > SBP_AUTO_LIMIT:
         flags.append("auto_limit_exceeds_sbp_cap")
@@ -253,10 +266,10 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     # -----------------------------------------------------------------------
     if credit_score >= 700:
         risk_segment = "low_risk"
-        recommended_tenure = f"{min(60, SBP_MAX_TENOR)}_months"
+        recommended_tenure = f"{min(60, max_tenor)}_months"
     elif credit_score >= 560:
         risk_segment = "medium_risk"
-        recommended_tenure = f"{min(36, SBP_MAX_TENOR)}_months"
+        recommended_tenure = f"{min(36, max_tenor)}_months"
     else:
         risk_segment = "high_risk"
         recommended_tenure = None

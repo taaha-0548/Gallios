@@ -44,6 +44,7 @@ Segment thresholds (based on combined score):
 """
 
 from typing import Dict, Any
+from app.config.emi import estimate_emi
 
 W_DBR        = 0.30
 W_BUREAU     = 0.20
@@ -106,7 +107,7 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     # EMI estimate on requested amount; blend verified bank inflow with declared
     # income when both are present (under-declared → higher DBR, conservative).
     # Falls back to whichever single source is available.
-    emi            = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0
+    emi            = estimate_emi(requested_amount, requested_tenure, "sme_lending")
     if declared_income > 0 and avg_monthly_inflow > 0:
         dbr_income = 0.5 * avg_monthly_inflow + 0.5 * declared_income
     else:

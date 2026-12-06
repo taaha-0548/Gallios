@@ -9,6 +9,7 @@ Output:   creditScore (300-900), defaultProbability, recommendedLoanTenure,
 
 from typing import Dict, Any
 from app.ml.inference import diagnostic_flags, predict_risk_and_score
+from app.config.emi import estimate_emi
 
 HARD_STOP_DTI      = 0.55
 HARD_STOP_DELINQ90 = 1
@@ -56,7 +57,7 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     if declared_lower_than_bank:
         flags.append("declared_income_below_bank_estimate")
 
-    emi             = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0
+    emi             = estimate_emi(requested_amount, requested_tenure, "car_loan")
     dbr             = _safe_div(monthly_debt + emi, monthly_income, fallback=0.0)
 
     bureau = _get_bureau(aggregated_data)

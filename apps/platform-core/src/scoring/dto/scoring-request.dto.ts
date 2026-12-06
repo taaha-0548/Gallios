@@ -155,6 +155,26 @@ export class VehicleDetailsDto {
   downPaymentAmount!: number;
 
   @ApiProperty({
+    example: 1300,
+    required: false,
+    description:
+      'Engine displacement in cc. SBP caps auto-finance tenor at 36 months above 1,000 cc (60 up to 1,000 cc); ' +
+      'when omitted the scorer assumes up to 1,000 cc and flags engine_capacity_unknown for tenors over 36 months.',
+  })
+  @IsOptional()
+  @IsNumber()
+  engineCapacityCC?: number;
+
+  @ApiProperty({
+    example: false,
+    required: false,
+    description: 'True for an imported vehicle (new or used). SBP makes these ineligible for bank auto financing.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isImported?: boolean;
+
+  @ApiProperty({
     example: 'personal',
     enum: ['personal', 'commercial'],
     required: false,

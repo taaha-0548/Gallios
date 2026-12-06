@@ -8,6 +8,7 @@ Extracts and derives standardized financial entities (the model itself only uses
 
 from typing import Dict, Any, Optional, List
 import numpy as np
+from app.config.emi import estimate_emi
 
 
 def _safe_div(numerator: float, denominator: float, fallback: float = 0.0) -> float:
@@ -76,7 +77,7 @@ def extract_runtime_entities(aggregated_data: Dict[str, Any], use_case: str) -> 
     yearly_income = monthly_income * 12.0
 
     # EMI calculation on requested loan amount
-    emi = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0.0
+    emi = estimate_emi(requested_amount, requested_tenure, use_case)
 
     # 2. Bureau domain extraction (consented features)
     # With several consenting bureaus, take the most conservative reading of each field.

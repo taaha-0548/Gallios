@@ -74,10 +74,26 @@ not shift; only the decline boundary and the flags change.
   0.80 is used only when either value is missing. Effective DBR and LTV stops are unchanged (0.50 / 0.85, the platform
   policy is stricter than SBP). New flag `tenure_exceeds_sbp_max` (over 360 months). Side effect: `asset_coverage` now uses
   the real requested amount instead of 80% of the property value, which can move home scores.
-- **Not done:** amortised EMI (needs a markup-rate decision), engine capacity / imported-vehicle fields, SME clean cap,
-  and the ML feature additions in section 4.
-- Existing unit tests and golden fixtures were **not** re-run for this change; any that exercise car DBR between 0.40
-  and 0.55, car LTV between 0.70 and 0.90, or home LTV may need their expectations updated.
+- **Not done:** SME clean cap and the ML feature additions in section 4 (see decisions below).
+- Existing unit tests and golden fixtures were **not** re-run for these changes; any that exercise car DBR between 0.40
+  and 0.55, car LTV between 0.70 and 0.90, home LTV, or an exact EMI/DBR value will need updated expectations.
+
+### Implemented (step 2: decisions taken)
+
+1. **Amortised EMI.** `app/config/emi.py` replaces `amount / tenure` in all nine places that estimate the instalment
+   (four rules scorecards, four ML agents, `entity_engine`). Markup is an **assumption** in `sbp_limits.json`: SBP policy
+   rate 12% (MPC, 26 Oct 2026) plus a spread of 3 points for car and home and 4 for SME; BNPL stays at 0%, so its
+   result is unchanged. For example, Rs 3M over 60 months: Rs 71.4k (was Rs 50k) at 15%; Rs 20M over 240 months: Rs 263k
+   (was Rs 83k). DBRs, and therefore declines, rise accordingly. Replace the spreads with the partner bank's actual rates.
+2. **Engine capacity and import status.** `vehicleDetails.engineCapacityCC` and `vehicleDetails.isImported` are now optional
+   fields in the scoring request. `isImported: true` declines (`imported_vehicle_not_eligible`). Above 1,000 cc the tenor
+   cap is 36 months (flag `tenure_exceeds_sbp_max`, recommended tenor capped). With no engine capacity the scorer assumes
+   up to 1,000 cc and adds `engine_capacity_unknown` when the requested tenor is over 36 months. **The intake form does
+   not collect these fields yet** (`apps/gallio-web`, `applications.service.ts` required-field list).
+3. **ML feature additions: deferred, by decision.** Retraining on the current data would not help: the car book has no
+   income column, the SME model needs cash-flow fields absent from the SBA book, and the home set has 12k rows. Do it
+   when an income-bearing auto book or real repayment outcomes (collected via `SCORING_ENGINE=shadow`) are available.
+   Until then the rules supply affordability, and the `dbr` they compute is now amortised.
 
 ## 4. Feature recommendations (ML models)
 
@@ -96,13 +112,12 @@ Caveats: wallet, utility and telco columns in the current training data are matc
 default signal, so adding more of them will not help until real repayment outcomes exist. Collect them in
 `SCORING_ENGINE=shadow` first. Check any alternative-data feature for fairness before it affects a decision.
 
-## 5. Open decisions
+## 5. Remaining decisions
 
-1. **Assumed markup rate** for the EMI estimate, per product, so DBR reflects an amortised payment.
-2. **Engine capacity and import status** fields for car loans, so the 3-year/5-year tenor and the import
-   exclusion can be enforced rather than flagged.
-3. **Whether to use the SBP limit as a hard decline or a manual-review route** where the platform cannot see the
-   full picture (the Rs 3M limit is aggregate across all banks).
+1. Confirm the markup spreads with the partner bank (section 3 of step 2 above).
+2. Add engine capacity and import status to the intake form and the application's required fields.
+3. Source an income-bearing auto training book, or start collecting outcomes, before the ML feature work.
+4. Whether the Rs 3M and tenor flags should become manual-review routes in pipeline-crew.
 
 ## 6. Sources
 

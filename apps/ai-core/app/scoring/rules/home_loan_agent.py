@@ -32,6 +32,7 @@ from typing import Dict, Any
 from datetime import date, datetime
 
 from app.config.sbp_limits import SBP_LIMITS
+from app.config.emi import estimate_emi
 
 W_DBR         = 0.35
 W_BUREAU      = 0.20
@@ -115,7 +116,7 @@ def run_home_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("declared_income_below_bank_estimate")
 
     # EMI estimate on requested amount
-    emi            = _safe_div(requested_amount, requested_tenure) if requested_amount > 0 else 0
+    emi            = estimate_emi(requested_amount, requested_tenure, "home_loan")
     dbr            = _safe_div(monthly_debt + emi, monthly_income, fallback=0.0)
 
     bureau = _get_domain_features(aggregated_data, "bureau")

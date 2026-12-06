@@ -22,5 +22,18 @@
   "sme": {
     "clean_exposure_cap_pkr": 50000000,
     "source": "SBP Prudential Regulations for SME Financing, 16 Jul 2026 (R-9)"
+  },
+  "markup": {
+    "_comment": "ASSUMPTION, not a regulation: annual markup used to amortise the requested loan when estimating the monthly instalment for DBR. Replace per product with the partner bank's actual rate.",
+    "policy_rate": 0.12,
+    "policy_rate_as_of": "2026-10-27",
+    "policy_rate_source": "SBP Monetary Policy Committee, 26 Oct 2026 (+50 bps to 12%)",
+    "spread_over_policy_rate": {
+      "bnpl": null,
+      "car_loan": 0.03,
+      "home_loan": 0.03,
+      "sme_lending": 0.04
+    },
+    "bnpl_note": "null = 0% markup (merchant-funded BNPL): the instalment stays principal / tenor, as before."
   }
 }
