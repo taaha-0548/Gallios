@@ -1,0 +1,100 @@
+# SBP regulatory limits vs. the scoring implementation, and feature gaps
+
+Research date: 2026-12-06. This document records what State Bank of Pakistan (SBP) rules say about the four
+products, compares them with what `apps/ai-core` enforces today, and lists the feature changes the research supports.
+Nothing here is legal advice; confirm limits with the partner bank's compliance team before relying on them.
+
+## 1. Verified regulatory limits
+
+Each row was read in an SBP primary document unless marked otherwise.
+
+| Rule | Limit | Source | Status |
+|---|---|---|---|
+| Consumer financing DBR (R-3) | Total monthly amortisation of consumer financing at most **40%** of net disposable income (was 50%) | SBP BPRD Circular Letter 29/2021 (23 Sep 2021) | Primary, read |
+| Auto: minimum down payment (R-12) | **30%** of vehicle value (was 15%), so loan-to-value at most **70%** | BPRD CL 29/2021 | Primary, read |
+| Auto: maximum tenor (R-11) | 5 years (2021); then **3 years above 1,000 cc, 5 years up to 1,000 cc** | BPRD CL 29/2021; BPRD CL 19/2022 (24 May 2022) | Primary, read |
+| Auto: aggregate limit per borrower | **Rs 3,000,000** across all banks/DFIs | BPRD CL 29/2021 | Primary, read |
+| Auto: imported vehicles | New and used imported vehicles **not eligible** | BPRD CL 29/2021 (O-7) | Primary, read |
+| Personal loans: maximum tenor (R-17) | 4 years (was 5) | BPRD CL 29/2021 | Primary, read |
+| Housing: maximum tenor (HF-4) | **30 years** (10 for renewable-energy finance) | SBP Prudential Regulations for Housing Finance, updated 18 Aug 2026 | Primary, read |
+| Housing: loan-to-value (HF-5) | **90:10** | same | Primary, read |
+| Housing: DBR (HF-6) | Housing plus all other consumer-financing amortisation at most **65%** of net disposable income; PBA proxy models for informal income | same | Primary, read |
+| SME: clean exposure (R-9) | Cash-flow based facilities secured only by personal guarantee: at most **PKR 50 million** per SME, excluding the sponsor's consumer limits | SBP Prudential Regulations for SME Financing, 16 Jul 2026 | Primary, read |
+| SME: per-party exposure (R-5) | Micro/small up to PKR 100M, medium up to PKR 500M | same | Primary, read |
+| BNPL | No BNPL-specific SBP limit found | | Not found |
+
+### What I could not confirm
+- **Later changes to the auto and consumer limits.** I found no amendment after May 2022, but an absence in search
+  is not proof. Treat the 2021-22 figures as "last confirmed", and re-check before go-live.
+- **How SBP defines "net disposable income"** for the 40% test, and whether the 2021 exemptions for locally
+  assembled vehicles up to 1,000 cc, Roshan Apni Car and local EVs were fully removed (BPRD CL 19/2022 says the
+  other 2021 amendments now apply to them too, with a 5-year tenor cap up to 1,000 cc).
+- **The Rs 10M SME clean limit** I quoted earlier came from a 2024 circular (SHSFD 3/2024). The July 2026
+  regulation supersedes it with PKR 50M.
+- **The housing limits** were first seen in a Dawn report (21 Aug 2026), then confirmed in the SBP document.
+
+## 2. What the platform enforces today
+
+All limits are hard-coded constants in `apps/ai-core/app/scoring/rules/*_agent.py`. The ML engine
+(`app/scoring/engine.py`) lets the rules' hard stops stand, so these constants decide declines in both modes.
+
+| Product | Check | Platform value | SBP | Gap |
+|---|---|---|---|---|
+| Car | DBR hard stop (`HARD_STOP_DTI`) | 0.55 | 0.40 | Platform approves up to 15 points above what a bank may lend |
+| Car | LTV hard stop (`HARD_STOP_LTV`) | 0.90 | 0.70 | Platform allows 10% down; SBP requires 30% |
+| Car | Recommended tenor | "60_months" for low risk | 36 months above 1,000 cc | No engine capacity in payload, so cannot be checked |
+| Car | Aggregate auto limit | not checked | Rs 3M | Missing |
+| Car | Imported vehicle | not checked | ineligible | No payload field |
+| Home | DBR hard stop | 0.50 | 0.65 | Platform is stricter: a lender policy choice, not a violation |
+| Home | LTV | **computed as 0.80 always** (`down_pct = 0.20` is assumed) | 0.90 | The 0.85 hard stop can never fire; the real requested amount is ignored |
+| Home | Recommended tenor | 240 months max | 360 | Conservative, acceptable |
+| BNPL | DBR hard stop | 0.65 | none | Internal policy |
+| SME | D/E hard stop | 3.0 | none | Internal policy |
+| SME | Clean-exposure cap | not checked | PKR 50M | Missing |
+| All | EMI used in DBR | `amount / tenure` (zero markup) | amortised payment incl. markup | DBR understated |
+
+The last row matters most for accuracy. Rs 3M over 60 months at 12% markup is about Rs 66.7k a month amortised,
+against Rs 50k under the flat formula, so DBR is understated by roughly a third. Fixing it needs an assumed markup rate
+per product, which is a business decision (see section 5).
+
+## 3. Rule: the stricter of policy and regulation
+
+A regulatory limit is a ceiling, not a target. The effective hard stop should be `min(lender policy, SBP limit)`:
+home DBR stays at the platform's 0.50 policy even though SBP allows 0.65, while car DBR drops from 0.55 to 0.40
+because the regulation binds. Scoring curves keep their existing denominators, so scores for compliant applicants do
+not shift; only the decline boundary and the flags change.
+
+## 4. Feature recommendations (ML models)
+
+Source: model metrics in `apps/ai-core/app/models/*_model_metrics.json`, the serving features in
+`app/ml/feature_mapper.py`, and the research below. The research results are abstracts I read, not full papers, so
+they indicate direction, not effect size in Pakistan.
+
+| Use case | Test AUC | Features now | Add | Why |
+|---|---|---|---|---|
+| Car | 0.62 | 12, no income or affordability | `payment_to_income`, `dbr_after_loan`, `down_payment_pct`, `tenor_months`, `employment_years` | Auto-default studies list income, employment stability and external credit score as top drivers; these are unit-free and mirror the SBP tests. Needs an income-bearing training book (the L&T book has none). |
+| SME | 0.70 (0.83 with all research columns) | 5 | monthly inflow mean and coefficient of variation, months with negative net flow, revenue trend, FBR filing consistency | The live model sees almost no cash-flow information. The bank connector already holds it. |
+| Home | 0.68 | 13, 12k training rows | `dbr_after_loan`, tenor; try a shallower, more regularised model | Training set is small; stacking may overfit. |
+| BNPL | 0.76 | 20 | airtime/wallet frequency and recency | Alternative-data studies (mostly Africa) report signal for thin files. |
+
+Caveats: wallet, utility and telco columns in the current training data are matched from surveys and carry no real
+default signal, so adding more of them will not help until real repayment outcomes exist. Collect them in
+`SCORING_ENGINE=shadow` first. Check any alternative-data feature for fairness before it affects a decision.
+
+## 5. Open decisions
+
+1. **Assumed markup rate** for the EMI estimate, per product, so DBR reflects an amortised payment.
+2. **Engine capacity and import status** fields for car loans, so the 3-year/5-year tenor and the import
+   exclusion can be enforced rather than flagged.
+3. **Whether to use the SBP limit as a hard decline or a manual-review route** where the platform cannot see the
+   full picture (the Rs 3M limit is aggregate across all banks).
+
+## 6. Sources
+
+- SBP BPRD Circular Letter 29 of 2021: https://www.sbp.org.pk/circulars/bprd-circular-letter-no-29-of-2021
+- SBP BPRD Circular Letter 19 of 2022: https://www.sbp.org.pk/circulars/bprd-circular-letter-no-19-of-2022
+- SBP Prudential Regulations for Housing Finance (updated 18 Aug 2026): https://www.sbp.org.pk/assets/documents/circulars/SHSFD-2026-C4-Annex.pdf
+- SBP Prudential Regulations for SME Financing (16 Jul 2026): https://www.sbp.org.pk/assets/documents/laws_regulations/Updated_Prudential_Regulations_for_SME_Financing-July_16_2026.pdf
+- SBP SHSFD Circular 3 of 2024 (superseded SME clean limit): https://www.sbp.org.pk/circulars/shsfd-circular-no-03-of-2024
+- Dawn, "SBP extends housing loan tenor to 30 years", 21 Aug 2026: https://www.dawn.com/news/2024210
+- Auto-default and alternative-data literature (abstracts only): ACM DL 10.1145/3789297.3789299 and 10.1145/3778450.3778458; arXiv 2602.01824
