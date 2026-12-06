@@ -17,6 +17,7 @@ import {
   type VerifyResult,
 } from '@/lib/audit';
 import { Button } from '@/components/ui/button';
+import { PageContainer, PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Surface';
 import { Spinner } from '@/components/Spinner';
 import { CopyButton } from '@/components/CopyButton';
@@ -75,40 +76,29 @@ export default function AuditTrailPage() {
   const mismatchCount = Object.values(results).filter((r) => r.status === 'mismatch').length;
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-end justify-between border-b border-border pb-3.5">
-        <div className="flex flex-col gap-1">
-          <Link href="/audit" className="inline-flex items-center gap-1 text-[11.5px] text-muted hover:text-foreground">
-            <ArrowLeft size={12} /> Audit ledger
-          </Link>
-          <h1 className="text-[17px] font-bold">Audit trail</h1>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11.5px]">
-            <span className="flex items-center gap-1">
-              <span className="text-muted">Application</span>
-              <span className="font-mono">{applicationId}</span>
-              <CopyButton value={applicationId} label="Copy application ID" />
-            </span>
-            {traceId && (
-              <span className="flex items-center gap-1">
-                <span className="text-muted">Trace ID</span>
-                <span className="font-mono">{traceId}</span>
-                <CopyButton value={traceId} label="Copy trace ID" />
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {Object.keys(results).length > 0 && (
-            <StatusPill
-              tone={mismatchCount ? 'denied' : 'granted'}
-              label={mismatchCount ? `${mismatchCount} mismatch` : `${verifiedCount}/${events?.length ?? 0} verified`}
-            />
-          )}
-          <Button onClick={verifyAll} disabled={!events?.length || Object.values(busy).some(Boolean)}>
-            <ShieldCheck size={14} /> Verify all
-          </Button>
-        </div>
-      </header>
+    <PageContainer>
+      <div className="flex flex-col gap-2">
+        <Link href="/audit" className="inline-flex w-fit items-center gap-1 text-[11.5px] text-text-muted hover:text-text">
+          <ArrowLeft size={12} /> Audit ledger
+        </Link>
+        <PageHeader
+          title="Audit trail"
+          subtitle={`Application ${applicationId}${traceId ? ` · Trace ${traceId}` : ''}`}
+          actions={
+            <div className="flex items-center gap-3">
+              {Object.keys(results).length > 0 && (
+                <StatusPill
+                  tone={mismatchCount ? 'denied' : 'granted'}
+                  label={mismatchCount ? `${mismatchCount} mismatch` : `${verifiedCount}/${events?.length ?? 0} verified`}
+                />
+              )}
+              <Button onClick={verifyAll} disabled={!events?.length || Object.values(busy).some(Boolean)}>
+                <ShieldCheck size={14} /> Verify all
+              </Button>
+            </div>
+          }
+        />
+      </div>
 
       {error && (
         <div role="alert" className="rounded border border-status-denied/30 bg-status-denied/10 px-4 py-2.5 text-[12.5px] text-status-denied">
@@ -197,6 +187,6 @@ export default function AuditTrailPage() {
           })}
         </ol>
       )}
-    </div>
+    </PageContainer>
   );
 }

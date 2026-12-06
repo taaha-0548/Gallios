@@ -19,6 +19,7 @@ import {
   type TamperAlert,
 } from '@/lib/audit';
 import { Button } from '@/components/ui/button';
+import { PageContainer, PageHeader } from '@/components/PageHeader';
 import { Group, Panel } from '@/components/Surface';
 import { Spinner } from '@/components/Spinner';
 import { StatusPill } from '@/components/StatusPill';
@@ -29,8 +30,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function Stat({ label, value, mono = true }: { label: string; value: React.ReactNode; mono?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10.5px] uppercase tracking-wide text-muted">{label}</span>
-      <span className={`${mono ? 'font-mono' : ''} text-[15px] font-semibold text-foreground`}>{value}</span>
+      <span className="text-[10.5px] uppercase tracking-wide text-text-muted">{label}</span>
+      <span className={`${mono ? 'font-mono' : ''} text-[15px] font-semibold text-text`}>{value}</span>
     </div>
   );
 }
@@ -89,30 +90,28 @@ export default function LedgerExplorerPage() {
   const raisedAlerts = alerts.filter((a) => a.status === 'raised').length;
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex items-end justify-between border-b border-border pb-3.5">
-        <div>
-          <h1 className="text-[17px] font-bold">Audit ledger</h1>
-          <p className="text-[12px] text-muted">
-            Tamper-evident audit trail, anchored on-chain in Merkle batches. Hashes only, no customer data.
-          </p>
-        </div>
-        <form onSubmit={onLookup} className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded border border-border bg-surface px-2.5 py-1.5">
-            <Search size={13} className="text-muted" />
-            <input
-              aria-label="Application id"
-              value={lookup}
-              onChange={(e) => setLookup(e.target.value)}
-              placeholder="Application / correlation id"
-              className="w-[290px] bg-transparent font-mono text-[11.5px] outline-none placeholder:font-sans placeholder:text-muted"
-            />
-          </div>
-          <Button type="submit" variant="outline" size="sm">
-            Open trail
-          </Button>
-        </form>
-      </header>
+    <PageContainer>
+      <PageHeader
+        title="Audit ledger"
+        subtitle="Tamper-evident audit trail, anchored on-chain in Merkle batches. Hashes only, no customer data."
+        actions={
+          <form onSubmit={onLookup} className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5">
+              <Search size={13} className="text-text-muted" />
+              <input
+                aria-label="Application id"
+                value={lookup}
+                onChange={(e) => setLookup(e.target.value)}
+                placeholder="Application / correlation id"
+                className="w-[290px] bg-transparent font-mono text-[11.5px] text-text outline-none placeholder:font-sans placeholder:text-text-muted"
+              />
+            </div>
+            <Button type="submit" variant="outline" size="sm">
+              Open trail
+            </Button>
+          </form>
+        }
+      />
 
       {error && (
         <div role="alert" className="rounded border border-status-denied/30 bg-status-denied/10 px-4 py-2.5 text-[12.5px] text-status-denied">
@@ -260,6 +259,6 @@ export default function LedgerExplorerPage() {
           </Group>
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -24,6 +24,24 @@ pnpm stack:up
 pnpm dev:web
 ```
 
+#### Option D: Observability Stack (Grafana, Tempo, Prometheus, Loki)
+```bash
+# Start platform + agent pipeline + observability stack
+pnpm stack:obs
+
+# Open Grafana dashboards in browser: http://localhost:3300
+# Open Prometheus (+ Alerts):        http://localhost:9090
+```
+
+#### Option E: Full Stack with Blockchain Audit Ledger (Anvil EVM + AuditLedger.sol)
+```bash
+# Start platform + observability + local Anvil chain + AuditLedger.sol
+pnpm stack:ledger
+
+# Run end-to-end smoke suite including ledger anchoring & tamper detection
+pnpm e2e:smoke:ledger
+```
+
 #### Option B: Lightweight / Fast Dev Stack (~10 Core Data Holders + Platform + AI Core + Web Portal)
 If you want to save RAM and start only the essential scoring subset of data holders (`HBL`, `JazzCash`, `DataCheck`, `FBR`, `LESCO`, etc.):
 ```bash
@@ -45,6 +63,24 @@ pnpm stack:start
 
 # 2. Start the commercial underwriting web portal (http://localhost:3030)
 pnpm dev:web
+```
+
+#### Option D: Observability Stack (Grafana, Tempo, Prometheus, Loki)
+```bash
+# Start platform + agent pipeline + observability stack
+pnpm stack:obs
+
+# Open Grafana dashboards in browser: http://localhost:3300
+# Open Prometheus (+ Alerts):        http://localhost:9090
+```
+
+#### Option E: Full Stack with Blockchain Audit Ledger (Anvil EVM + AuditLedger.sol)
+```bash
+# Start platform + observability + local Anvil chain + AuditLedger.sol
+pnpm stack:ledger
+
+# Run end-to-end smoke suite including ledger anchoring & tamper detection
+pnpm e2e:smoke:ledger
 ```
 
 ---
