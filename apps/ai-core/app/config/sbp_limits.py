@@ -12,13 +12,11 @@ _FILE = "sbp_limits.json"
 
 
 def _find() -> Path:
-    here = Path(__file__).resolve()
-    candidates = [
-        Path("/packages/use-case-config") / _FILE,                      # inside the service image
-        here.parents[4] / "packages" / "use-case-config" / _FILE,       # repo checkout
-        Path.cwd() / "packages" / "use-case-config" / _FILE,
-        Path.cwd().parent.parent / "packages" / "use-case-config" / _FILE,
-    ]
+    candidates = [Path("/packages/use-case-config") / _FILE]            # inside the service image
+    # Repo checkout: walk up from this file (the image layout is shallower, so never index a fixed depth).
+    candidates += [p / "packages" / "use-case-config" / _FILE for p in Path(__file__).resolve().parents]
+    candidates += [Path.cwd() / "packages" / "use-case-config" / _FILE,
+                   Path.cwd().parent.parent / "packages" / "use-case-config" / _FILE]
     for c in candidates:
         if c.exists():
             return c

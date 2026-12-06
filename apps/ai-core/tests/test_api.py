@@ -488,7 +488,8 @@ class TestShariahAndDeterministicScoring:
         # Ensure high savings balances
         agg["banking"]["institutions"][0]["features"]["fixedDeposits"] = [{"principalAmount": 5000000}]
         # vehicleDetails price vs deposit
-        agg["vehicleDetails"] = {"vehiclePrice": 2000000, "downPaymentAmount": 400000}
+        # SBP requires at least 30% down (LTV <= 0.70); 35% keeps this applicant compliant.
+        agg["vehicleDetails"] = {"vehiclePrice": 2000000, "downPaymentAmount": 700000}
         
         response = client.post("/internal/score", json={
             "correlationId": "shariah-car-test",
