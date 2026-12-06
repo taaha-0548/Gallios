@@ -35,11 +35,17 @@ pnpm stack:obs
 
 #### Option E: Full Stack with Blockchain Audit Ledger (Anvil EVM + AuditLedger.sol)
 ```bash
-# Start platform + observability + local Anvil chain + AuditLedger.sol
+# First time (builds images):
 pnpm stack:ledger
+
+# Subsequent starts (instant, no rebuild, ~10 lite providers + platform + obs + ledger):
+pnpm stack:lite
 
 # Run end-to-end smoke suite including ledger anchoring & tamper detection
 pnpm e2e:smoke:ledger
+
+# Prune dangling/unused Docker images to free disk space:
+pnpm stack:clean
 ```
 
 #### Option B: Lightweight / Fast Dev Stack (~10 Core Data Holders + Platform + AI Core + Web Portal)
@@ -76,11 +82,17 @@ pnpm stack:obs
 
 #### Option E: Full Stack with Blockchain Audit Ledger (Anvil EVM + AuditLedger.sol)
 ```bash
-# Start platform + observability + local Anvil chain + AuditLedger.sol
+# First time (builds images):
 pnpm stack:ledger
+
+# Subsequent starts (instant, no rebuild, ~10 lite providers + platform + obs + ledger):
+pnpm stack:lite
 
 # Run end-to-end smoke suite including ledger anchoring & tamper detection
 pnpm e2e:smoke:ledger
+
+# Prune dangling/unused Docker images to free disk space:
+pnpm stack:clean
 ```
 
 ---
