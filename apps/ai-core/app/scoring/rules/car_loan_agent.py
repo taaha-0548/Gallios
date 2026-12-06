@@ -31,7 +31,9 @@ Segment thresholds:
 from typing import Dict, Any
 from datetime import date, datetime
 
-W_DTI        = 0.35
+from app.config.sbp_limits import SBP_LIMITS
+
+W_DTI       = 0.35
 W_BUREAU     = 0.25
 W_LTV        = 0.20
 W_FBR        = 0.10
@@ -44,6 +46,16 @@ HARD_STOP_DTI      = 0.55
 HARD_STOP_DELINQ90 = 1
 HARD_STOP_DEFAULTS = 1
 HARD_STOP_LTV      = 0.90
+
+# SBP ceilings (packages/use-case-config/sbp_limits.json). The effective decline boundary is
+# min(lender policy above, regulation): DBR 40% (PRCF R-3) and LTV 70% = 30% minimum down payment (R-12).
+# HARD_STOP_DTI / HARD_STOP_LTV stay as the scoring-curve scales so compliant applicants' scores do not move.
+SBP_DBR_CAP     = SBP_LIMITS["consumer"]["dbr_cap"]
+SBP_MAX_LTV     = SBP_LIMITS["auto"]["max_ltv"]
+SBP_MAX_TENOR   = SBP_LIMITS["auto"]["max_tenor_months"]
+SBP_AUTO_LIMIT  = SBP_LIMITS["auto"]["aggregate_limit_pkr"]
+DBR_DECLINE_AT  = min(HARD_STOP_DTI, SBP_DBR_CAP)
+LTV_DECLINE_ABOVE = min(HARD_STOP_LTV, SBP_MAX_LTV)
 
 FLAG_DTI_ELEVATED  = 0.40
 FLAG_UTIL_HIGH     = 0.60
@@ -132,14 +144,16 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     loan_amt   = max(0.0, v_price - v_down) if v_price else 0.0
     ltv        = _safe_div(loan_amt, v_price, fallback=0.0) if v_price else 0.0
 
-    if dbr >= HARD_STOP_DTI:
-        return _declined("dbr_exceeds_hard_limit", ["high_dti_hard_stop"])
+    if dbr >= DBR_DECLINE_AT:
+        extra = ["sbp_dbr_cap"] if dbr >= SBP_DBR_CAP else []
+        return _declined("dbr_exceeds_hard_limit", ["high_dti_hard_stop", *extra])
     if delinq_90 >= HARD_STOP_DELINQ90:
         return _declined("bureau_90d_delinquency", ["delinquency_90d"])
     if defaults >= HARD_STOP_DEFAULTS:
         return _declined("active_default_present", ["active_default"])
-    if ltv > HARD_STOP_LTV and v_price > 0:
-        return _declined("ltv_exceeds_policy", ["ltv_too_high"])
+    if ltv > LTV_DECLINE_ABOVE and v_price > 0:
+        extra = ["sbp_min_down_payment"] if ltv > SBP_MAX_LTV else []
+        return _declined("ltv_exceeds_policy", ["ltv_too_high", *extra])
 
     # -----------------------------------------------------------------------
     # 2. Feature extraction
@@ -227,16 +241,22 @@ def run_car_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("short_employment_tenure")
     if "bureau" in degraded:
         flags.append("bureau_data_unavailable")
+    # SBP checks that cannot decline outright: the tenor cap depends on engine capacity (not in the payload;
+    # 36 months above 1,000 cc) and the Rs 3M limit is aggregate across all banks (we only see this request).
+    if requested_tenure > SBP_MAX_TENOR:
+        flags.append("tenure_exceeds_sbp_max")
+    if max(requested_amount, loan_amt) > SBP_AUTO_LIMIT:
+        flags.append("auto_limit_exceeds_sbp_cap")
 
     # -----------------------------------------------------------------------
     # 7. Segment + tenure recommendation
     # -----------------------------------------------------------------------
     if credit_score >= 700:
         risk_segment = "low_risk"
-        recommended_tenure = "60_months"
+        recommended_tenure = f"{min(60, SBP_MAX_TENOR)}_months"
     elif credit_score >= 560:
         risk_segment = "medium_risk"
-        recommended_tenure = "36_months"
+        recommended_tenure = f"{min(36, SBP_MAX_TENOR)}_months"
     else:
         risk_segment = "high_risk"
         recommended_tenure = None

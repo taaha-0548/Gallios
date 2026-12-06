@@ -31,6 +31,8 @@ Segment thresholds:
 from typing import Dict, Any
 from datetime import date, datetime
 
+from app.config.sbp_limits import SBP_LIMITS
+
 W_DBR         = 0.35
 W_BUREAU      = 0.20
 W_EMPLOYMENT  = 0.15
@@ -44,6 +46,15 @@ SCORE_RANGE = 400
 HARD_STOP_DTI      = 0.50
 HARD_STOP_DEFAULTS = 1
 HARD_STOP_LTV      = 0.85
+
+# SBP housing finance ceilings (packages/use-case-config/sbp_limits.json): LTV 90:10 (HF-5), DBR 65% (HF-6).
+# Effective decline boundary is min(lender policy above, regulation): the platform's policy is the stricter one,
+# so behaviour is unchanged; if the config is ever tightened below policy, the regulation takes over.
+SBP_DBR_CAP       = SBP_LIMITS["housing"]["dbr_cap"]
+SBP_MAX_LTV       = SBP_LIMITS["housing"]["max_ltv"]
+SBP_MAX_TENOR     = SBP_LIMITS["housing"]["max_tenor_months"]
+DBR_DECLINE_AT    = min(HARD_STOP_DTI, SBP_DBR_CAP)
+LTV_DECLINE_ABOVE = min(HARD_STOP_LTV, SBP_MAX_LTV)
 
 FLAG_DTI_ELEVATED          = 0.35
 FLAG_EMPLOYMENT_MIN_MONTHS = 24
@@ -112,17 +123,24 @@ def run_home_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
 
     property_d = aggregated_data.get("propertyDetails", {})
     prop_value = property_d.get("propertyValue", 0)
-    # Assume 20% minimum down; if propertyDetails missing, use conservative 80% LTV
-    down_pct   = 0.20
-    loan_amt   = prop_value * (1 - down_pct) if prop_value else 0
-    ltv        = _safe_div(loan_amt, prop_value) if prop_value else 0.0
+    # LTV from the real request (amount asked / property value). Previously this was fixed at 0.80 (an assumed 20%
+    # down payment), so the LTV hard stop below could never fire. Fall back to that assumption only when the
+    # amount or the property value is missing.
+    if prop_value and requested_amount > 0:
+        loan_amt = requested_amount
+        ltv      = _safe_div(loan_amt, prop_value)
+    else:
+        loan_amt = prop_value * 0.80 if prop_value else 0
+        ltv      = _safe_div(loan_amt, prop_value) if prop_value else 0.0
 
-    if dbr >= HARD_STOP_DTI:
-        return _declined("dbr_exceeds_hard_limit", ["high_dti_hard_stop"])
+    if dbr >= DBR_DECLINE_AT:
+        extra = ["sbp_dbr_cap"] if dbr >= SBP_DBR_CAP else []
+        return _declined("dbr_exceeds_hard_limit", ["high_dti_hard_stop", *extra])
     if defaults >= HARD_STOP_DEFAULTS:
         return _declined("active_default_present", ["active_default"])
-    if ltv > HARD_STOP_LTV and prop_value > 0:
-        return _declined("ltv_exceeds_policy", ["ltv_too_high"])
+    if ltv > LTV_DECLINE_ABOVE and prop_value > 0:
+        extra = ["sbp_max_ltv"] if ltv > SBP_MAX_LTV else []
+        return _declined("ltv_exceeds_policy", ["ltv_too_high", *extra])
 
     # -----------------------------------------------------------------------
     # 2. Feature extraction
@@ -244,6 +262,8 @@ def run_home_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("recent_30d_delinquency")
     if ltv > 0.75:
         flags.append("high_ltv")
+    if requested_tenure > SBP_MAX_TENOR:
+        flags.append("tenure_exceeds_sbp_max")
     if asset_coverage < 0.10:
         flags.append("low_asset_coverage")
     if "investment" in degraded:

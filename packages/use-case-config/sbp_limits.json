@@ -1,0 +1,26 @@
+{
+  "_comment": "SBP regulatory ceilings used by the rules scorecards. Effective hard stop = min(lender policy, limit here). See docs/SBP_REGULATORY_ALIGNMENT.md. Re-verify before go-live: auto/consumer figures were last confirmed from 2021-22 circulars.",
+  "version": "2026-12-06",
+  "consumer": {
+    "dbr_cap": 0.40,
+    "source": "SBP BPRD Circular Letter 29/2021, Regulation R-3"
+  },
+  "auto": {
+    "min_down_payment": 0.30,
+    "max_ltv": 0.70,
+    "max_tenor_months": 60,
+    "max_tenor_months_above_1000cc": 36,
+    "aggregate_limit_pkr": 3000000,
+    "source": "SBP BPRD Circular Letters 29/2021 (R-11, R-12) and 19/2022 (tenor by engine capacity)"
+  },
+  "housing": {
+    "max_ltv": 0.90,
+    "dbr_cap": 0.65,
+    "max_tenor_months": 360,
+    "source": "SBP Prudential Regulations for Housing Finance, updated 18 Aug 2026 (HF-4, HF-5, HF-6)"
+  },
+  "sme": {
+    "clean_exposure_cap_pkr": 50000000,
+    "source": "SBP Prudential Regulations for SME Financing, 16 Jul 2026 (R-9)"
+  }
+}

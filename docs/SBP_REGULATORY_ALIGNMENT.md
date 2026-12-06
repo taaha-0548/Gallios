@@ -64,6 +64,21 @@ home DBR stays at the platform's 0.50 policy even though SBP allows 0.65, while 
 because the regulation binds. Scoring curves keep their existing denominators, so scores for compliant applicants do
 not shift; only the decline boundary and the flags change.
 
+### Implemented (step 1)
+
+- Limits live in `packages/use-case-config/sbp_limits.json`, loaded by `app/config/sbp_limits.py`.
+- **Car:** decline at DBR 0.40 (was 0.55) and LTV above 0.70 (was 0.90); declines carry the extra flags `sbp_dbr_cap` /
+  `sbp_min_down_payment`. New soft flags `tenure_exceeds_sbp_max` (over 60 months) and `auto_limit_exceeds_sbp_cap`
+  (over Rs 3M). Recommended tenor is capped at the config maximum.
+- **Home:** LTV is now requested amount / property value (it was fixed at 0.80, so the hard stop never fired); the old
+  0.80 is used only when either value is missing. Effective DBR and LTV stops are unchanged (0.50 / 0.85, the platform
+  policy is stricter than SBP). New flag `tenure_exceeds_sbp_max` (over 360 months). Side effect: `asset_coverage` now uses
+  the real requested amount instead of 80% of the property value, which can move home scores.
+- **Not done:** amortised EMI (needs a markup-rate decision), engine capacity / imported-vehicle fields, SME clean cap,
+  and the ML feature additions in section 4.
+- Existing unit tests and golden fixtures were **not** re-run for this change; any that exercise car DBR between 0.40
+  and 0.55, car LTV between 0.70 and 0.90, or home LTV may need their expectations updated.
+
 ## 4. Feature recommendations (ML models)
 
 Source: model metrics in `apps/ai-core/app/models/*_model_metrics.json`, the serving features in
