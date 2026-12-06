@@ -30,10 +30,10 @@ export function buildExportRequest(
   };
   if (req.customerId.startsWith('NTN-') || req.customerId.startsWith('BRN-')) {
     body.brn = req.customerId;
-  } else if (req.customerId.includes('-') && req.domain === 'fbr') {
-    body.cnic = req.customerId;
-    body.ntn = req.customerId.replace(/-/g, '').slice(0, 13);
   } else {
+    // Individuals are looked up by CNIC alone. This used to add a guessed `ntn` (the CNIC with dashes stripped) for
+    // FBR; the provider requires every given identifier to match and stores an individual's NTN as the dashed CNIC,
+    // so the guess made every FBR lookup 404 and the car-loan rules declined everyone as `missing_critical_domain`.
     body.cnic = req.customerId;
   }
   const end = new Date();
