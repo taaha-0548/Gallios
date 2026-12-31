@@ -1,0 +1,32 @@
+{
+  "use_case": "car_loan",
+  "test_rows": 46631,
+  "seeds": [
+    42,
+    7,
+    2024
+  ],
+  "previous_best_ids_lgbm": {
+    "n_features": 44,
+    "auc_test": 0.6716826864327299
+  },
+  "new_features_lgbm": {
+    "n_features": 57,
+    "auc_test": 0.6754169917767162,
+    "delong_diff_vs_previous": 0.0037343053439863327,
+    "delong_p": 1.6839261151319644e-07
+  },
+  "catboost_native_ids": {
+    "n_features": 50,
+    "auc_test": 0.6767560011200612,
+    "iterations": 1412,
+    "delong_diff_vs_previous": 0.005073314687331298,
+    "delong_p": 2.2754001225016463e-05
+  },
+  "blend_lgbm_catboost": {
+    "auc_test": 0.6782001305294828,
+    "delong_diff_vs_previous": 0.006517444096752922,
+    "delong_p": 2.2168294828195488e-14
+  },
+  "seconds": 773.3
+}

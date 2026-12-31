@@ -140,7 +140,9 @@ The result also carries:
   every feature set, so the data, not the algorithm, is the limit. A tuned LightGBM matches the stack (BNPL 0.789,
   car 0.664, home 0.731, SME 0.695). Origination-time identifiers with out-of-fold target encoding add +0.008 to car
   (dealer, area, loan officer; 0.672) and +0.022 to SME (lending bank, county, district; 0.717), both DeLong
-  p < 0.001, but they are Indian dealer and US bank IDs with no meaning for a Pakistani lender, so they are not
+  p < 0.001. For car, disbursal timing, LTV/amount relative to the dealer's and manufacturer's typical loans and
+  ID-pair encodings, with a LightGBM + CatBoost blend (`scripts/model_v2/car_improve.py`), reach 0.678. These identifiers
+  are Indian dealer and US bank IDs with no meaning for a Pakistani lender, so they are not
   deployed. Higher published AUCs on these data sets use leaking fields we exclude (SBA term, LendingClub grade and
   rate). BNPL with 401 wide credit-history aggregates (`scripts/model_v2/hc_wide.py`, `hc_wide_eval.py`) reaches
   0.796 (three-seed LightGBM, +0.005 over 0.791, p < 0.001). Only Pakistani HIES credit access passes 0.80 (0.813).
