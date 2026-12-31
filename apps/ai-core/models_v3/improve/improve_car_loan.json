@@ -1,0 +1,30 @@
+{
+  "use_case": "car_loan",
+  "n_features": 38,
+  "test_rows": 46631,
+  "baseline": {
+    "auc_test": 0.663716090521895,
+    "trees": 882
+  },
+  "extra_fields": {
+    "lt__supplier_id": {
+      "categories_train": 2921,
+      "fill_rate": 1.0
+    },
+    "lt__Current_pincode_ID": {
+      "categories_train": 6512,
+      "fill_rate": 1.0
+    },
+    "lt__Employee_code_ID": {
+      "categories_train": 3260,
+      "fill_rate": 1.0
+    }
+  },
+  "with_ids": {
+    "auc_test": 0.6716091958800543,
+    "trees": 1473,
+    "delong_diff": 0.007893105358159347,
+    "delong_p": 4.931458038718972e-10
+  },
+  "seconds": 56.8
+}

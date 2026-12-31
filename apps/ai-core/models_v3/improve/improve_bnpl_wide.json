@@ -1,0 +1,31 @@
+{
+  "use_case": "bnpl",
+  "seeds": [
+    42,
+    7,
+    2024
+  ],
+  "test_rows": 61503,
+  "baseline": {
+    "n_features": 142,
+    "auc_test": 0.7911745478457448,
+    "trees": [
+      2969,
+      3510,
+      3715
+    ]
+  },
+  "wide": {
+    "n_features": 543,
+    "auc_test": 0.7957382885761191,
+    "trees": [
+      2908,
+      2510,
+      3321
+    ],
+    "clients_with_history": 0.992845784378445
+  },
+  "delong_diff": 0.004563740730374244,
+  "delong_p": 1.5185677007681349e-06,
+  "seconds": 3094.5
+}

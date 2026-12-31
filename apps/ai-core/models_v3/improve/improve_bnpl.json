@@ -1,0 +1,10 @@
+{
+  "use_case": "bnpl",
+  "n_features": 142,
+  "test_rows": 61503,
+  "baseline": {
+    "auc_test": 0.7892910673985649,
+    "trees": 1541
+  },
+  "seconds": 101.9
+}

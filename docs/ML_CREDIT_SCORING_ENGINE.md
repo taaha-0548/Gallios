@@ -136,6 +136,14 @@ The result also carries:
   two-band disagreement with the rules sends the case to the rules. This is intended: the platform always merges the
   loan request before scoring, and complete reference applications score through the model (BNPL 578, car 592,
   medium risk). On a fallback the compliance flags the ML agent raised (Shariah, P2P velocity, collateral) are kept.
+- **AUC ceiling (v4 experiment, `scripts/model_v2/improve_ids.py`)**: all six learners land within ~0.01 AUC on
+  every feature set, so the data, not the algorithm, is the limit. A tuned LightGBM matches the stack (BNPL 0.789,
+  car 0.664, home 0.731, SME 0.695). Origination-time identifiers with out-of-fold target encoding add +0.008 to car
+  (dealer, area, loan officer; 0.672) and +0.022 to SME (lending bank, county, district; 0.717), both DeLong
+  p < 0.001, but they are Indian dealer and US bank IDs with no meaning for a Pakistani lender, so they are not
+  deployed. Higher published AUCs on these data sets use leaking fields we exclude (SBA term, LendingClub grade and
+  rate). BNPL with 401 wide credit-history aggregates (`scripts/model_v2/hc_wide.py`, `hc_wide_eval.py`) reaches
+  0.796 (three-seed LightGBM, +0.005 over 0.791, p < 0.001). Only Pakistani HIES credit access passes 0.80 (0.813).
 - **Risk-band cut-off**: the 560 anchor is the Youden threshold, which lies near the base default rate, so an applicant
   somewhat above average risk is labelled high risk. A lender-set policy cut-off can replace it without retraining.
 - **Monitoring:** track the input-monitor flag rate, the rules-fallback rate and input drift in production.

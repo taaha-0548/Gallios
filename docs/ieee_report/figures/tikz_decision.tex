@@ -1,0 +1,64 @@
+% One BNPL application through a product node (full width, 18.2 cm). Style after Fig. 2 of SciSketch (EMNLP 2025
+% demos): a blue scoring band over a green decision band, dashed panels with tab titles, real payload snippets in
+% typewriter type, thought bubbles for the checks, green ticks and red crosses on the branches.
+% Every number is the engine's output for the reference application (tests/test_scoring_engine.py: application("bnpl")).
+\begin{tikzpicture}[x=1cm,y=1cm]
+% ---------------- input module
+\begin{scope}[on background layer]\fill[cPeachL] (0,0) rectangle (4.0,-6.55);\end{scope}
+\node[bandtab=cPeach] at (2.0,0) {Input};
+\panel{0.15}{-0.45}{3.85}{-3.6}{cPeach}{aggregated payload}
+\node[code] at (0.27,-0.72) {"useCase": "bnpl",\\"bureau": \{\\\ \ "score": 612,\\\ \ "utilizationRatio": 0.41,\\\ \ "inquiriesLast90d": 1,\\\ \ "maxDaysPastDue": 0 \},\\"loanContext": \{\\\ \ "requestedAmountPKR": 60000,\\\ \ "requestedTenureMonths": 6,\\\ \ "declaredMonthlyIncomePKR":\\\ \ \ \ \ 320000 \}};
+\pic[scale=1.25] at (1.1,-4.45) {person=inkc!70};
+\pic[scale=1.25] at (2.0,-4.45) {doc=cOran};
+\pic[scale=1.15] at (2.9,-4.45) {bank=cBlue};
+\node[note, text width=3.4cm] at (2.0,-5.35) {consented data from banks, wallets and the credit bureau, plus the loan request};
+
+% ---------------- stage 1: score
+\band{4.2}{0}{18.2}{-3.85}{bandBlue}{cBlue!35}{Stage 1 \ Score the application}
+\panel{4.4}{-0.45}{7.45}{-3.6}{cBlue!30}{Map to model inputs}
+\node[code] at (4.53,-0.72) {bureau\char`\_score\char`\_norm \ 0.52\\payment\char`\_to\char`\_income \ 0.031\\utilization \ \ \ \ \ \ \ \ 0.41\\inquiries\char`\_3m \ \ \ \ \ \ \ 1\\max\char`\_dpd \ \ \ \ \ \ \ \ \ \ \ \ 0\\employment\char`\_years \ \ \ --};
+\node[note, text width=2.85cm] at (5.925,-2.75) {unit-free ratios, so PKR and the training currency score the same; -- = not supplied};
+
+\panel{7.7}{-0.45}{11.95}{-3.6}{cBlue!30}{Two scorers}
+\node[blk=cOran, fill=cOranL, minimum width=3.9cm, minimum height=1.15cm] (rules) at (9.825,-1.2) {};
+\pic[scale=0.95] at (8.25,-1.2) {doc=cOran};
+\node[lbl, anchor=west] at (8.65,-0.98) {\textbf{Rules scorecard}};
+\node[code] at (8.65,-1.22) {DBR 14.1\% <= cap 40\% \ ok\\score 823 \ ->\ low risk};
+\node[blk=cPurp, fill=cPurpL, minimum width=3.9cm, minimum height=1.15cm] (ml) at (9.825,-2.65) {};
+\pic[scale=0.85] at (8.15,-2.65) {tree=cPurp}; \pic[scale=0.75] at (8.5,-2.65) {nnet=cPurp};
+\node[lbl, anchor=west] at (8.8,-2.43) {\textbf{Model stack}};
+\node[code] at (8.8,-2.67) {LR+RF+XGB: PD 0.064\\score 578 \ ->\ medium};
+
+\panel{12.2}{-0.45}{18.0}{-3.6}{cBlue!30}{Guard checks}
+\node[bubble, minimum width=2.5cm, minimum height=0.62cm] (b1) at (13.65,-1.02) {Rules say\\decline?};
+\node[bubble, minimum width=2.5cm, minimum height=0.62cm] (b2) at (13.65,-2.0) {Inputs inside the\\training range?};
+\node[bubble, minimum width=2.5cm, minimum height=0.62cm] (b3) at (13.65,-2.98) {Bands two or more\\apart?};
+\foreach \y/\ans/\els in {-1.02/no/{else: hard stop},-2.0/yes/{else: rules decide},-2.98/{no (low vs medium)}/{else: rules decide}} {
+  \draw[soft, -] (15.0,\y) -- (15.2,\y);
+  \node[code, anchor=west] at (15.25,{\y+0.09}) {\ans};
+  \node[note, anchor=west] at (15.25,{\y-0.15}) {\els};
+  \pic at (17.65,\y) {check};}
+\draw[flow] (3.85,-2.0) -- (4.4,-2.0);
+\draw[flow] (7.45,-2.0) -- (7.7,-2.0);
+\draw[flow] (11.95,-1.2) -- (12.2,-1.2);
+\draw[flow] (11.95,-2.65) -- (12.2,-2.65);
+
+% ---------------- stage 2: decide, explain, record
+\band{4.2}{-4.3}{18.2}{-6.55}{bandGreen}{cGreen!40}{Stage 2 \ Decide, explain, record}
+\panel{4.4}{-4.72}{10.25}{-6.4}{cGreen!35}{Which score is returned}
+\node[blk=cGreen, fill=white, line width=1pt, minimum width=1.85cm, minimum height=1.05cm] (o1) at (5.4,-5.55) {\textbf{Model}\\{\fc 578, medium}};
+\node[blk=cOran, fill=white, minimum width=1.85cm, minimum height=1.05cm, text=muted] (o2) at (7.33,-5.55) {Rules fallback\\{\ft flags kept}};
+\node[blk=cRed, fill=white, minimum width=1.85cm, minimum height=1.05cm, text=muted] (o3) at (9.25,-5.55) {Hard stop\\{\ft decline stands}};
+\pic at (6.08,-5.22) {check}; \pic at (8.01,-5.22) {cross}; \pic at (9.93,-5.22) {cross};
+\draw[flow] (17.3,-3.6) -- (17.3,-4.02) -| (5.4,-5.02);
+
+\panel{10.5}{-4.72}{14.1}{-6.4}{cGreen!35}{Explain}
+\pic[scale=1.2] at (11.05,-5.55) {chat=cTeal};
+\node[lbl, anchor=west, text width=2.55cm, align=left] at (11.45,-5.55) {a language model writes the reasons in plain words; it cannot change the score};
+
+\panel{14.35}{-4.72}{18.0}{-6.4}{cGreen!35}{Record}
+\pic[scale=1.2] at (14.9,-5.55) {chain=inkc};
+\node[lbl, anchor=west, text width=2.6cm, align=left] at (15.3,-5.55) {hash-chained audit event; batch Merkle root anchored on-chain};
+\draw[flow] (10.25,-5.55) -- (10.5,-5.55);
+\draw[flow] (14.1,-5.55) -- (14.35,-5.55);
+\end{tikzpicture}

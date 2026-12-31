@@ -23,6 +23,10 @@ os.makedirs(FIG, exist_ok=True)
 os.makedirs(TAB, exist_ok=True)
 TASKS = ["pk_credit_access", "pk_cod_nonpayment", "pk_order_failure"]
 TN = {"pk_credit_access": "Credit access (HIES)", "pk_cod_nonpayment": "COD non-payment", "pk_order_failure": "Order failure"}
+# figure panel titles say what label 1 means, so a panel can be read without the text
+TL = {"pk_credit_access": "Credit access (HIES survey)\n1 = household owes a loan",
+      "pk_cod_nonpayment": "COD non-payment (e-commerce)\n1 = cash-on-delivery order cancelled/returned",
+      "pk_order_failure": "Order failure (e-commerce)\n1 = any order cancelled/refunded"}
 TM = {"pk_credit_access": "Access", "pk_cod_nonpayment": "Cod", "pk_order_failure": "Order"}
 MODELS = ["logistic", "random_forest", "xgboost", "stacking"]
 MN = {"logistic": "LR", "random_forest": "RF", "xgboost": "XGBoost", "stacking": "Stacking"}
@@ -129,7 +133,7 @@ for k, t in enumerate(ROC_T):
         zp = np.load(os.path.join(PK, f"pred_{t}_pca.npz"), allow_pickle=True)
         fpr, tpr, _ = roc_curve(zp["y"], zp["stack"])
         ax.plot(fpr, tpr, color="#7b4fd0", lw=1.0, ls="-.", label=f"Stack (PCA) {roc_auc_score(zp['y'], zp['stack']):.3f}")
-    ax.set_title(TN[t])
+    ax.set_title(TL[t], fontsize=7)
     ax.set_xlabel("false positive rate")
     if k == 0:
         ax.set_ylabel("true positive rate")
@@ -168,11 +172,14 @@ open(os.path.join(TAB, "tab_pk_imbalance.tex"), "w").write("\n".join(rows) + "\n
 
 # ------------------------------------------------------------------ federated ROC comparison (all tasks)
 FT = ["bnpl", "car_loan", "home_loan", "sme_lending", "pk_credit_access", "pk_cod_nonpayment", "pk_order_failure"]
-FN = {"bnpl": "BNPL", "car_loan": "Car loan", "home_loan": "Home loan", "sme_lending": "SME", "pk_credit_access": "PK credit access",
-      "pk_cod_nonpayment": "PK COD non-payment", "pk_order_failure": "PK order failure"}
-FCOL = {"centralised_gbdt": ("#2a6fdb", "-", 1.6, "Central GBDT"), "fed_gbdt": ("#2e9e6a", "--", 1.4, "Fed. GBDT"),
-        "local_gbdt": ("#e07b39", "-", 1.0, "Local only"), "fedavg_lr": ("#7b4fd0", "-", 1.0, "FedAvg LR"),
-        "dp_fedavg_lr_z1": ("#9aa3ad", ":", 1.0, "DP-FedAvg z=1")}
+FN = {"bnpl": "BNPL (Home Credit)\n3 lenders: region rating", "car_loan": "Car loan (L&T)\n8 lenders: branch state",
+      "home_loan": "Home loan (LendingClub)\n4 lenders: US region", "sme_lending": "SME (SBA)\n4 lenders: US region",
+      "pk_credit_access": "PK credit access (HIES)\n4 lenders: province", "pk_cod_nonpayment": "PK COD non-payment\n6 lenders: merchant category",
+      "pk_order_failure": "PK order failure\n6 lenders: merchant category"}
+# plain-language legend: what each curve is, so a panel can be read without the text
+FCOL = {"centralised_gbdt": ("#2a6fdb", "-", 1.6, "Pooled data (no privacy)"), "fed_gbdt": ("#2e9e6a", "--", 1.4, "Federated trees"),
+        "local_gbdt": ("#e07b39", "-", 1.0, "Each lender alone"), "fedavg_lr": ("#7b4fd0", "-", 1.0, "Federated LR"),
+        "dp_fedavg_lr_z1": ("#9aa3ad", ":", 1.0, "Federated LR + noise")}
 avail = [t for t in FT if os.path.exists(os.path.join(FL, f"pred_fl_{t}.npz"))]
 if avail:
     ncol = 4
@@ -189,8 +196,8 @@ if avail:
             ok = ~np.isnan(p)
             fpr, tpr, _ = roc_curve(z["y"][ok], p[ok])
             ax.plot(fpr, tpr, color=c, ls=ls, lw=lw, label=f"{lab} {roc_auc_score(z['y'][ok], p[ok]):.3f}")
-        ax.set_title(FN[t])
-        ax.legend(fontsize=4.9, loc="lower right")
+        ax.set_title(FN[t], fontsize=6.2)
+        ax.legend(fontsize=4.7, loc="lower right", title="test AUC", title_fontsize=4.7)
         ax.tick_params(labelsize=6)
         if k % ncol == 0:
             ax.set_ylabel("TPR", fontsize=7)
