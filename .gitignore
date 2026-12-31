@@ -126,3 +126,4 @@ apps/gallio-web/package-lock.json
 # experiment run logs in nested result folders
 apps/ai-core/models_*/**/log_*.txt
 apps/ai-core/models_*/**/*.log
+catboost_info/

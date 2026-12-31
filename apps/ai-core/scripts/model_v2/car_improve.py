@@ -50,7 +50,7 @@ def catboost(X_tr, y_tr, X_te, cat_cols, seed=42):
     from catboost import CatBoostClassifier
     v = np.random.default_rng(42).random(len(y_tr)) < 0.1
     m = CatBoostClassifier(iterations=6000, learning_rate=0.04, depth=7, l2_leaf_reg=5, eval_metric="AUC",
-                           od_type="Iter", od_wait=300, random_seed=seed, verbose=False, thread_count=2,
+                           od_type="Iter", od_wait=300, random_seed=seed, verbose=False, thread_count=2, allow_writing_files=False,
                            cat_features=cat_cols, one_hot_max_size=4)
     m.fit(X_tr[~v], y_tr[~v], eval_set=(X_tr[v], y_tr[v]), use_best_model=True)
     return m.predict_proba(X_te)[:, 1], int(m.get_best_iteration())
