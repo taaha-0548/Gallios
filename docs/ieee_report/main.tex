@@ -34,6 +34,7 @@
 \input{tables/pk_res_macros.tex}
 \input{tables/fl_macros.tex}
 \input{tables/pk_macros.tex}
+\input{tables/synth_macros.tex}
 \input{tables/fallback_macros.tex}
 
 % ---- TikZ styles (shared by all diagrams) ---------------------------------------------------
@@ -336,6 +337,23 @@ Product & Feat. & Stack & LightGBM & Added fields & + fields & $\Delta$ ($p$)\\
 \subsection{Class imbalance}
 Fig.~\ref{fig:imb} compares the imbalance strategies (XGBoost). Re-weighting, undersampling and SMOTE do not raise AUC (SMOTE lowers it) but inflate the calibration error (class-weight ECE \imbCwEceBnpl{} for BNPL versus \imbThrEceBnpl{} with threshold moving), while threshold moving reaches the same recall (\imbThrRecBnpl\% versus \imbCwRecBnpl\%) with calibrated PDs. The deployed models therefore keep unweighted training and a tuned threshold.
 
+\textbf{Synthetic training data.} We then asked whether synthetic defaulters help the strongest learner when it sees the full training split (Table~\ref{tab:synth}). Two generators add synthetic defaulters until the classes are balanced: SMOTE-NC~\cite{chawla2002}, which interpolates between neighbouring real defaulters, and a Gaussian copula fitted to the training defaulters only, which keeps each column's distribution and missing rate and the rank correlations between columns. The real test split is never resampled, and early stopping uses real training rows only. Neither generator raises the AUC on any book; the small drops on BNPL, car and home are significant in most cases, and on SME the copula costs 0.085. A classifier separates real from synthetic defaulters with an AUC of \synthDiscMin--\synthDiscMax{}, so the synthetic rows do not resemble real applicants. On BNPL, car and home the model learns to set them apart, which leaves its predictions on real loans almost unchanged; on SME, with only 15 features, they blend in and raise the mean predicted PD from \synthSmeRate\% to \synthSmePd\%. Training on a fully synthetic book with the real default rate and testing on real loans (``train synthetic, test real'') keeps part of the signal but loses 0.03--0.07 AUC. Synthetic data therefore cannot replace or enrich real repayment records in this setting; it adds no information that the real rows do not already contain.
+
+\begin{table}[t]
+\centering
+\caption{Synthetic training data (tuned LightGBM, research sets, real test split). Added: synthetic defaulters per generator, up to a 1:1 balance. Columns: test AUC with real data only; with SMOTE-NC or copula defaulters added; trained on a fully synthetic book (TSTR). Brackets: DeLong difference to real data only; $^{\mathrm{ns}}$not significant ($p\geq0.05$).}
+\label{tab:synth}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrcccc@{}}
+\toprule
+Book & Added & Real & + SMOTE-NC & + copula & TSTR\\
+\midrule
+\tabin{tables/tab_synth.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_imbalance}
@@ -530,6 +548,8 @@ Plain-language meanings of the terms and abbreviations used in this paper.
 \noindent\textbf{WoE}: weight of evidence: banking-style binning of features before LR.\par
 \noindent\textbf{Class imbalance}: few defaulters compared with repayers (e.g.\ 8\% vs 92\%).\par
 \noindent\textbf{SMOTE}: creates synthetic defaulters to balance the classes.\par
+\noindent\textbf{Gaussian copula}: a statistical generator that keeps each column's distribution and the correlations between columns.\par
+\noindent\textbf{TSTR}: train on synthetic data, test on real data; measures how much real signal synthetic data keeps.\par
 \noindent\textbf{Threshold}: the PD above which an applicant is flagged as risky.\par
 \noindent\textbf{PCA}: principal component analysis: compresses correlated features into fewer combined ones.\par
 \noindent\textbf{Deployable features}: the features the live Pakistani application can actually supply.\par
