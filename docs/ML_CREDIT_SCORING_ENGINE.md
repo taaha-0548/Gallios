@@ -145,7 +145,11 @@ The result also carries:
   are Indian dealer and US bank IDs with no meaning for a Pakistani lender, so they are not
   deployed. Higher published AUCs on these data sets use leaking fields we exclude (SBA term, LendingClub grade and
   rate). BNPL with 401 wide credit-history aggregates (`scripts/model_v2/hc_wide.py`, `hc_wide_eval.py`) reaches
-  0.796 (three-seed LightGBM, +0.005 over 0.791, p < 0.001). Only Pakistani HIES credit access passes 0.80 (0.813).
+  0.796 (three-seed LightGBM, +0.005 over 0.791, p < 0.001).
+- Synthetic training data (`scripts/model_v2/synth_oversample.py`): SMOTE-NC or Gaussian-copula defaulters added to
+  the full training split never raise the test AUC (BNPL, car, home -0.001 to -0.005; SME -0.044 / -0.085), and a model
+  trained on a fully synthetic book loses 0.03-0.07 AUC on real loans. A classifier separates real from synthetic
+  defaulters with AUC 0.95-1.00. Synthetic rows are never used to train a deployed model. Only Pakistani HIES credit access passes 0.80 (0.813).
 - **Risk-band cut-off**: the 560 anchor is the Youden threshold, which lies near the base default rate, so an applicant
   somewhat above average risk is labelled high risk. A lender-set policy cut-off can replace it without retraining.
 - **Monitoring:** track the input-monitor flag rate, the rules-fallback rate and input drift in production.

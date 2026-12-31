@@ -4,6 +4,7 @@ set -e
 cd "$(dirname "$0")/../.."
 python -I apps/ai-core/scripts/model_v2/report_results.py apps/ai-core/models_v3 docs/ieee_report
 python -I apps/ai-core/scripts/model_v2/report_improve.py apps/ai-core/models_v3 docs/ieee_report
+python -I apps/ai-core/scripts/model_v2/report_synth.py apps/ai-core/models_v3 docs/ieee_report
 python -I apps/ai-core/scripts/model_pk/report_pk.py apps/ai-core/models_pk apps/ai-core/models_fl data/model_ready_pk docs/ieee_report
 python -I apps/ai-core/scripts/federated/report_fl.py apps/ai-core/models_fl docs/ieee_report
 cp docs/pakistan_dataset_report/pk_macros.tex docs/ieee_report/tables/pk_macros.tex
