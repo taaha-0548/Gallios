@@ -198,6 +198,48 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
     severity: 'info',
     explanation: 'The model and the rules scorecard landed two risk segments apart, so the rules scorecard decided.',
   },
+  // Model input diagnostics: emitted by apps/ai-core/app/ml/inference.py diagnostic_flags().
+  model_out_of_distribution: {
+    label: 'Unusual applicant profile',
+    severity: 'warning',
+    explanation: 'This combination of inputs is unlike the loans the model was trained on, so its estimate is less certain.',
+  },
+  model_low_input_coverage: {
+    label: 'Too few inputs for the model',
+    severity: 'warning',
+    explanation: 'Fewer than half of the inputs the model uses were available, so its estimate rests on limited data.',
+  },
+  // SBP / regulatory review flags: emitted by apps/ai-core/app/scoring/rules/*_agent.py (packages/use-case-config/sbp_limits.json).
+  amount_exceeds_sbp_clean_consumer_limit: {
+    label: 'Above SBP clean consumer limit',
+    severity: 'warning',
+    explanation: 'The amount is above the Rs 3M SBP limit on unsecured consumer credit (credit cards plus personal loans, across all banks).',
+  },
+  tenure_exceeds_sbp_max: {
+    label: 'Tenor above SBP maximum',
+    severity: 'warning',
+    explanation: 'The requested tenor is longer than SBP allows for this product (auto 3 or 5 years by engine size, personal 4 years, housing 30 years).',
+  },
+  auto_limit_exceeds_sbp_cap: {
+    label: 'Above SBP auto-finance limit',
+    severity: 'warning',
+    explanation: 'SBP caps auto finance at Rs 3M per borrower across all banks and DFIs.',
+  },
+  amount_exceeds_sbp_sme_clean_cap: {
+    label: 'Above SBP SME clean-lending cap',
+    severity: 'warning',
+    explanation: 'SBP allows at most PKR 50M to an SME against personal guarantees alone; a larger facility needs security.',
+  },
+  amount_exceeds_sbp_small_enterprise_limit: {
+    label: 'Above SBP small-enterprise limit',
+    severity: 'warning',
+    explanation: 'SBP caps exposure to a micro or small enterprise at PKR 100M; this amount is allowed only for a medium enterprise.',
+  },
+  amount_exceeds_sbp_sme_per_party_limit: {
+    label: 'Above SBP SME per-party limit',
+    severity: 'warning',
+    explanation: 'The amount is above the PKR 500M SBP per-party limit for a medium enterprise.',
+  },
   declared_income_below_bank_estimate: {
     label: 'Declared income lower than bank records',
     severity: 'info',

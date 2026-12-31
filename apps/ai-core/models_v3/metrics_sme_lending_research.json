@@ -1,0 +1,278 @@
+{
+ "use_case": "sme_lending",
+ "feature_set": "research",
+ "features": [
+  "loan_amount_log",
+  "guarantee_share",
+  "interest_rate_pct",
+  "naics2",
+  "business_type",
+  "business_age_years",
+  "fixed_rate",
+  "revolver",
+  "jobs_supported_log",
+  "collateral",
+  "franchise",
+  "project_state",
+  "sba_subprogram",
+  "naics3",
+  "lender_out_of_state"
+ ],
+ "n_features": 15,
+ "monotone_constraints": {},
+ "rows_train": 247387,
+ "rows_test": 61847,
+ "default_rate_train": 0.07291005590431186,
+ "default_rate_test": 0.07290571895160639,
+ "majority_baseline_accuracy": 0.9270942810483936,
+ "tuned": {
+  "xgboost": {
+   "max_depth": 4,
+   "min_child_weight": 20,
+   "learning_rate": 0.05
+  },
+  "random_forest": {
+   "min_samples_leaf": 25
+  },
+  "logistic": {
+   "C": 0.05
+  }
+ },
+ "xgb_trees_final": 714,
+ "meta_coefficients": {
+  "random_forest": 0.4880602204699725,
+  "xgboost": 0.625665725656299
+ },
+ "meta_intercept": 0.28422420080779126,
+ "meta_kept": [
+  "random_forest",
+  "xgboost"
+ ],
+ "cv": {
+  "logistic": {
+   "roc_auc_mean": 0.6671954600339643,
+   "roc_auc_std": 0.003857625668168811
+  },
+  "random_forest": {
+   "roc_auc_mean": 0.6811177349273638,
+   "roc_auc_std": 0.002398388765688893
+  },
+  "xgboost": {
+   "roc_auc_mean": 0.6886135576251389,
+   "roc_auc_std": 0.0028419140765227847
+  },
+  "stacking": {
+   "roc_auc_mean": 0.692061456056156,
+   "roc_auc_std": 0.002445358079018262
+  }
+ },
+ "test": {
+  "logistic": {
+   "roc_auc": 0.6675366387150047,
+   "auc_ci_low": 0.6594188460490773,
+   "auc_ci_high": 0.6756544313809321,
+   "gini": 0.33507327743000936,
+   "ks": 0.2472965982182158,
+   "pr_auc": 0.13665738381825027,
+   "brier": 0.06580930846759252,
+   "log_loss": 0.24900618512554515,
+   "ece": 0.0016337950251040358,
+   "threshold": 0.07288825188685427,
+   "accuracy": 0.6092777337623491,
+   "balanced_accuracy": 0.6217185292156318,
+   "precision": 0.1129794439631409,
+   "recall": 0.6362829895764027,
+   "specificity": 0.6071540688548607,
+   "f1": 0.19188710162859915,
+   "tp": 2869,
+   "fp": 22525,
+   "fn": 1640,
+   "tn": 34813,
+   "accuracy_max_threshold": 1.000000001,
+   "accuracy_at_max": 0.9270942810483936
+  },
+  "random_forest": {
+   "roc_auc": 0.6844929091437505,
+   "auc_ci_low": 0.6765471512898743,
+   "auc_ci_high": 0.6924386669976267,
+   "gini": 0.368985818287501,
+   "ks": 0.2659793330504648,
+   "pr_auc": 0.15493537841459984,
+   "brier": 0.06523644929984533,
+   "log_loss": 0.24587356789080309,
+   "ece": 0.006145063068042069,
+   "threshold": 0.07248558381652806,
+   "accuracy": 0.6061247918249875,
+   "balanced_accuracy": 0.6297241518683423,
+   "precision": 0.11497730711043873,
+   "recall": 0.6573519627411843,
+   "specificity": 0.6020963409955004,
+   "f1": 0.19572107765451663,
+   "tp": 2964,
+   "fp": 22815,
+   "fn": 1545,
+   "tn": 34523,
+   "accuracy_max_threshold": 0.3449660732944571,
+   "accuracy_at_max": 0.9271266189144178
+  },
+  "xgboost": {
+   "roc_auc": 0.6921626031445042,
+   "auc_ci_low": 0.6843000761014085,
+   "auc_ci_high": 0.7000251301875998,
+   "gini": 0.38432520628900835,
+   "ks": 0.2827063055823157,
+   "pr_auc": 0.1572460021501027,
+   "brier": 0.06505425636281773,
+   "log_loss": 0.24447034036375798,
+   "ece": 0.0030579336740187576,
+   "threshold": 0.07188241928815842,
+   "accuracy": 0.6271605736737432,
+   "balanced_accuracy": 0.6410691586701143,
+   "precision": 0.12108832420949424,
+   "recall": 0.6573519627411843,
+   "specificity": 0.6247863545990443,
+   "f1": 0.2045054679683996,
+   "tp": 2964,
+   "fp": 21514,
+   "fn": 1545,
+   "tn": 35824,
+   "accuracy_max_threshold": 1.000000001,
+   "accuracy_at_max": 0.9270942810483936
+  },
+  "stacking": {
+   "roc_auc": 0.695623252315233,
+   "auc_ci_low": 0.6877931865507276,
+   "auc_ci_high": 0.7034533180797384,
+   "gini": 0.39124650463046606,
+   "ks": 0.2867630511530336,
+   "pr_auc": 0.1612649111209884,
+   "brier": 0.0649105985860451,
+   "log_loss": 0.24375796589725143,
+   "ece": 0.002229325185364419,
+   "threshold": 0.07252426209971852,
+   "accuracy": 0.6307015700033954,
+   "balanced_accuracy": 0.6417528576040565,
+   "precision": 0.1218073034866928,
+   "recall": 0.654690618762475,
+   "specificity": 0.6288150964456382,
+   "f1": 0.20539938769830227,
+   "tp": 2952,
+   "fp": 21283,
+   "fn": 1557,
+   "tn": 36055,
+   "accuracy_max_threshold": 1.000000001,
+   "accuracy_at_max": 0.9270942810483936
+  },
+  "soft_voting": {
+   "roc_auc": 0.6919474289490788,
+   "auc_ci_low": 0.6840692883437419,
+   "auc_ci_high": 0.6998255695544157,
+   "gini": 0.3838948578981576,
+   "ks": 0.28316428637719154,
+   "pr_auc": 0.15648046447623848,
+   "brier": 0.06511180901194294,
+   "log_loss": 0.2449426406995357,
+   "ece": 0.006192119278522843,
+   "threshold": 0.07760312885076379,
+   "accuracy": 0.6560706258993969,
+   "balanced_accuracy": 0.6407225313578083,
+   "precision": 0.125480382518545,
+   "recall": 0.6227544910179641,
+   "specificity": 0.6586905716976525,
+   "f1": 0.20887417711161527,
+   "tp": 2808,
+   "fp": 19570,
+   "fn": 1701,
+   "tn": 37768
+  }
+ },
+ "delong_stack_vs_base": {
+  "logistic": {
+   "auc_diff": 0.02808661360022835,
+   "p_value": 1.8698202640197416e-36
+  },
+  "random_forest": {
+   "auc_diff": 0.011130343171482537,
+   "p_value": 2.0610270476678718e-14
+  },
+  "xgboost": {
+   "auc_diff": 0.003460649170728858,
+   "p_value": 8.262369906572779e-05
+  }
+ },
+ "importance": {
+  "loan_amount_log": {
+   "shap_mean_abs": 0.0627424493432045,
+   "rf_impurity": 0.14545095348348655
+  },
+  "guarantee_share": {
+   "shap_mean_abs": 0.035785749554634094,
+   "rf_impurity": 0.04977876208735766
+  },
+  "interest_rate_pct": {
+   "shap_mean_abs": 0.328409880399704,
+   "rf_impurity": 0.18384000236254597
+  },
+  "naics2": {
+   "shap_mean_abs": 0.056321531534194946,
+   "rf_impurity": 0.06788320239541808
+  },
+  "business_type": {
+   "shap_mean_abs": 0.027824630960822105,
+   "rf_impurity": 0.012975043481417403
+  },
+  "business_age_years": {
+   "shap_mean_abs": 0.12908700108528137,
+   "rf_impurity": 0.05507594942560567
+  },
+  "fixed_rate": {
+   "shap_mean_abs": 0.12621058523654938,
+   "rf_impurity": 0.02022626289442852
+  },
+  "revolver": {
+   "shap_mean_abs": 0.0697055459022522,
+   "rf_impurity": 0.013064036344269147
+  },
+  "jobs_supported_log": {
+   "shap_mean_abs": 0.05818028748035431,
+   "rf_impurity": 0.1066574516831557
+  },
+  "collateral": {
+   "shap_mean_abs": 0.07768227159976959,
+   "rf_impurity": 0.026469201515293406
+  },
+  "franchise": {
+   "shap_mean_abs": 0.006195745896548033,
+   "rf_impurity": 0.009249644326673336
+  },
+  "project_state": {
+   "shap_mean_abs": 0.17967842519283295,
+   "rf_impurity": 0.11674723443374804
+  },
+  "sba_subprogram": {
+   "shap_mean_abs": 0.14187344908714294,
+   "rf_impurity": 0.05697356437384608
+  },
+  "naics3": {
+   "shap_mean_abs": 0.18113838136196136,
+   "rf_impurity": 0.10263008367252953
+  },
+  "lender_out_of_state": {
+   "shap_mean_abs": 0.08868133276700974,
+   "rf_impurity": 0.024482445383499776
+  }
+ },
+ "out_of_time": {
+  "train": "approval_fy < 2016",
+  "test": "approval_fy = 2016",
+  "rows_train": 256977,
+  "rows_test": 52257,
+  "default_rate_test": 0.0786688864649712,
+  "roc_auc": {
+   "logistic": 0.6893342099003313,
+   "random_forest": 0.7033173356807974,
+   "xgboost": 0.7053554863221465,
+   "stacking": 0.7117198773579548
+  }
+ }
+}

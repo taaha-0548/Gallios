@@ -1,0 +1,402 @@
+{
+  "task": "pk_cod_nonpayment",
+  "feature_set": "research",
+  "features": [
+    "main_category",
+    "order_value_log",
+    "max_unit_price_log",
+    "discount_share",
+    "n_lines",
+    "n_items",
+    "n_categories",
+    "order_month",
+    "order_weekday",
+    "order_day_of_month",
+    "prior_orders",
+    "is_first_order",
+    "prior_failure_share",
+    "prior_refund_share",
+    "prior_cod_share",
+    "prior_value_mean_log",
+    "days_since_prev_order",
+    "customer_tenure_months"
+  ],
+  "partition": "merchant category (top 5 + other)",
+  "data_file": "pk_cod_nonpayment.csv",
+  "data_sha256": "5c6fcb786f0dbb8599b1a04e2d6683931b5f68a3c76c6a3ad4d5edff36d32cd9",
+  "test_rows": 36565,
+  "test_default_rate": 0.3541,
+  "clients": [
+    {
+      "name": "Beauty & Grooming",
+      "n_train": 13514,
+      "default_rate": 0.1991,
+      "n_test": 3067
+    },
+    {
+      "name": "Men's Fashion",
+      "n_train": 34834,
+      "default_rate": 0.318,
+      "n_test": 7723
+    },
+    {
+      "name": "Mobiles & Tablets",
+      "n_train": 23772,
+      "default_rate": 0.396,
+      "n_test": 5832
+    },
+    {
+      "name": "Soghaat",
+      "n_train": 12774,
+      "default_rate": 0.1267,
+      "n_test": 656
+    },
+    {
+      "name": "Women's Fashion",
+      "n_train": 17092,
+      "default_rate": 0.3296,
+      "n_test": 5343
+    },
+    {
+      "name": "other",
+      "n_train": 43636,
+      "default_rate": 0.3269,
+      "n_test": 13944
+    }
+  ],
+  "models": {
+    "centralised_lr": {
+      "roc_auc": 0.6574,
+      "auc_ci95": [
+        0.6515,
+        0.6633
+      ],
+      "gini": 0.3148,
+      "brier": 0.2113,
+      "ece": 0.0205
+    },
+    "fedavg_lr": {
+      "roc_auc": 0.6477,
+      "auc_ci95": [
+        0.6417,
+        0.6536
+      ],
+      "gini": 0.2953,
+      "brier": 0.2134,
+      "ece": 0.0259
+    },
+    "fedprox_lr": {
+      "roc_auc": 0.6483,
+      "auc_ci95": [
+        0.6424,
+        0.6542
+      ],
+      "gini": 0.2966,
+      "brier": 0.2133,
+      "ece": 0.0241
+    },
+    "dp_fedavg_lr_z0.5": {
+      "roc_auc": 0.6415,
+      "auc_ci95": [
+        0.6355,
+        0.6475
+      ],
+      "gini": 0.283,
+      "brier": 0.2155,
+      "ece": 0.0361
+    },
+    "dp_fedavg_lr_z1": {
+      "roc_auc": 0.6321,
+      "auc_ci95": [
+        0.6261,
+        0.6381
+      ],
+      "gini": 0.2642,
+      "brier": 0.2197,
+      "ece": 0.0603
+    },
+    "dp_fedavg_lr_z2": {
+      "roc_auc": 0.6053,
+      "auc_ci95": [
+        0.5992,
+        0.6114
+      ],
+      "gini": 0.2106,
+      "brier": 0.2326,
+      "ece": 0.0925
+    },
+    "dp_fedavg_lr_z5": {
+      "roc_auc": 0.5379,
+      "auc_ci95": [
+        0.5318,
+        0.5441
+      ],
+      "gini": 0.0759,
+      "brier": 0.2966,
+      "ece": 0.24
+    },
+    "centralised_gbdt": {
+      "roc_auc": 0.6864,
+      "auc_ci95": [
+        0.6807,
+        0.6921
+      ],
+      "gini": 0.3728,
+      "brier": 0.205,
+      "ece": 0.0282
+    },
+    "fed_gbdt": {
+      "roc_auc": 0.6864,
+      "auc_ci95": [
+        0.6807,
+        0.6921
+      ],
+      "gini": 0.3729,
+      "brier": 0.205,
+      "ece": 0.0282,
+      "vs_centralised_gbdt_delong": {
+        "diff": 3.6321231089986306e-05,
+        "p": 0.03250253891994746
+      },
+      "vs_local_gbdt_delong": {
+        "diff": 0.013507071458513042,
+        "p": 2.5841853897457993e-21
+      },
+      "vs_stack_delong": {
+        "diff": -0.0009585521510904194,
+        "p": 0.4325525945464771
+      }
+    },
+    "local_gbdt": {
+      "roc_auc": 0.6729,
+      "auc_ci95": [
+        0.6672,
+        0.6787
+      ],
+      "gini": 0.3459,
+      "brier": 0.2093,
+      "ece": 0.0381,
+      "note": "each test row scored by its own institution's local model"
+    },
+    "galliosstack_centralised": {
+      "roc_auc": 0.6874,
+      "auc_ci95": [
+        0.6817,
+        0.6931
+      ],
+      "gini": 0.3748,
+      "brier": 0.2043,
+      "ece": 0.0295
+    }
+  },
+  "rounds": {
+    "fedavg_lr": {
+      "rounds": 40,
+      "root": "0ae86bb6f9da21d3a94799eb57cd2cd744c8a58806631a38d7511f8ecee2c7ef",
+      "chain_ok": true,
+      "final_val_logloss": 0.57491
+    },
+    "fedprox_lr": {
+      "rounds": 40,
+      "root": "6ecb375de91dad944d1ee607f5363c225b4fd27df7b85ca840a8fb500ea6d2c3",
+      "chain_ok": true,
+      "final_val_logloss": 0.57503
+    },
+    "dp_fedavg_lr_z0.5": {
+      "rounds": 40,
+      "root": "98e46b03a4820226a4e86808702a5d04dc9398ef1656ba959f64e48ff3700c4f",
+      "chain_ok": true,
+      "final_val_logloss": 0.57663,
+      "epsilon_client_level_delta1e-5": 140.71
+    },
+    "dp_fedavg_lr_z1": {
+      "rounds": 40,
+      "root": "a7b24224fc404227c3fea0e46c3d1cffa4077083f6aa925bd239f66345e551eb",
+      "chain_ok": true,
+      "final_val_logloss": 0.58287,
+      "epsilon_client_level_delta1e-5": 50.36
+    },
+    "dp_fedavg_lr_z2": {
+      "rounds": 40,
+      "root": "b62f51b3f0d99323b1b281ea0cc544b974c16e49dd2f5df1471e41565cf7c73b",
+      "chain_ok": true,
+      "final_val_logloss": 0.61398,
+      "epsilon_client_level_delta1e-5": 20.18
+    },
+    "dp_fedavg_lr_z5": {
+      "rounds": 40,
+      "root": "72a19d7c6c810fded12bd0d85a989765f37fe6c5423826c94352f6a32322219a",
+      "chain_ok": true,
+      "final_val_logloss": 0.93627,
+      "epsilon_client_level_delta1e-5": 6.87
+    },
+    "fed_gbdt": {
+      "rounds": 397,
+      "root": "1e8644861c97387074e5d877ad9fc0f5bc4da8934159e403733dfb99d781e61a",
+      "chain_ok": true,
+      "trees": 397,
+      "final_val_logloss": 0.51984
+    }
+  },
+  "per_client_test_auc": {
+    "centralised_lr": {
+      "Beauty & Grooming": 0.5929,
+      "Men's Fashion": 0.5981,
+      "Mobiles & Tablets": 0.634,
+      "Soghaat": 0.6129,
+      "Women's Fashion": 0.6042,
+      "other": 0.6949
+    },
+    "fedavg_lr": {
+      "Beauty & Grooming": 0.5759,
+      "Men's Fashion": 0.5981,
+      "Mobiles & Tablets": 0.6244,
+      "Soghaat": 0.6142,
+      "Women's Fashion": 0.6064,
+      "other": 0.6817
+    },
+    "fedprox_lr": {
+      "Beauty & Grooming": 0.579,
+      "Men's Fashion": 0.5981,
+      "Mobiles & Tablets": 0.6271,
+      "Soghaat": 0.6134,
+      "Women's Fashion": 0.6057,
+      "other": 0.6815
+    },
+    "dp_fedavg_lr_z0.5": {
+      "Beauty & Grooming": 0.5711,
+      "Men's Fashion": 0.5969,
+      "Mobiles & Tablets": 0.621,
+      "Soghaat": 0.6252,
+      "Women's Fashion": 0.6076,
+      "other": 0.671
+    },
+    "dp_fedavg_lr_z1": {
+      "Beauty & Grooming": 0.5689,
+      "Men's Fashion": 0.5904,
+      "Mobiles & Tablets": 0.6165,
+      "Soghaat": 0.6243,
+      "Women's Fashion": 0.6021,
+      "other": 0.6575
+    },
+    "dp_fedavg_lr_z2": {
+      "Beauty & Grooming": 0.5625,
+      "Men's Fashion": 0.5745,
+      "Mobiles & Tablets": 0.6106,
+      "Soghaat": 0.6249,
+      "Women's Fashion": 0.5897,
+      "other": 0.6236
+    },
+    "dp_fedavg_lr_z5": {
+      "Beauty & Grooming": 0.5676,
+      "Men's Fashion": 0.5187,
+      "Mobiles & Tablets": 0.566,
+      "Soghaat": 0.6161,
+      "Women's Fashion": 0.5636,
+      "other": 0.5564
+    },
+    "centralised_gbdt": {
+      "Beauty & Grooming": 0.6472,
+      "Men's Fashion": 0.6307,
+      "Mobiles & Tablets": 0.7131,
+      "Soghaat": 0.6412,
+      "Women's Fashion": 0.6172,
+      "other": 0.7121
+    },
+    "fed_gbdt": {
+      "Beauty & Grooming": 0.6472,
+      "Men's Fashion": 0.6308,
+      "Mobiles & Tablets": 0.7133,
+      "Soghaat": 0.6413,
+      "Women's Fashion": 0.6173,
+      "other": 0.712
+    },
+    "local_gbdt": {
+      "Beauty & Grooming": 0.6028,
+      "Men's Fashion": 0.621,
+      "Mobiles & Tablets": 0.6982,
+      "Soghaat": 0.6306,
+      "Women's Fashion": 0.6057,
+      "other": 0.7011
+    }
+  },
+  "lossless_check": {
+    "max_abs_pd_diff_fed_vs_centralised": 0.01917137368989341,
+    "trees_fed": 397,
+    "trees_centralised": 397
+  },
+  "local_only": {
+    "Beauty & Grooming": {
+      "global_test_auc": 0.6499,
+      "trees": 186
+    },
+    "Men's Fashion": {
+      "global_test_auc": 0.6594,
+      "trees": 215
+    },
+    "Mobiles & Tablets": {
+      "global_test_auc": 0.6794,
+      "trees": 138
+    },
+    "Soghaat": {
+      "global_test_auc": 0.6214,
+      "trees": 177
+    },
+    "Women's Fashion": {
+      "global_test_auc": 0.6453,
+      "trees": 76
+    },
+    "other": {
+      "global_test_auc": 0.6719,
+      "trees": 300
+    }
+  },
+  "federation_gain_auc": {
+    "per_client": {
+      "Beauty & Grooming": 0.0444,
+      "Men's Fashion": 0.0098,
+      "Mobiles & Tablets": 0.0151,
+      "Soghaat": 0.0107,
+      "Women's Fashion": 0.0116,
+      "other": 0.0109
+    },
+    "mean": 0.0171,
+    "clients_better_off": 6,
+    "clients": 6
+  },
+  "fed_gbdt_split_share": {
+    "max_unit_price_log": 0.105,
+    "order_value_log": 0.1023,
+    "order_month": 0.1015,
+    "order_day_of_month": 0.1006,
+    "prior_value_mean_log": 0.0666,
+    "customer_tenure_months": 0.0634,
+    "prior_failure_share": 0.0562,
+    "prior_orders": 0.0501,
+    "days_since_prev_order": 0.0479,
+    "order_weekday": 0.0459,
+    "prior_cod_share": 0.0433,
+    "prior_refund_share": 0.038,
+    "n_lines": 0.0237,
+    "discount_share": 0.023,
+    "n_items": 0.0208,
+    "n_categories": 0.0145,
+    "main_category=Men's Fashion": 0.014,
+    "main_category=Superstore": 0.0111,
+    "main_category=Women's Fashion": 0.0089,
+    "main_category=Appliances": 0.0088,
+    "main_category=Mobiles & Tablets": 0.0088,
+    "main_category=Soghaat": 0.0079,
+    "main_category=Kids & Baby": 0.0062,
+    "main_category=Home & Living": 0.0057,
+    "main_category=Computing": 0.0048,
+    "main_category=Beauty & Grooming": 0.0044,
+    "main_category=Books": 0.0038,
+    "main_category=Entertainment": 0.0036,
+    "main_category=Others": 0.0036,
+    "main_category=Health & Sports": 0.0029,
+    "main_category=School & Education": 0.0025,
+    "is_first_order": 0.0001
+  },
+  "seconds": 1526.4
+}

@@ -1,0 +1,51 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{Adverse (1) vs repaid (0) loans within each source: two-sided Mann--Whitney $U$ tests with rank-biserial correlation $r_{rb}=2U/(n_1n_0)-1$ (equal to $2\,\mathrm{AUC}-1$). With large $n$, read effect sizes, not $p$-values.}
+\label{tab:mwu}
+\begin{tabular}{@{}lllrrrrrr@{}}
+\toprule
+Use case & Source & Variable & $n_1$ & $n_0$ & Median$_1$ & Median$_0$ & $r_{rb}$ & $p$ \\
+\midrule
+BNPL & Home Credit & loan amount & 24,825 & 282,686 & 497,520 & 517,788 & -0.037 & $2.4\times10^{-22}$ \\
+BNPL & Home Credit & borrower income & 24,825 & 282,686 & 135,000 & 148,500 & -0.038 & $1.0\times10^{-23}$ \\
+BNPL & South German & loan amount & 74 & 240 & 1,928 & 1,814 & +0.073 & 0.343 \\
+BNPL & South German & loan term months & 74 & 240 & 22.50 & 15.00 & +0.278 & $2.7\times10^{-4}$ \\
+Car loan & LendingClub & loan amount & 2,157 & 12,495 & 8,000 & 6,775 & +0.146 & $2.2\times10^{-27}$ \\
+Car loan & LendingClub & loan term months & 2,157 & 12,495 & 36.00 & 36.00 & +0.115 & $3.9\times10^{-40}$ \\
+Car loan & LendingClub & interest rate pct & 2,157 & 12,495 & 13.99 & 11.14 & +0.375 & $9.6\times10^{-171}$ \\
+Car loan & LendingClub & borrower income & 2,156 & 12,494 & 50,400 & 60,000 & -0.130 & $3.5\times10^{-22}$ \\
+Car loan & L\&T vehicle & loan amount & 50,611 & 182,543 & 55,459 & 53,303 & +0.130 & $<10^{-300}$ \\
+Car loan & L\&T vehicle & ltv pct & 50,611 & 182,543 & 79.06 & 76.00 & +0.139 & $<10^{-300}$ \\
+Car loan & Prosper & loan amount & 329 & 1,210 & 4,000 & 3,500 & +0.100 & 0.005 \\
+Car loan & Prosper & loan term months & 329 & 1,210 & 36.00 & 36.00 & +0.123 & $5.5\times10^{-9}$ \\
+Car loan & Prosper & interest rate pct & 329 & 1,210 & 25.99 & 19.49 & +0.283 & $2.9\times10^{-15}$ \\
+Car loan & Prosper & borrower income & 322 & 1,198 & 3,109 & 3,925 & -0.215 & $2.9\times10^{-9}$ \\
+Car loan & South German & loan amount & 75 & 209 & 3,441 & 2,964 & +0.186 & 0.017 \\
+Car loan & South German & loan term months & 75 & 209 & 24.00 & 20.00 & +0.189 & 0.014 \\
+Home loan & LendingClub & loan amount & 17,175 & 77,844 & 14,400 & 11,200 & +0.138 & $1.4\times10^{-177}$ \\
+Home loan & LendingClub & loan term months & 17,175 & 77,844 & 36.00 & 36.00 & +0.169 & $<10^{-300}$ \\
+Home loan & LendingClub & interest rate pct & 17,175 & 77,844 & 14.99 & 11.99 & +0.366 & $<10^{-300}$ \\
+Home loan & LendingClub & borrower income & 17,172 & 77,812 & 70,000 & 75,000 & -0.093 & $3.2\times10^{-81}$ \\
+Home loan & Prosper & loan amount & 810 & 2,433 & 5,000 & 5,000 & +0.025 & 0.279 \\
+Home loan & Prosper & loan term months & 810 & 2,433 & 36.00 & 36.00 & +0.110 & $7.2\times10^{-13}$ \\
+Home loan & Prosper & interest rate pct & 810 & 2,433 & 25.74 & 18.45 & +0.332 & $1.4\times10^{-45}$ \\
+Home loan & Prosper & borrower income & 798 & 2,415 & 4,496 & 5,417 & -0.202 & $1.1\times10^{-17}$ \\
+SME lending & LendingClub & loan amount & 4,652 & 10,925 & 15,000 & 12,150 & +0.130 & $8.6\times10^{-38}$ \\
+SME lending & LendingClub & loan term months & 4,652 & 10,925 & 36.00 & 36.00 & +0.149 & $3.7\times10^{-91}$ \\
+SME lending & LendingClub & interest rate pct & 4,652 & 10,925 & 17.57 & 14.96 & +0.265 & $5.6\times10^{-151}$ \\
+SME lending & LendingClub & borrower income & 4,650 & 10,925 & 72,000 & 75,000 & -0.034 & $8.0\times10^{-4}$ \\
+SME lending & Prosper & loan amount & 1,409 & 2,847 & 7,000 & 5,000 & +0.140 & $9.0\times10^{-14}$ \\
+SME lending & Prosper & loan term months & 1,409 & 2,847 & 36.00 & 36.00 & +0.070 & $5.4\times10^{-12}$ \\
+SME lending & Prosper & interest rate pct & 1,409 & 2,846 & 23.43 & 16.99 & +0.308 & $2.1\times10^{-60}$ \\
+SME lending & Prosper & borrower income & 1,312 & 2,739 & 4,500 & 4,833 & -0.071 & $2.6\times10^{-4}$ \\
+SME lending & SBAnational & loan amount & 153,839 & 705,192 & 50,000 & 100,000 & -0.286 & $<10^{-300}$ \\
+SME lending & SBAnational & loan term months & 153,111 & 705,120 & 49.00 & 84.00 & -0.625 & $<10^{-300}$ \\
+SME lending & SBA 7(a) FOIA & loan amount & 42,756 & 472,321 & 100,000 & 120,000 & -0.131 & $<10^{-300}$ \\
+SME lending & SBA 7(a) FOIA & loan term months & 42,582 & 472,260 & 64.00 & 84.00 & -0.480 & $<10^{-300}$ \\
+SME lending & SBA 7(a) FOIA & interest rate pct & 42,751 & 472,298 & 7.00 & 6.00 & +0.276 & $<10^{-300}$ \\
+SME lending & SBA 504 FOIA & loan amount & 11,788 & 115,932 & 425,000 & 366,000 & +0.091 & $9.2\times10^{-60}$ \\
+SME lending & SBA 504 FOIA & loan term months & 11,788 & 115,932 & 240.00 & 240.00 & -0.028 & $8.8\times10^{-27}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,53 @@
+% Federated gradient boosting with secure aggregation, one tree level (full width, 18.2 cm).
+\begin{tikzpicture}[x=1cm,y=1cm]
+\canvas{0}{0.38}{18.2}{-4.0}
+\stage{0.15}{0}{3.85}{-3.05}{cGold}{1 \ At each lender}
+\stage{4.15}{0}{7.75}{-3.05}{cBlue}{2 \ Hide}
+\stage{8.05}{0}{11.65}{-3.05}{cTeal}{3 \ Add up}
+\stage{11.95}{0}{15.0}{-3.05}{cPurp}{4 \ Share back}
+\stage{15.3}{0}{18.05}{-3.05}{cOran}{5 \ Record}
+
+% 1 local summaries
+\foreach \k/\y in {1/-0.75,2/-1.45,K/-2.3} {
+  \pic[scale=0.85] at (0.6,\y) {bank=cGold}; \node[font=\ft, text=inkc] at (0.98,{\y-0.06}) {$\k$};
+  \pic[scale=0.9] at (2.75,\y) {hist=cGold};
+  \draw[flow, draw=muted] (1.2,\y) -- (2.4,\y);}
+\node[font=\fs, text=muted] at (0.6,-1.85) {$\vdots$};
+\node[note] at (2.0,-2.78) {error sums per value bin, own rows only};
+
+% 2 masks
+\foreach \k/\y in {1/-0.75,2/-1.45,K/-2.3} {
+  \pic[scale=0.9] at (4.85,\y) {hist=cGold};
+  \node[font=\fs, text=inkc] at (5.45,\y) {$+$};
+  \node[chip=cBlue, minimum width=0.85cm] at (6.2,\y) {mask};
+  \pic[scale=0.7] at (7.1,\y) {lock=cBlue};}
+\node[note] at (5.95,-2.78) {random masks that cancel across lenders};
+\draw[flow] (3.3,-1.45) -- (4.5,-1.45);
+
+% 3 coordinator sums
+\pic[scale=1.4] at (8.8,-1.4) {server=cTeal};
+\node[blk=cTeal, minimum width=2.15cm] (sum) at (10.55,-1.0) {masks cancel\\{\ft only the total is seen}};
+\node[blk=cTeal, minimum width=2.15cm] (best) at (10.55,-2.05) {pick best split};
+\draw[flow] (sum) -- (best);
+\draw[flow] (7.4,-1.45) -- (8.4,-1.45);
+\node[note] at (9.85,-2.78) {same result as pooled data};
+
+% 4 share back
+\pic[scale=1.6] at (13.47,-1.0) {tree=cPurp};
+\node[note] at (13.47,-1.75) {split sent to every lender;};
+\node[note] at (13.47,-2.0) {each moves its own rows};
+\node[note] at (13.47,-2.25) {and the next level starts};
+\draw[flow] (best.east) -- ++(0.3,0) |- (12.95,-1.0);
+
+% 5 record
+\pic[scale=1.3] at (16.0,-1.0) {chain=cOran};
+\pic[scale=1.25] at (17.35,-1.0) {shield=cOran};
+\draw[flow] (16.4,-1.0) -- (17.05,-1.0);
+\node[note] at (16.67,-1.6) {round hashes go to the};
+\node[note] at (16.67,-1.85) {audit log, then to a};
+\node[note] at (16.67,-2.1) {blockchain anchor};
+\draw[flow, draw=cOran] (14.0,-1.0) -- (15.6,-1.0);
+
+% loop back
+\draw[flow, draw=cPurp, rounded corners=4pt] (13.47,-3.05) -- (13.47,-3.55) -- node[note, above]{next level, then next tree} (2.0,-3.55) -- (2.0,-3.05);
+\end{tikzpicture}

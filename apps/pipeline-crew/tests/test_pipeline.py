@@ -76,7 +76,7 @@ async def test_audit_trail_is_ordered_pii_free_and_verifies(make_client):
     flat = str(trail)
     assert body["customer_id"] not in flat and "rcpt-" not in flat  # no PII / secrets on audit rows
     score_evt = trail[-1]["metadata"]
-    assert score_evt["model_version"] == "bnpl_ml_v4" and score_evt["score"] == 742 and score_evt["explanation_hash"]
+    assert score_evt["model_version"] == "bnpl_ml_v5" and score_evt["score"] == 742 and score_evt["explanation_hash"]
 
     verify = client.get("/internal/audit/verify-chain", headers=AUTH).json()
     assert verify["valid"] and verify["checked"] == len(trail) and verify["head"] == result["audit_head_hash"]

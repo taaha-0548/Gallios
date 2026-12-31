@@ -1,0 +1,903 @@
+{
+ "use_case": "bnpl",
+ "feature_set": "research",
+ "features": [
+  "hc__FLAG_OWN_CAR",
+  "hc__FLAG_OWN_REALTY",
+  "hc__AMT_ANNUITY",
+  "hc__NAME_TYPE_SUITE",
+  "hc__NAME_INCOME_TYPE",
+  "hc__NAME_EDUCATION_TYPE",
+  "hc__NAME_HOUSING_TYPE",
+  "hc__REGION_POPULATION_RELATIVE",
+  "hc__DAYS_BIRTH",
+  "hc__DAYS_EMPLOYED",
+  "hc__DAYS_REGISTRATION",
+  "hc__DAYS_ID_PUBLISH",
+  "hc__OWN_CAR_AGE",
+  "hc__FLAG_EMP_PHONE",
+  "hc__FLAG_WORK_PHONE",
+  "hc__FLAG_CONT_MOBILE",
+  "hc__FLAG_PHONE",
+  "hc__FLAG_EMAIL",
+  "hc__OCCUPATION_TYPE",
+  "hc__REGION_RATING_CLIENT",
+  "hc__REGION_RATING_CLIENT_W_CITY",
+  "hc__REG_REGION_NOT_LIVE_REGION",
+  "hc__REG_REGION_NOT_WORK_REGION",
+  "hc__LIVE_REGION_NOT_WORK_REGION",
+  "hc__REG_CITY_NOT_LIVE_CITY",
+  "hc__REG_CITY_NOT_WORK_CITY",
+  "hc__LIVE_CITY_NOT_WORK_CITY",
+  "hc__ORGANIZATION_TYPE",
+  "hc__EXT_SOURCE_1",
+  "hc__EXT_SOURCE_2",
+  "hc__EXT_SOURCE_3",
+  "hc__APARTMENTS_AVG",
+  "hc__BASEMENTAREA_AVG",
+  "hc__YEARS_BEGINEXPLUATATION_AVG",
+  "hc__YEARS_BUILD_AVG",
+  "hc__COMMONAREA_AVG",
+  "hc__ELEVATORS_AVG",
+  "hc__ENTRANCES_AVG",
+  "hc__FLOORSMAX_AVG",
+  "hc__FLOORSMIN_AVG",
+  "hc__LANDAREA_AVG",
+  "hc__LIVINGAPARTMENTS_AVG",
+  "hc__LIVINGAREA_AVG",
+  "hc__NONLIVINGAPARTMENTS_AVG",
+  "hc__NONLIVINGAREA_AVG",
+  "hc__OBS_30_CNT_SOCIAL_CIRCLE",
+  "hc__DEF_30_CNT_SOCIAL_CIRCLE",
+  "hc__OBS_60_CNT_SOCIAL_CIRCLE",
+  "hc__DEF_60_CNT_SOCIAL_CIRCLE",
+  "hc__DAYS_LAST_PHONE_CHANGE",
+  "hc__FLAG_DOCUMENT_2",
+  "hc__FLAG_DOCUMENT_3",
+  "hc__FLAG_DOCUMENT_4",
+  "hc__FLAG_DOCUMENT_5",
+  "hc__FLAG_DOCUMENT_6",
+  "hc__FLAG_DOCUMENT_7",
+  "hc__FLAG_DOCUMENT_8",
+  "hc__FLAG_DOCUMENT_9",
+  "hc__FLAG_DOCUMENT_10",
+  "hc__FLAG_DOCUMENT_11",
+  "hc__FLAG_DOCUMENT_12",
+  "hc__FLAG_DOCUMENT_13",
+  "hc__FLAG_DOCUMENT_14",
+  "hc__FLAG_DOCUMENT_15",
+  "hc__FLAG_DOCUMENT_16",
+  "hc__FLAG_DOCUMENT_17",
+  "hc__FLAG_DOCUMENT_18",
+  "hc__FLAG_DOCUMENT_19",
+  "hc__FLAG_DOCUMENT_20",
+  "hc__FLAG_DOCUMENT_21",
+  "hc__AMT_REQ_CREDIT_BUREAU_HOUR",
+  "hc__AMT_REQ_CREDIT_BUREAU_DAY",
+  "hc__AMT_REQ_CREDIT_BUREAU_WEEK",
+  "hc__AMT_REQ_CREDIT_BUREAU_MON",
+  "hc__AMT_REQ_CREDIT_BUREAU_QRT",
+  "hc__AMT_REQ_CREDIT_BUREAU_YEAR",
+  "loan_amount",
+  "borrower_income",
+  "goods_price",
+  "fe_ext_score_mean",
+  "fe_credit_to_income",
+  "fe_annuity_to_income",
+  "fe_credit_term_months",
+  "fe_goods_to_credit",
+  "fe_age_years",
+  "fe_employment_years",
+  "fe_employment_to_age",
+  "hcb_n_credits",
+  "hcb_n_active",
+  "hcb_n_bad_debt",
+  "hcb_n_overdue_now",
+  "hcb_n_card_active",
+  "hcb_days_overdue_max",
+  "hcb_amt_max_overdue_max",
+  "hcb_overdue_sum",
+  "hcb_prolong_sum",
+  "hcb_oldest_credit_years",
+  "hcb_newest_credit_years",
+  "hcb_n_credits_last_year",
+  "hcb_debt_active_sum",
+  "hcb_credit_active_sum",
+  "hcb_remaining_term_mean_years",
+  "hcb_active_utilization",
+  "hcb_active_share",
+  "hcbb_worst_status",
+  "hcbb_late_months",
+  "hcbb_months",
+  "hcbb_late_share",
+  "hcbb_late_months_last_year",
+  "hcbb_worst_dpd_days",
+  "hcp_n_applications",
+  "hcp_n_approved",
+  "hcp_n_refused",
+  "hcp_n_canceled",
+  "hcp_n_refused_last_year",
+  "hcp_n_running",
+  "hcp_last_decision_years",
+  "hcp_app_to_credit_mean",
+  "hcp_term_mean",
+  "hcp_down_payment_rate_mean",
+  "hcp_high_yield_share",
+  "hcp_refused_share",
+  "hci_n_instalments",
+  "hci_late_share",
+  "hci_late30_share",
+  "hci_dpd_mean",
+  "hci_dpd_max",
+  "hci_underpaid_share",
+  "hci_pay_ratio_mean",
+  "hci_dpd_mean_last_year",
+  "hci_late_share_last_year",
+  "hcpos_months",
+  "hcpos_dpd_max",
+  "hcpos_dpd_share",
+  "hcpos_future_instalments_last",
+  "hcc_months",
+  "hcc_util_mean",
+  "hcc_util_last",
+  "hcc_util_max",
+  "hcc_below_min_share",
+  "hcc_dpd_share",
+  "hcc_drawings_mean"
+ ],
+ "n_features": 142,
+ "monotone_constraints": {},
+ "rows_train": 246008,
+ "rows_test": 61503,
+ "default_rate_train": 0.08072908198107379,
+ "default_rate_test": 0.08072776937710356,
+ "majority_baseline_accuracy": 0.9192722306228964,
+ "tuned": {
+  "xgboost": {
+   "max_depth": 3,
+   "min_child_weight": 50,
+   "learning_rate": 0.05,
+   "colsample_bytree": 0.9
+  },
+  "random_forest": {
+   "min_samples_leaf": 25
+  },
+  "logistic": {
+   "C": 0.05
+  }
+ },
+ "xgb_trees_final": 1683,
+ "meta_coefficients": {
+  "logistic": 0.09206546349744145,
+  "random_forest": 0.16345169950861738,
+  "xgboost": 0.7985118218422114
+ },
+ "meta_intercept": 0.13168367305170672,
+ "meta_kept": [
+  "logistic",
+  "random_forest",
+  "xgboost"
+ ],
+ "cv": {
+  "logistic": {
+   "roc_auc_mean": 0.7687742705057689,
+   "roc_auc_std": 0.001912796219907825
+  },
+  "random_forest": {
+   "roc_auc_mean": 0.765417939483725,
+   "roc_auc_std": 0.0019312549864334018
+  },
+  "xgboost": {
+   "roc_auc_mean": 0.7857850858359388,
+   "roc_auc_std": 0.0009038008502252765
+  },
+  "stacking": {
+   "roc_auc_mean": 0.7862662166740982,
+   "roc_auc_std": 0.0011462505079703935
+  }
+ },
+ "test": {
+  "logistic": {
+   "roc_auc": 0.7724725774182766,
+   "auc_ci_low": 0.7657520294642447,
+   "auc_ci_high": 0.7791931253723084,
+   "gini": 0.5449451548365531,
+   "ks": 0.40684637522618,
+   "pr_auc": 0.26098943629339366,
+   "brier": 0.0669162001043092,
+   "log_loss": 0.24182980641181906,
+   "ece": 0.0018664414962332502,
+   "threshold": 0.07951082401173308,
+   "accuracy": 0.6980309903581939,
+   "balanced_accuracy": 0.7027412838612728,
+   "precision": 0.17038903153916962,
+   "recall": 0.7083585095669688,
+   "specificity": 0.6971240581555768,
+   "f1": 0.2747012418964305,
+   "tp": 3517,
+   "fp": 17124,
+   "fn": 1448,
+   "tn": 39414,
+   "accuracy_max_threshold": 0.5434921939813783,
+   "accuracy_at_max": 0.9198900866624392
+  },
+  "random_forest": {
+   "roc_auc": 0.7685610159367723,
+   "auc_ci_low": 0.7616622167524809,
+   "auc_ci_high": 0.7754598151210637,
+   "gini": 0.5371220318735446,
+   "ks": 0.40556922975313026,
+   "pr_auc": 0.2628002257686102,
+   "brier": 0.06765944033778767,
+   "log_loss": 0.24506110809458298,
+   "ece": 0.015192351127409772,
+   "threshold": 0.0908651327171506,
+   "accuracy": 0.7114124514251338,
+   "balanced_accuracy": 0.7016601939994052,
+   "precision": 0.17447545324913424,
+   "recall": 0.6900302114803626,
+   "specificity": 0.7132901765184477,
+   "f1": 0.2785252632006829,
+   "tp": 3426,
+   "fp": 16210,
+   "fn": 1539,
+   "tn": 40328,
+   "accuracy_max_threshold": 0.3081768480296711,
+   "accuracy_at_max": 0.9196949742288995
+  },
+  "xgboost": {
+   "roc_auc": 0.7898163617785499,
+   "auc_ci_low": 0.7832857877172915,
+   "auc_ci_high": 0.7963469358398082,
+   "gini": 0.5796327235570997,
+   "ks": 0.4393519680745158,
+   "pr_auc": 0.2929885975313339,
+   "brier": 0.0653747561468745,
+   "log_loss": 0.23537442359993974,
+   "ece": 0.0020357467277620726,
+   "threshold": 0.08067942410707474,
+   "accuracy": 0.7243223907776857,
+   "balanced_accuracy": 0.7196135176950742,
+   "precision": 0.18579664570230608,
+   "recall": 0.7139979859013091,
+   "specificity": 0.7252290494888394,
+   "f1": 0.29486379704720317,
+   "tp": 3545,
+   "fp": 15535,
+   "fn": 1420,
+   "tn": 41003,
+   "accuracy_max_threshold": 0.5674210786819458,
+   "accuracy_at_max": 0.9204103864852121
+  },
+  "stacking": {
+   "roc_auc": 0.7900693371054668,
+   "auc_ci_low": 0.783544472038984,
+   "auc_ci_high": 0.7965942021719495,
+   "gini": 0.5801386742109336,
+   "ks": 0.43969026953932755,
+   "pr_auc": 0.2930709810130993,
+   "brier": 0.06536681710404064,
+   "log_loss": 0.23532834606769854,
+   "ece": 0.002520336374266436,
+   "threshold": 0.07661777170373409,
+   "accuracy": 0.7059330439165569,
+   "balanced_accuracy": 0.7181544984476392,
+   "precision": 0.1783595626807864,
+   "recall": 0.7327291037260826,
+   "specificity": 0.7035798931691959,
+   "f1": 0.28688589227978867,
+   "tp": 3638,
+   "fp": 16759,
+   "fn": 1327,
+   "tn": 39779,
+   "accuracy_max_threshold": 0.5033359147222162,
+   "accuracy_at_max": 0.9204266458546737
+  },
+  "soft_voting": {
+   "roc_auc": 0.7858222136297605,
+   "auc_ci_low": 0.779229249203741,
+   "auc_ci_high": 0.7924151780557799,
+   "gini": 0.5716444272595209,
+   "ks": 0.432925041778708,
+   "pr_auc": 0.2861052672501744,
+   "brier": 0.06596763167219927,
+   "log_loss": 0.23787306801436325,
+   "ece": 0.009833213943724306,
+   "threshold": 0.08216911109155624,
+   "accuracy": 0.7060143407638652,
+   "balanced_accuracy": 0.7153510154227207,
+   "precision": 0.17742252828332514,
+   "recall": 0.7264853977844914,
+   "specificity": 0.7042166330609502,
+   "f1": 0.2851947025103775,
+   "tp": 3607,
+   "fp": 16723,
+   "fn": 1358,
+   "tn": 39815
+  }
+ },
+ "delong_stack_vs_base": {
+  "logistic": {
+   "auc_diff": 0.01759675968719021,
+   "p_value": 2.1876101697269388e-39
+  },
+  "random_forest": {
+   "auc_diff": 0.0215083211686945,
+   "p_value": 1.8263680778250128e-47
+  },
+  "xgboost": {
+   "auc_diff": 0.0002529753269169266,
+   "p_value": 0.36086022927833483
+  }
+ },
+ "importance": {
+  "hc__FLAG_OWN_CAR": {
+   "shap_mean_abs": 0.0001786640495993197,
+   "rf_impurity": 0.0014022653684143572
+  },
+  "hc__FLAG_OWN_REALTY": {
+   "shap_mean_abs": 0.0015782874543219805,
+   "rf_impurity": 0.0012708046591287958
+  },
+  "hc__AMT_ANNUITY": {
+   "shap_mean_abs": 0.11558184772729874,
+   "rf_impurity": 0.0129946354877903
+  },
+  "hc__NAME_TYPE_SUITE": {
+   "shap_mean_abs": 0.01096018124371767,
+   "rf_impurity": 0.0009495854934158537
+  },
+  "hc__NAME_INCOME_TYPE": {
+   "shap_mean_abs": 0.024144219234585762,
+   "rf_impurity": 0.0031762580608926732
+  },
+  "hc__NAME_EDUCATION_TYPE": {
+   "shap_mean_abs": 0.06859026849269867,
+   "rf_impurity": 0.0055942817784105205
+  },
+  "hc__NAME_HOUSING_TYPE": {
+   "shap_mean_abs": 0.010410908609628677,
+   "rf_impurity": 0.001174949330022664
+  },
+  "hc__REGION_POPULATION_RELATIVE": {
+   "shap_mean_abs": 0.04165968671441078,
+   "rf_impurity": 0.010417319656715085
+  },
+  "hc__DAYS_BIRTH": {
+   "shap_mean_abs": 0.047860078513622284,
+   "rf_impurity": 0.01746294094572663
+  },
+  "hc__DAYS_EMPLOYED": {
+   "shap_mean_abs": 0.02960759773850441,
+   "rf_impurity": 0.018461856822245385
+  },
+  "hc__DAYS_REGISTRATION": {
+   "shap_mean_abs": 0.020836660638451576,
+   "rf_impurity": 0.012918820215990588
+  },
+  "hc__DAYS_ID_PUBLISH": {
+   "shap_mean_abs": 0.04638732969760895,
+   "rf_impurity": 0.01337611692678448
+  },
+  "hc__OWN_CAR_AGE": {
+   "shap_mean_abs": 0.08432967215776443,
+   "rf_impurity": 0.0029836658851840627
+  },
+  "hc__FLAG_EMP_PHONE": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0006786918929156253
+  },
+  "hc__FLAG_WORK_PHONE": {
+   "shap_mean_abs": 0.0396074615418911,
+   "rf_impurity": 0.0012432282723847932
+  },
+  "hc__FLAG_CONT_MOBILE": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_PHONE": {
+   "shap_mean_abs": 0.017632057890295982,
+   "rf_impurity": 0.0008490503486085233
+  },
+  "hc__FLAG_EMAIL": {
+   "shap_mean_abs": 0.0004928815178573132,
+   "rf_impurity": 0.0001250250275721312
+  },
+  "hc__OCCUPATION_TYPE": {
+   "shap_mean_abs": 0.07802228629589081,
+   "rf_impurity": 0.0035613527345151334
+  },
+  "hc__REGION_RATING_CLIENT": {
+   "shap_mean_abs": 0.0006450105574913323,
+   "rf_impurity": 0.002868877742598363
+  },
+  "hc__REGION_RATING_CLIENT_W_CITY": {
+   "shap_mean_abs": 0.04104235768318176,
+   "rf_impurity": 0.0029748306964482787
+  },
+  "hc__REG_REGION_NOT_LIVE_REGION": {
+   "shap_mean_abs": 0.0028977736365050077,
+   "rf_impurity": 3.1000345259453624e-05
+  },
+  "hc__REG_REGION_NOT_WORK_REGION": {
+   "shap_mean_abs": 0.001296927104704082,
+   "rf_impurity": 0.00013808796449587984
+  },
+  "hc__LIVE_REGION_NOT_WORK_REGION": {
+   "shap_mean_abs": 0.0007224670262075961,
+   "rf_impurity": 0.00011447599996992565
+  },
+  "hc__REG_CITY_NOT_LIVE_CITY": {
+   "shap_mean_abs": 0.021756554022431374,
+   "rf_impurity": 0.0012710411994766974
+  },
+  "hc__REG_CITY_NOT_WORK_CITY": {
+   "shap_mean_abs": 0.001253093359991908,
+   "rf_impurity": 0.0019593982129346276
+  },
+  "hc__LIVE_CITY_NOT_WORK_CITY": {
+   "shap_mean_abs": 0.0037121442146599293,
+   "rf_impurity": 0.0009965000928645164
+  },
+  "hc__ORGANIZATION_TYPE": {
+   "shap_mean_abs": 0.08805245906114578,
+   "rf_impurity": 0.007721075808907319
+  },
+  "hc__EXT_SOURCE_1": {
+   "shap_mean_abs": 0.09344899654388428,
+   "rf_impurity": 0.019927429051391568
+  },
+  "hc__EXT_SOURCE_2": {
+   "shap_mean_abs": 0.05535820871591568,
+   "rf_impurity": 0.0635560936900905
+  },
+  "hc__EXT_SOURCE_3": {
+   "shap_mean_abs": 0.0758097842335701,
+   "rf_impurity": 0.05501730762604308
+  },
+  "hc__APARTMENTS_AVG": {
+   "shap_mean_abs": 0.015832630917429924,
+   "rf_impurity": 0.003992161845651829
+  },
+  "hc__BASEMENTAREA_AVG": {
+   "shap_mean_abs": 0.008847508579492569,
+   "rf_impurity": 0.003125329698383446
+  },
+  "hc__YEARS_BEGINEXPLUATATION_AVG": {
+   "shap_mean_abs": 0.017242176458239555,
+   "rf_impurity": 0.0036917304936804197
+  },
+  "hc__YEARS_BUILD_AVG": {
+   "shap_mean_abs": 0.006323348265141249,
+   "rf_impurity": 0.0019303342938635846
+  },
+  "hc__COMMONAREA_AVG": {
+   "shap_mean_abs": 0.00703787337988615,
+   "rf_impurity": 0.0021816915957683395
+  },
+  "hc__ELEVATORS_AVG": {
+   "shap_mean_abs": 0.010756151750683784,
+   "rf_impurity": 0.0012788377752746608
+  },
+  "hc__ENTRANCES_AVG": {
+   "shap_mean_abs": 0.008275509811937809,
+   "rf_impurity": 0.0018087910186074122
+  },
+  "hc__FLOORSMAX_AVG": {
+   "shap_mean_abs": 0.006411369424313307,
+   "rf_impurity": 0.0017020594353626642
+  },
+  "hc__FLOORSMIN_AVG": {
+   "shap_mean_abs": 0.0020808614790439606,
+   "rf_impurity": 0.0008874326216369802
+  },
+  "hc__LANDAREA_AVG": {
+   "shap_mean_abs": 0.008655760437250137,
+   "rf_impurity": 0.003192811417385504
+  },
+  "hc__LIVINGAPARTMENTS_AVG": {
+   "shap_mean_abs": 0.0073826066218316555,
+   "rf_impurity": 0.002313382448233241
+  },
+  "hc__LIVINGAREA_AVG": {
+   "shap_mean_abs": 0.007678324356675148,
+   "rf_impurity": 0.00500544492421815
+  },
+  "hc__NONLIVINGAPARTMENTS_AVG": {
+   "shap_mean_abs": 0.012452940456569195,
+   "rf_impurity": 0.0006125814201007943
+  },
+  "hc__NONLIVINGAREA_AVG": {
+   "shap_mean_abs": 0.005612789653241634,
+   "rf_impurity": 0.0024930202611457702
+  },
+  "hc__OBS_30_CNT_SOCIAL_CIRCLE": {
+   "shap_mean_abs": 0.00482337549328804,
+   "rf_impurity": 0.0037310795850198837
+  },
+  "hc__DEF_30_CNT_SOCIAL_CIRCLE": {
+   "shap_mean_abs": 0.01842503808438778,
+   "rf_impurity": 0.0011910977717447342
+  },
+  "hc__OBS_60_CNT_SOCIAL_CIRCLE": {
+   "shap_mean_abs": 0.007708556950092316,
+   "rf_impurity": 0.003784385135532233
+  },
+  "hc__DEF_60_CNT_SOCIAL_CIRCLE": {
+   "shap_mean_abs": 0.015299626626074314,
+   "rf_impurity": 0.0010010445197653022
+  },
+  "hc__DAYS_LAST_PHONE_CHANGE": {
+   "shap_mean_abs": 0.022215383127331734,
+   "rf_impurity": 0.01480598820520523
+  },
+  "hc__FLAG_DOCUMENT_2": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_3": {
+   "shap_mean_abs": 0.044875528663396835,
+   "rf_impurity": 0.0018726027225372996
+  },
+  "hc__FLAG_DOCUMENT_4": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_5": {
+   "shap_mean_abs": 0.001626169658266008,
+   "rf_impurity": 3.394303404775384e-05
+  },
+  "hc__FLAG_DOCUMENT_6": {
+   "shap_mean_abs": 0.004890841897577047,
+   "rf_impurity": 0.0002149261167292372
+  },
+  "hc__FLAG_DOCUMENT_7": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_8": {
+   "shap_mean_abs": 0.0004928620764985681,
+   "rf_impurity": 0.0002357854736199105
+  },
+  "hc__FLAG_DOCUMENT_9": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 1.3526633545690336e-06
+  },
+  "hc__FLAG_DOCUMENT_10": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_11": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 3.2271773364121016e-06
+  },
+  "hc__FLAG_DOCUMENT_12": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_13": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_14": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 1.820768131059311e-06
+  },
+  "hc__FLAG_DOCUMENT_15": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_16": {
+   "shap_mean_abs": 0.0034676094073802233,
+   "rf_impurity": 7.1813445318500095e-06
+  },
+  "hc__FLAG_DOCUMENT_17": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_18": {
+   "shap_mean_abs": 0.002612812677398324,
+   "rf_impurity": 6.821161091765797e-06
+  },
+  "hc__FLAG_DOCUMENT_19": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_20": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__FLAG_DOCUMENT_21": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "hc__AMT_REQ_CREDIT_BUREAU_HOUR": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 1.109327866068848e-06
+  },
+  "hc__AMT_REQ_CREDIT_BUREAU_DAY": {
+   "shap_mean_abs": 0.0011722665512934327,
+   "rf_impurity": 9.85745795256187e-06
+  },
+  "hc__AMT_REQ_CREDIT_BUREAU_WEEK": {
+   "shap_mean_abs": 0.0006541611510328948,
+   "rf_impurity": 5.4621563391357876e-05
+  },
+  "hc__AMT_REQ_CREDIT_BUREAU_MON": {
+   "shap_mean_abs": 0.002252091420814395,
+   "rf_impurity": 0.0003575332429561226
+  },
+  "hc__AMT_REQ_CREDIT_BUREAU_QRT": {
+   "shap_mean_abs": 0.01915520802140236,
+   "rf_impurity": 0.0005355249669828665
+  },
+  "hc__AMT_REQ_CREDIT_BUREAU_YEAR": {
+   "shap_mean_abs": 0.014819215051829815,
+   "rf_impurity": 0.003235595624432543
+  },
+  "loan_amount": {
+   "shap_mean_abs": 0.03196018561720848,
+   "rf_impurity": 0.011768856610140124
+  },
+  "borrower_income": {
+   "shap_mean_abs": 0.022371551021933556,
+   "rf_impurity": 0.007959660469944398
+  },
+  "goods_price": {
+   "shap_mean_abs": 0.07807019352912903,
+   "rf_impurity": 0.010606145895786866
+  },
+  "fe_ext_score_mean": {
+   "shap_mean_abs": 0.41575518250465393,
+   "rf_impurity": 0.11047311011325237
+  },
+  "fe_credit_to_income": {
+   "shap_mean_abs": 0.02215147204697132,
+   "rf_impurity": 0.012623213212868458
+  },
+  "fe_annuity_to_income": {
+   "shap_mean_abs": 0.047824107110500336,
+   "rf_impurity": 0.014832296600822664
+  },
+  "fe_credit_term_months": {
+   "shap_mean_abs": 0.11783286184072495,
+   "rf_impurity": 0.0148919816700069
+  },
+  "fe_goods_to_credit": {
+   "shap_mean_abs": 0.09893440455198288,
+   "rf_impurity": 0.0200811261821693
+  },
+  "fe_age_years": {
+   "shap_mean_abs": 0.03912842273712158,
+   "rf_impurity": 0.016468705553276838
+  },
+  "fe_employment_years": {
+   "shap_mean_abs": 0.04633711650967598,
+   "rf_impurity": 0.017958031624852246
+  },
+  "fe_employment_to_age": {
+   "shap_mean_abs": 0.02167503349483013,
+   "rf_impurity": 0.015321869831215123
+  },
+  "hcb_n_credits": {
+   "shap_mean_abs": 0.011896414682269096,
+   "rf_impurity": 0.005161039473987256
+  },
+  "hcb_n_active": {
+   "shap_mean_abs": 0.03817408159375191,
+   "rf_impurity": 0.005252460921286794
+  },
+  "hcb_n_bad_debt": {
+   "shap_mean_abs": 0.0035699063446372747,
+   "rf_impurity": 5.5136601617752444e-05
+  },
+  "hcb_n_overdue_now": {
+   "shap_mean_abs": 0.0003375057422090322,
+   "rf_impurity": 0.00015427258696501842
+  },
+  "hcb_n_card_active": {
+   "shap_mean_abs": 0.0018871449865400791,
+   "rf_impurity": 0.003146833746326267
+  },
+  "hcb_days_overdue_max": {
+   "shap_mean_abs": 0.0016071342397481203,
+   "rf_impurity": 0.0002568742565493622
+  },
+  "hcb_amt_max_overdue_max": {
+   "shap_mean_abs": 0.04443513974547386,
+   "rf_impurity": 0.004914747271398419
+  },
+  "hcb_overdue_sum": {
+   "shap_mean_abs": 0.004094000905752182,
+   "rf_impurity": 0.0008671140652483321
+  },
+  "hcb_prolong_sum": {
+   "shap_mean_abs": 0.0018099324079230428,
+   "rf_impurity": 8.766264444909273e-05
+  },
+  "hcb_oldest_credit_years": {
+   "shap_mean_abs": 0.018223851919174194,
+   "rf_impurity": 0.013721774392109502
+  },
+  "hcb_newest_credit_years": {
+   "shap_mean_abs": 0.05861663818359375,
+   "rf_impurity": 0.01721166185839956
+  },
+  "hcb_n_credits_last_year": {
+   "shap_mean_abs": 0.01273197028785944,
+   "rf_impurity": 0.006339157779595231
+  },
+  "hcb_debt_active_sum": {
+   "shap_mean_abs": 0.023243729025125504,
+   "rf_impurity": 0.00879078720080805
+  },
+  "hcb_credit_active_sum": {
+   "shap_mean_abs": 0.05389220640063286,
+   "rf_impurity": 0.008956746059210189
+  },
+  "hcb_remaining_term_mean_years": {
+   "shap_mean_abs": 0.05901665240526199,
+   "rf_impurity": 0.008502537824186791
+  },
+  "hcb_active_utilization": {
+   "shap_mean_abs": 0.085170216858387,
+   "rf_impurity": 0.014923096907392117
+  },
+  "hcb_active_share": {
+   "shap_mean_abs": 0.06929044425487518,
+   "rf_impurity": 0.011995642270245075
+  },
+  "hcbb_worst_status": {
+   "shap_mean_abs": 0.0005466907750815153,
+   "rf_impurity": 0.00046867683305984274
+  },
+  "hcbb_late_months": {
+   "shap_mean_abs": 0.005130805540829897,
+   "rf_impurity": 0.0009365068629248296
+  },
+  "hcbb_months": {
+   "shap_mean_abs": 0.01008434034883976,
+   "rf_impurity": 0.0034647183831078916
+  },
+  "hcbb_late_share": {
+   "shap_mean_abs": 0.0205804705619812,
+   "rf_impurity": 0.0021455812148298303
+  },
+  "hcbb_late_months_last_year": {
+   "shap_mean_abs": 0.0009828489273786545,
+   "rf_impurity": 0.0005352771372393643
+  },
+  "hcbb_worst_dpd_days": {
+   "shap_mean_abs": 0.00038445659447461367,
+   "rf_impurity": 0.0004597535713090969
+  },
+  "hcp_n_applications": {
+   "shap_mean_abs": 0.007855354808270931,
+   "rf_impurity": 0.005792421189102093
+  },
+  "hcp_n_approved": {
+   "shap_mean_abs": 0.005721274763345718,
+   "rf_impurity": 0.005157276050920113
+  },
+  "hcp_n_refused": {
+   "shap_mean_abs": 0.0036986663471907377,
+   "rf_impurity": 0.005620684323900553
+  },
+  "hcp_n_canceled": {
+   "shap_mean_abs": 0.001814323477447033,
+   "rf_impurity": 0.0023049348689225474
+  },
+  "hcp_n_refused_last_year": {
+   "shap_mean_abs": 0.012715939432382584,
+   "rf_impurity": 0.004315832209814025
+  },
+  "hcp_n_running": {
+   "shap_mean_abs": 0.06480982154607773,
+   "rf_impurity": 0.0024860620810864295
+  },
+  "hcp_last_decision_years": {
+   "shap_mean_abs": 0.024781031534075737,
+   "rf_impurity": 0.01244940671743217
+  },
+  "hcp_app_to_credit_mean": {
+   "shap_mean_abs": 0.06783997267484665,
+   "rf_impurity": 0.015105731818006179
+  },
+  "hcp_term_mean": {
+   "shap_mean_abs": 0.06811404228210449,
+   "rf_impurity": 0.012434107188145095
+  },
+  "hcp_down_payment_rate_mean": {
+   "shap_mean_abs": 0.02492354065179825,
+   "rf_impurity": 0.010221173750700113
+  },
+  "hcp_high_yield_share": {
+   "shap_mean_abs": 0.07028808444738388,
+   "rf_impurity": 0.008654575207571121
+  },
+  "hcp_refused_share": {
+   "shap_mean_abs": 0.04349580779671669,
+   "rf_impurity": 0.013731110727941002
+  },
+  "hci_n_instalments": {
+   "shap_mean_abs": 0.07279752939939499,
+   "rf_impurity": 0.013044129432039033
+  },
+  "hci_late_share": {
+   "shap_mean_abs": 0.04300607368350029,
+   "rf_impurity": 0.013121442791223854
+  },
+  "hci_late30_share": {
+   "shap_mean_abs": 0.0020491452887654305,
+   "rf_impurity": 0.0014019389963645264
+  },
+  "hci_dpd_mean": {
+   "shap_mean_abs": 0.02466784231364727,
+   "rf_impurity": 0.011141143673432873
+  },
+  "hci_dpd_max": {
+   "shap_mean_abs": 0.01406205352395773,
+   "rf_impurity": 0.006582801169765681
+  },
+  "hci_underpaid_share": {
+   "shap_mean_abs": 0.005134601145982742,
+   "rf_impurity": 0.008821877489541854
+  },
+  "hci_pay_ratio_mean": {
+   "shap_mean_abs": 0.03656086325645447,
+   "rf_impurity": 0.009584147441332931
+  },
+  "hci_dpd_mean_last_year": {
+   "shap_mean_abs": 0.07179868221282959,
+   "rf_impurity": 0.012608288338108774
+  },
+  "hci_late_share_last_year": {
+   "shap_mean_abs": 0.05013015866279602,
+   "rf_impurity": 0.009009904740402462
+  },
+  "hcpos_months": {
+   "shap_mean_abs": 0.12304848432540894,
+   "rf_impurity": 0.014024141417041724
+  },
+  "hcpos_dpd_max": {
+   "shap_mean_abs": 0.02161158248782158,
+   "rf_impurity": 0.002845297939795073
+  },
+  "hcpos_dpd_share": {
+   "shap_mean_abs": 0.0034334633965045214,
+   "rf_impurity": 0.003724297735358855
+  },
+  "hcpos_future_instalments_last": {
+   "shap_mean_abs": 0.0801478922367096,
+   "rf_impurity": 0.006379749755976673
+  },
+  "hcc_months": {
+   "shap_mean_abs": 0.014703527092933655,
+   "rf_impurity": 0.0033161622639573036
+  },
+  "hcc_util_mean": {
+   "shap_mean_abs": 0.013924848288297653,
+   "rf_impurity": 0.008346209984149417
+  },
+  "hcc_util_last": {
+   "shap_mean_abs": 0.060660019516944885,
+   "rf_impurity": 0.013698924079402626
+  },
+  "hcc_util_max": {
+   "shap_mean_abs": 0.02564758062362671,
+   "rf_impurity": 0.006317044670226685
+  },
+  "hcc_below_min_share": {
+   "shap_mean_abs": 0.003017611103132367,
+   "rf_impurity": 0.002347698285824169
+  },
+  "hcc_dpd_share": {
+   "shap_mean_abs": 0.002220866736024618,
+   "rf_impurity": 0.00038218952556489364
+  },
+  "hcc_drawings_mean": {
+   "shap_mean_abs": 0.01752643659710884,
+   "rf_impurity": 0.006125861781693627
+  }
+ }
+}

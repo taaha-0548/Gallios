@@ -1,0 +1,329 @@
+{
+  "task": "sme_lending",
+  "feature_set": "deployable",
+  "features": [
+    "d_sector_naics2",
+    "d_business_age_years",
+    "d_business_type",
+    "d_fixed_rate"
+  ],
+  "partition": "US census region of the project",
+  "data_file": "sme_lending_model_ready.csv",
+  "data_sha256": "1312b840b0016a6ef86441b124c7ccff96738d2f4ae30aaddd250b77bd37f921",
+  "test_rows": 61186,
+  "test_default_rate": 0.0726,
+  "clients": [
+    {
+      "name": "Midwest",
+      "n_train": 64594,
+      "default_rate": 0.0702,
+      "n_test": 16227
+    },
+    {
+      "name": "Northeast",
+      "n_train": 47424,
+      "default_rate": 0.0675,
+      "n_test": 11892
+    },
+    {
+      "name": "South",
+      "n_train": 65688,
+      "default_rate": 0.0882,
+      "n_test": 16483
+    },
+    {
+      "name": "West",
+      "n_train": 67115,
+      "default_rate": 0.0641,
+      "n_test": 16584
+    }
+  ],
+  "models": {
+    "centralised_lr": {
+      "roc_auc": 0.5899,
+      "auc_ci95": [
+        0.5813,
+        0.5984
+      ],
+      "gini": 0.1797,
+      "brier": 0.0668,
+      "ece": 0.0019
+    },
+    "fedavg_lr": {
+      "roc_auc": 0.5902,
+      "auc_ci95": [
+        0.5817,
+        0.5988
+      ],
+      "gini": 0.1805,
+      "brier": 0.0668,
+      "ece": 0.0023
+    },
+    "fedprox_lr": {
+      "roc_auc": 0.5872,
+      "auc_ci95": [
+        0.5787,
+        0.5958
+      ],
+      "gini": 0.1745,
+      "brier": 0.0669,
+      "ece": 0.0026
+    },
+    "dp_fedavg_lr_z0.5": {
+      "roc_auc": 0.5886,
+      "auc_ci95": [
+        0.5801,
+        0.5972
+      ],
+      "gini": 0.1773,
+      "brier": 0.0669,
+      "ece": 0.0038
+    },
+    "dp_fedavg_lr_z1": {
+      "roc_auc": 0.5828,
+      "auc_ci95": [
+        0.5742,
+        0.5914
+      ],
+      "gini": 0.1657,
+      "brier": 0.0671,
+      "ece": 0.0089
+    },
+    "dp_fedavg_lr_z2": {
+      "roc_auc": 0.569,
+      "auc_ci95": [
+        0.5604,
+        0.5777
+      ],
+      "gini": 0.1381,
+      "brier": 0.068,
+      "ece": 0.0196
+    },
+    "dp_fedavg_lr_z5": {
+      "roc_auc": 0.5375,
+      "auc_ci95": [
+        0.5287,
+        0.5463
+      ],
+      "gini": 0.0751,
+      "brier": 0.0884,
+      "ece": 0.0844
+    },
+    "centralised_gbdt": {
+      "roc_auc": 0.5958,
+      "auc_ci95": [
+        0.5872,
+        0.6043
+      ],
+      "gini": 0.1916,
+      "brier": 0.0668,
+      "ece": 0.004
+    },
+    "fed_gbdt": {
+      "roc_auc": 0.5958,
+      "auc_ci95": [
+        0.5872,
+        0.6043
+      ],
+      "gini": 0.1916,
+      "brier": 0.0668,
+      "ece": 0.004,
+      "vs_centralised_gbdt_delong": {
+        "diff": -1.6269547831182507e-07,
+        "p": 0.3230895933761735
+      },
+      "vs_local_gbdt_delong": {
+        "diff": -0.011626318088826526,
+        "p": 3.9978675141450205e-06
+      }
+    },
+    "local_gbdt": {
+      "roc_auc": 0.6074,
+      "auc_ci95": [
+        0.5989,
+        0.6159
+      ],
+      "gini": 0.2148,
+      "brier": 0.0667,
+      "ece": 0.0033,
+      "note": "each test row scored by its own institution's local model"
+    }
+  },
+  "rounds": {
+    "fedavg_lr": {
+      "rounds": 40,
+      "root": "460159a660426b8cc2717faa7b7d1a74aaa1312b3705f4e8f3fa0222a7af52d1",
+      "chain_ok": true,
+      "final_val_logloss": 0.25138
+    },
+    "fedprox_lr": {
+      "rounds": 40,
+      "root": "af40674b4a7746bcd56915c1bec6bd1e6645e6b64be76ef20e87c1343ea03002",
+      "chain_ok": true,
+      "final_val_logloss": 0.25174
+    },
+    "dp_fedavg_lr_z0.5": {
+      "rounds": 40,
+      "root": "cce6514d6096144c182fd80c980972d66d4eb28ae21bf9b37053286cadf885e7",
+      "chain_ok": true,
+      "final_val_logloss": 0.25192,
+      "epsilon_client_level_delta1e-5": 140.71
+    },
+    "dp_fedavg_lr_z1": {
+      "rounds": 40,
+      "root": "0ae4d4c6c162d6cb5cb03cb09c4b957faa5ea40497ea9783c0c724d4b422e016",
+      "chain_ok": true,
+      "final_val_logloss": 0.25319,
+      "epsilon_client_level_delta1e-5": 50.36
+    },
+    "dp_fedavg_lr_z2": {
+      "rounds": 40,
+      "root": "ca67702f664e695400b2d610de54c2b554ea799d8070e594d566ca93954ee330",
+      "chain_ok": true,
+      "final_val_logloss": 0.2581,
+      "epsilon_client_level_delta1e-5": 20.18
+    },
+    "dp_fedavg_lr_z5": {
+      "rounds": 40,
+      "root": "d7766da7bc59a13358f5223148317170556d4278badd4684cd33ecc48b9b81cb",
+      "chain_ok": true,
+      "final_val_logloss": 0.33012,
+      "epsilon_client_level_delta1e-5": 6.87
+    },
+    "fed_gbdt": {
+      "rounds": 70,
+      "root": "a0c0ad7594e19bdbd43b9668fa92e412a275d72b4101e8cef4c30c0ff131489e",
+      "chain_ok": true,
+      "trees": 70,
+      "final_val_logloss": 0.25094
+    }
+  },
+  "per_client_test_auc": {
+    "centralised_lr": {
+      "Midwest": 0.6019,
+      "Northeast": 0.5864,
+      "South": 0.5729,
+      "West": 0.5972
+    },
+    "fedavg_lr": {
+      "Midwest": 0.6017,
+      "Northeast": 0.5859,
+      "South": 0.5743,
+      "West": 0.5978
+    },
+    "fedprox_lr": {
+      "Midwest": 0.5979,
+      "Northeast": 0.5833,
+      "South": 0.5696,
+      "West": 0.5952
+    },
+    "dp_fedavg_lr_z0.5": {
+      "Midwest": 0.5969,
+      "Northeast": 0.5824,
+      "South": 0.572,
+      "West": 0.5988
+    },
+    "dp_fedavg_lr_z1": {
+      "Midwest": 0.5873,
+      "Northeast": 0.5747,
+      "South": 0.5661,
+      "West": 0.5959
+    },
+    "dp_fedavg_lr_z2": {
+      "Midwest": 0.57,
+      "Northeast": 0.5585,
+      "South": 0.5532,
+      "West": 0.5859
+    },
+    "dp_fedavg_lr_z5": {
+      "Midwest": 0.5328,
+      "Northeast": 0.5264,
+      "South": 0.5259,
+      "West": 0.557
+    },
+    "centralised_gbdt": {
+      "Midwest": 0.6033,
+      "Northeast": 0.598,
+      "South": 0.5784,
+      "West": 0.6027
+    },
+    "fed_gbdt": {
+      "Midwest": 0.6033,
+      "Northeast": 0.598,
+      "South": 0.5784,
+      "West": 0.6027
+    },
+    "local_gbdt": {
+      "Midwest": 0.6002,
+      "Northeast": 0.603,
+      "South": 0.5826,
+      "West": 0.5982
+    }
+  },
+  "lossless_check": {
+    "max_abs_pd_diff_fed_vs_centralised": 0.002570526085375044,
+    "trees_fed": 70,
+    "trees_centralised": 70
+  },
+  "local_only": {
+    "Midwest": {
+      "global_test_auc": 0.5873,
+      "trees": 50
+    },
+    "Northeast": {
+      "global_test_auc": 0.5915,
+      "trees": 44
+    },
+    "South": {
+      "global_test_auc": 0.5874,
+      "trees": 96
+    },
+    "West": {
+      "global_test_auc": 0.5824,
+      "trees": 26
+    }
+  },
+  "federation_gain_auc": {
+    "per_client": {
+      "Midwest": 0.0031,
+      "Northeast": -0.005,
+      "South": -0.0042,
+      "West": 0.0045
+    },
+    "mean": -0.0004,
+    "clients_better_off": 2,
+    "clients": 4
+  },
+  "stack_note": "stack predictions cover a different row set (partition column missing for some rows); not compared",
+  "fed_gbdt_split_share": {
+    "d_business_age_years": 0.4057,
+    "d_fixed_rate": 0.1039,
+    "d_business_type=individual": 0.0781,
+    "d_business_type=corporation": 0.0466,
+    "d_sector_naics2=72": 0.0373,
+    "d_sector_naics2=62": 0.0351,
+    "d_sector_naics2=44": 0.0308,
+    "d_business_type=partnership": 0.0301,
+    "d_sector_naics2=45": 0.0244,
+    "d_sector_naics2=52": 0.0244,
+    "d_sector_naics2=54": 0.0244,
+    "d_sector_naics2=48": 0.0208,
+    "d_sector_naics2=53": 0.0208,
+    "d_sector_naics2=42": 0.0179,
+    "d_sector_naics2=71": 0.0179,
+    "d_sector_naics2=11": 0.0165,
+    "d_sector_naics2=23": 0.0115,
+    "d_sector_naics2=56": 0.0115,
+    "d_sector_naics2=33": 0.0093,
+    "d_sector_naics2=61": 0.0093,
+    "d_sector_naics2=31": 0.0079,
+    "d_sector_naics2=32": 0.0057,
+    "d_sector_naics2=81": 0.0057,
+    "d_sector_naics2=51": 0.0043
+  },
+  "bundle": {
+    "path": "apps/ai-core/app/models/federated/sme_lending_fed_gbdt.joblib",
+    "sha256": "b319adc60e73949424bc7d43c6882a36ae8806bb576abf0e55f9b0e1e0ce523e"
+  },
+  "seconds": 476.7
+}

@@ -1,0 +1,168 @@
+{
+ "macros": {
+  "nCore": 24,
+  "nExtra": 5,
+  "nDq": 6,
+  "nRules": 16,
+  "nNativeTotal": 368,
+  "nDictRows": 830,
+  "nBySourceFiles": 14,
+  "nNativeHc": 116,
+  "nNativeLt": 35,
+  "nNativeLc": 98,
+  "nNativeProsper": 55,
+  "nNativeSbanat": 13,
+  "nNativeSbafoia": 34,
+  "nNativeSgc": 17,
+  "nColsBnpl": 161,
+  "nColsCar": 237,
+  "nColsHome": 183,
+  "nColsSme": 249
+ },
+ "files": [
+  {
+   "file": "bnpl_clean.csv",
+   "use_case": "bnpl",
+   "source_id": "all",
+   "rows": 307825,
+   "columns": 161,
+   "mb": 290.22808933258057
+  },
+  {
+   "file": "car_loan_clean.csv",
+   "use_case": "car_loan",
+   "source_id": "all",
+   "rows": 249629,
+   "columns": 237,
+   "mb": 157.87110424041748
+  },
+  {
+   "file": "home_loan_clean.csv",
+   "use_case": "home_loan",
+   "source_id": "all",
+   "rows": 98262,
+   "columns": 183,
+   "mb": 94.78288841247559
+  },
+  {
+   "file": "sme_lending_clean.csv",
+   "use_case": "sme_lending",
+   "source_id": "all",
+   "rows": 1521673,
+   "columns": 249,
+   "mb": 1175.4319667816162
+  },
+  {
+   "file": "by_source/bnpl__home_credit.csv",
+   "use_case": "bnpl",
+   "source_id": "home_credit",
+   "rows": 307511,
+   "columns": 138,
+   "mb": 281.8126173019409
+  },
+  {
+   "file": "by_source/bnpl__uci_south_german_credit.csv",
+   "use_case": "bnpl",
+   "source_id": "uci_south_german_credit",
+   "rows": 314,
+   "columns": 36,
+   "mb": 0.1649799346923828
+  },
+  {
+   "file": "by_source/car_loan__lt_vehicle_loan.csv",
+   "use_case": "car_loan",
+   "source_id": "lt_vehicle_loan",
+   "rows": 233154,
+   "columns": 58,
+   "mb": 100.8679552078247
+  },
+  {
+   "file": "by_source/car_loan__lending_club_2007_2018.csv",
+   "use_case": "car_loan",
+   "source_id": "lending_club_2007_2018",
+   "rows": 14652,
+   "columns": 123,
+   "mb": 12.77952766418457
+  },
+  {
+   "file": "by_source/car_loan__prosper_loans.csv",
+   "use_case": "car_loan",
+   "source_id": "prosper_loans",
+   "rows": 1539,
+   "columns": 80,
+   "mb": 1.2069816589355469
+  },
+  {
+   "file": "by_source/car_loan__uci_south_german_credit.csv",
+   "use_case": "car_loan",
+   "source_id": "uci_south_german_credit",
+   "rows": 284,
+   "columns": 36,
+   "mb": 0.14792823791503906
+  },
+  {
+   "file": "by_source/home_loan__lending_club_2007_2018.csv",
+   "use_case": "home_loan",
+   "source_id": "lending_club_2007_2018",
+   "rows": 95019,
+   "columns": 123,
+   "mb": 85.96922016143799
+  },
+  {
+   "file": "by_source/home_loan__prosper_loans.csv",
+   "use_case": "home_loan",
+   "source_id": "prosper_loans",
+   "rows": 3243,
+   "columns": 80,
+   "mb": 2.589815139770508
+  },
+  {
+   "file": "by_source/sme_lending__lending_club_2007_2018.csv",
+   "use_case": "sme_lending",
+   "source_id": "lending_club_2007_2018",
+   "rows": 15577,
+   "columns": 123,
+   "mb": 13.723442077636719
+  },
+  {
+   "file": "by_source/sme_lending__prosper_loans.csv",
+   "use_case": "sme_lending",
+   "source_id": "prosper_loans",
+   "rows": 4256,
+   "columns": 81,
+   "mb": 3.3437013626098633
+  },
+  {
+   "file": "by_source/sme_lending__sba_national.csv",
+   "use_case": "sme_lending",
+   "source_id": "sba_national",
+   "rows": 859031,
+   "columns": 38,
+   "mb": 430.703275680542
+  },
+  {
+   "file": "by_source/sme_lending__sba_foia_7a.csv",
+   "use_case": "sme_lending",
+   "source_id": "sba_foia_7a",
+   "rows": 515077,
+   "columns": 52,
+   "mb": 342.82463932037354
+  },
+  {
+   "file": "by_source/sme_lending__sba_foia_504.csv",
+   "use_case": "sme_lending",
+   "source_id": "sba_foia_504",
+   "rows": 127720,
+   "columns": 47,
+   "mb": 82.59341049194336
+  },
+  {
+   "file": "by_source/sme_lending__uci_south_german_credit.csv",
+   "use_case": "sme_lending",
+   "source_id": "uci_south_german_credit",
+   "rows": 12,
+   "columns": 36,
+   "mb": 0.006737709045410156
+  }
+ ]
+}

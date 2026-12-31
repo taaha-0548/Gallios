@@ -1,0 +1,11 @@
+{
+  "_comment": "Pakistani portfolio risk levels used to re-express model PDs for Pakistan (prior-shift: logit(p_pk) = logit(p) + logit(rate_pk) - logit(rate_train)). Infection ratio = NPL / gross advances of banks, a STOCK ratio, not a borrower-level default rate over the loan life: treat the calibrated PD as an approximate Pakistani level until partner outcome data allow proper recalibration. Scores and risk segments are NOT affected (the shift cancels against the decision threshold).",
+  "as_of": "2026-06-30",
+  "source": "SBP Quarterly Compendium Jun-26, Table 1.9 segment-wise (banks); data/pakistan/pk_sbp_segment_npl_quarterly.csv",
+  "targets": {
+    "bnpl":        {"rate": 0.0498, "segment": "Consumer: credit cards + consumer durable + other personal loans (pooled, 26,162 / 525,023 PKR mn)"},
+    "car_loan":    {"rate": 0.011,  "segment": "Consumer: auto loans (4,133 / 364,603 PKR mn)"},
+    "home_loan":   {"rate": 0.053,  "segment": "Consumer: mortgage loans (14,510 / 273,951 PKR mn)"},
+    "sme_lending": {"rate": 0.117,  "segment": "SMEs sector (109,962 / 943,018 PKR mn)"}
+  }
+}

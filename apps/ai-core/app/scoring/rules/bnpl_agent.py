@@ -17,6 +17,7 @@ Score → segment thresholds:
 
 from typing import Dict, Any
 from app.config.emi import estimate_emi
+from app.config.sbp_limits import SBP_LIMITS
 
 
 # ---------------------------------------------------------------------------
@@ -120,7 +121,7 @@ def run_bnpl_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     # -----------------------------------------------------------------------
     # 2. Extract features
     # -----------------------------------------------------------------------
-    banking_insts  = aggregated_data.get("banking", {}).get("institutions", [])
+    banking_insts  = [i for i in aggregated_data.get("banking", {}).get("institutions", []) if i.get("holderStatus", {}).get("sharingAllowed")]  # consented only
     bank_f         = banking_insts[0].get("features", {}) if banking_insts else {}
     salary_detected= bank_f.get("salaryDetected", False)
     months_history = bank_f.get("accounts", [{}])[0].get("monthsOfHistory", 0) if bank_f.get("accounts") else 0
@@ -209,6 +210,12 @@ def run_bnpl_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("telco_data_unavailable")
     if "wallet" in degraded:
         flags.append("wallet_data_unavailable")
+    # SBP consumer-financing ceilings (bank-offered BNPL is unsecured consumer credit): flags, not declines, because the
+    # Rs 3M clean limit is an aggregate across all banks and the applicant's other clean exposure is not in the payload
+    if requested_amount > SBP_LIMITS["consumer"]["clean_limit_pkr"]:
+        flags.append("amount_exceeds_sbp_clean_consumer_limit")
+    if requested_tenure > SBP_LIMITS["consumer"]["personal_loan_max_tenor_months"]:
+        flags.append("tenure_exceeds_sbp_max")
 
     # -----------------------------------------------------------------------
     # 6. Segment + credit limit

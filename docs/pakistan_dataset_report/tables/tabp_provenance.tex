@@ -1,0 +1,16 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{Provenance of the raw Pakistani files (one JSON record per source in \texttt{data/external/provenance/}, with URL, size and SHA-256 of every file). The validator re-hashes every file.}
+\label{tab:pprov}
+\begin{tabular}{@{}lrrllp{4.2cm}l@{}}
+\toprule
+Source & Files & MiB & Host & Retrieved (UTC) & Largest file & SHA-256 (prefix) \\
+\midrule
+PBS HIES 2024--25 & 29 & 316.6 & www.pbs.gov.pk & file date 2026-12-05 & \texttt{sec\_\allowbreak{}6a\_\allowbreak{}consum\_\allowbreak{}exp.dta} & \texttt{966db01c91d16b39} \\
+PK e-commerce & 1 & 85.8 & huggingface.co & 2026-12-05 & \texttt{Pakistan Biggest Ecommerce Analysis-Ready Dataset.csv} & \texttt{0e867197036bcf91} \\
+SBP statistics & 5 & 14.1 & www.sbp.org.pk & 2026-12-13 & \texttt{By-type-of-finance-arch.xls} & \texttt{b35cf6e802e2939d} \\
+SBP segment statistics & 2 & 1.7 & www.sbp.org.pk & 2026-12-24 & \texttt{QC-\_\allowbreak{}Jun-26.pdf} & \texttt{1903bc2513ba29af} \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -31,6 +31,23 @@ def with_loan(base: dict, **loan) -> dict:
     return payload
 
 
+# The platform merges the applicant's loan request (loanContext, vehicleDetails) into aggregatedData before scoring
+# (platform-core aggregation.service.ts); the golden connector payloads carry only the data holders' part.
+APPLICATION = {
+    "bnpl": {"loanContext": {"requestedAmountPKR": 60_000, "requestedTenureMonths": 6, "declaredMonthlyIncomePKR": 320_000}},
+    "car_loan": {"loanContext": {"requestedAmountPKR": 3_500_000, "requestedTenureMonths": 60, "declaredMonthlyIncomePKR": 400_000},
+                 "vehicleDetails": {"vehiclePricePKR": 5_000_000, "downPaymentPKR": 1_500_000}},
+}
+
+
+def application(use_case: str) -> dict:
+    """A complete application: the golden connector payload plus the loan request the platform adds."""
+    payload = copy.deepcopy(golden(use_case))
+    for key, value in APPLICATION.get(use_case, {}).items():
+        payload.setdefault(key, {}).update(value)
+    return payload
+
+
 def hybrid(result: dict) -> dict:
     return result["hybrid_score"]
 
@@ -78,10 +95,25 @@ def test_a_heavier_debt_burden_lowers_the_score():
 @needs_fixtures
 @pytest.mark.parametrize("use_case", ["bnpl", "car_loan", "home_loan", "sme_lending"])
 def test_ml_is_the_default_and_the_result_says_so(use_case):
-    h = hybrid(engine.run_scoring(use_case, golden(use_case)))
+    h = hybrid(engine.run_scoring(use_case, application(use_case)))
     assert h["scoringEngine"] == "ml"
     assert h["modelVersion"] == inference.load_model_bundle(use_case)["version"]
     assert all(engine.FLAG_CODE.match(f) for f in h["flags"])           # codes only: the portal maps flags by code
+
+
+@needs_fixtures
+def test_a_rules_fallback_keeps_the_compliance_flags_the_model_agent_raised(monkeypatch):
+    """Without a loan request the model and the rules disagree and the rules decide; the Shariah and P2P checks the
+    ML agent ran on the same data must still reach the portal."""
+    agg = golden("bnpl")
+    agg["wallet"]["institutions"][1]["features"]["wallets"][0]["p2pShare"] = 0.85
+    monkeypatch.setitem(engine.ML, "bnpl", lambda a: {"reason": "ml", "hybrid_score": {
+        "riskSegment": "high_risk", "creditScore": 450, "flags": ["high_p2p_transfer_velocity", "Not a code"]}})
+    monkeypatch.setattr(engine, "check_input_ranges", lambda uc, a: (True, []))
+    h = hybrid(engine.run_scoring("bnpl", agg))                       # rules say low risk, the stub says high
+    assert h["scoringEngine"] == "rules_fallback"
+    assert "high_p2p_transfer_velocity" in h["flags"] and "model_disagrees_with_rules" in h["flags"]
+    assert all(engine.FLAG_CODE.match(f) for f in h["flags"])
 
 
 @needs_fixtures

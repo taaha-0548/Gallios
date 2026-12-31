@@ -58,6 +58,8 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
             c0.anchor_worker.start()
         if cfg.model_registry_sync and c0.model_registrar is not None:
             c0.model_registrar.start()
+        if cfg.model_registry_sync and c0.federated_registrar is not None:
+            c0.federated_registrar.start()
         if c0.tamper_monitor is not None:
             c0.tamper_monitor.start()
         log.info(
@@ -193,6 +195,20 @@ def create_app(cfg: Settings = settings, container: Optional[Container] = None) 
     async def models_sync(c: Container = Depends(get_container)) -> dict[str, Any]:
         try:
             return {"registered": await c.model_registrar.sync()}
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail=f"AI Core unavailable: {type(exc).__name__}") from exc
+
+    @app.get("/internal/federated", dependencies=[Depends(require_internal_token)])
+    async def federated(c: Container = Depends(get_container)) -> dict[str, Any]:
+        try:
+            return jsonable_encoder(await c.federated_registrar.view())
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail=f"AI Core unavailable: {type(exc).__name__}") from exc
+
+    @app.post("/internal/federated/sync", dependencies=[Depends(require_internal_token)])
+    async def federated_sync(c: Container = Depends(get_container)) -> dict[str, Any]:
+        try:
+            return {"published": await c.federated_registrar.sync()}
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=503, detail=f"AI Core unavailable: {type(exc).__name__}") from exc
 

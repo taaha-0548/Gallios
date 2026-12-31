@@ -1,0 +1,52 @@
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{7.9cm}rrrr@{}}
+\caption{Data dictionary of the harmonised fields (core schema, product-specific fields and data-quality flags). Fill: share of non-missing values over all rows of the BNPL (B), car-loan (C), home-loan (H) and SME (S) files; -- = field not in that file. Source-specific fields are summarised in Table~\ref{tab:native}; all fields are described in \texttt{data\_dictionary.csv}.}\label{tab:dictionary}\\
+\toprule
+Field & Type & Description (unit; cleaning rule) & B & C & H & S \\
+\midrule
+\endfirsthead
+\toprule
+Field & Type & Description (unit; cleaning rule) & B & C & H & S \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{7}{@{}l}{\textit{Core schema (all files)}}\\[1pt]
+\texttt{record\_\allowbreak{}uid} & text & Unique key of the consolidated row: \textless{}source\_id\textgreater{}:\textless{}source\_record\_id\textgreater{}. & 100 & 100 & 100 & 100 \\
+\texttt{use\_\allowbreak{}case} & categorical & Lending product this file covers (bnpl, car\_loan, home\_loan, sme\_lending). & 100 & 100 & 100 & 100 \\
+\texttt{source\_\allowbreak{}id} & categorical & Source dataset identifier; joins to dataset\_inventory.csv and data/external/provenance/\textless{}source\_id\textgreater{}.json. & 100 & 100 & 100 & 100 \\
+\texttt{source\_\allowbreak{}record\_\allowbreak{}id} & text & Record identifier in the raw source (native ID where one exists, otherwise \textless{}raw file\textgreater{}:row\textless{}n\textgreater{}, 1-based data row). & 100 & 100 & 100 & 100 \\
+\texttt{country\_\allowbreak{}iso3} & categorical & ISO 3166-1 alpha-3 country of the lending book; UNDISCLOSED when the publisher does not say. & 100 & 100 & 100 & 100 \\
+\texttt{country\_\allowbreak{}name} & categorical & Country name of the lending book, or a note when undisclosed. & 100 & 100 & 100 & 100 \\
+\texttt{market\_\allowbreak{}group} & categorical & pakistan \textbar{} south\_asia (India, Bangladesh, ...) \textbar{} international \textbar{} international\_undisclosed. & 100 & 100 & 100 & 100 \\
+\texttt{is\_\allowbreak{}pakistan} & boolean & True only for records observed in Pakistan. No record in this release is Pakistani. \textit{Unit:} boolean. & 100 & 100 & 100 & 100 \\
+\texttt{data\_\allowbreak{}nature} & categorical & Nature of the record as published (all rows are real observed loans; no synthetic data is included). & 100 & 100 & 100 & 100 \\
+\texttt{product\_\allowbreak{}type\_\allowbreak{}original} & categorical & Product / purpose label exactly as the source states it. & 100 & 100 & 100 & 100 \\
+\texttt{product\_\allowbreak{}fit} & categorical & How closely the source product matches this use case: direct \textbar{} close\_proxy \textbar{} proxy (see metadata). & 100 & 100 & 100 & 100 \\
+\texttt{currency\_\allowbreak{}iso4217} & categorical & Original currency of all money columns in the row (ISO 4217; DEM = Deutsche Mark; UNDISCLOSED if not stated). No FX conversion is applied. & 100 & 100 & 100 & 100 \\
+\texttt{loan\_\allowbreak{}amount} & decimal/\allowbreak{}integer & Loan amount in the original currency (source field named in metadata). \textit{Unit:} original currency (currency\_iso4217). & 100 & 100 & 100 & 100 \\
+\texttt{loan\_\allowbreak{}term\_\allowbreak{}months} & integer & Contractual term in months as stated by the source. \textit{Unit:} months. \textit{Cleaning:} R04. & 0 & 7 & 100 & 100 \\
+\texttt{interest\_\allowbreak{}rate\_\allowbreak{}pct} & decimal & Interest rate in percent at origination (Prosper BorrowerRate is multiplied by 100). \textit{Unit:} percent. \textit{Cleaning:} R05. & -- & 6 & 100 & 35 \\
+\texttt{borrower\_\allowbreak{}income} & decimal & Borrower income in the original currency, as stated by the source (period in borrower\_income\_period). \textit{Unit:} original currency; period in borrower\_income\_period. \textit{Cleaning:} R03. & 100 & 6 & 100 & 1 \\
+\texttt{borrower\_\allowbreak{}income\_\allowbreak{}period} & categorical & annual \textbar{} monthly \textbar{} not\_stated - the period of borrower\_income as given by the source. & 100 & 6 & 100 & 1 \\
+\texttt{origination\_\allowbreak{}date} & date & Approval / issue / disbursal date (ISO 8601). Month-precision dates are set to the 1st of the month. \textit{Unit:} ISO 8601 date. & -- & 100 & 100 & 100 \\
+\texttt{origination\_\allowbreak{}date\_\allowbreak{}precision} & categorical & day \textbar{} month \textbar{} not\_available. & 100 & 100 & 100 & 100 \\
+\texttt{region\_\allowbreak{}original} & text & Sub-national region code as given by the source (US state, masked Indian state ID). & -- & 100 & 100 & 100 \\
+\texttt{target\_\allowbreak{}default} & binary & 1 = adverse outcome as defined in target\_definition, 0 = repaid / good. Only terminal outcomes are included. \textit{Unit:} 0 = repaid/good, 1 = adverse. & 100 & 100 & 100 & 100 \\
+\texttt{target\_\allowbreak{}definition} & categorical & Exact label definition of the source this row came from. Definitions differ by source; see metadata. & 100 & 100 & 100 & 100 \\
+\texttt{outcome\_\allowbreak{}status\_\allowbreak{}original} & categorical & Raw outcome value from the source that target\_default was mapped from. & 100 & 100 & 100 & 100 \\
+\texttt{outcome\_\allowbreak{}observed\_\allowbreak{}asof} & categorical & Date or period at which the outcome was observed, as stated by or derived from the source. & 100 & 100 & 100 & 100 \\
+\multicolumn{7}{@{}l}{\textit{Product-specific fields}}\\[1pt]
+\texttt{goods\_\allowbreak{}price} & decimal & Price of the goods the loan finances (Home Credit AMT\_GOODS\_PRICE), original currency. \textit{Unit:} original currency. & 100 & -- & -- & -- \\
+\texttt{vehicle\_\allowbreak{}asset\_\allowbreak{}value} & integer & Cost of the financed vehicle (L\&T asset\_cost), original currency. \textit{Unit:} original currency (INR). & -- & 93 & -- & -- \\
+\texttt{ltv\_\allowbreak{}pct} & decimal & Loan-to-value in percent as given by the source (L\&T ltv). \textit{Unit:} percent. & -- & 93 & -- & -- \\
+\texttt{guaranteed\_\allowbreak{}amount} & decimal & Amount guaranteed by the U.S. SBA, original currency (USD). \textit{Unit:} USD. & -- & -- & -- & 90 \\
+\texttt{naics\_\allowbreak{}code} & code & North American Industry Classification System code of the borrowing business (0 / blank = not recorded). \textit{Cleaning:} R06. & -- & -- & -- & 84 \\
+\multicolumn{7}{@{}l}{\textit{Data-quality flags (added by cleaning)}}\\[1pt]
+\texttt{dq\_\allowbreak{}income\_\allowbreak{}nonpositive} & binary & Data-quality flag set by cleaning rule R03 (True = this row was changed or flagged). borrower\_income \textless{}= 0 set to missing; flagged dq\_income\_nonpositive. & 100 & 100 & 100 & 100 \\
+\texttt{dq\_\allowbreak{}term\_\allowbreak{}nonpositive} & binary & Data-quality flag set by cleaning rule R04 (True = this row was changed or flagged). loan\_term\_months \textless{}= 0 set to missing; flagged dq\_term\_nonpositive (SBA: 0-month terms default 74-91\% of the time, a post-outcome artefact). & 100 & 100 & 100 & 100 \\
+\texttt{dq\_\allowbreak{}rate\_\allowbreak{}nonpositive} & binary & Data-quality flag set by cleaning rule R05 (True = this row was changed or flagged). interest\_rate\_pct \textless{}= 0 set to missing; flagged dq\_rate\_nonpositive. & 100 & 100 & 100 & 100 \\
+\texttt{dq\_\allowbreak{}hc\_\allowbreak{}days\_\allowbreak{}employed\_\allowbreak{}sentinel} & binary & Data-quality flag set by cleaning rule R07 (True = this row was changed or flagged). hc\_\_DAYS\_EMPLOYED == 365243 (about 1,000 years; coincides with ORGANIZATION\_TYPE 'XNA') set to missing; flagged dq\_hc\_days\_employed\_sentinel. & 100 & 100 & 100 & 100 \\
+\texttt{dq\_\allowbreak{}lt\_\allowbreak{}no\_\allowbreak{}bureau\_\allowbreak{}score} & binary & Data-quality flag set by cleaning rule R09 (True = this row was changed or flagged). lt\_\_PERFORM\_CNS.SCORE set to missing where the description is 'No Bureau History Available' or 'Not Scored: ...' (codes 0-18 are status codes, not scores); flagged dq\_lt\_no\_bureau\_score. & 100 & 100 & 100 & 100 \\
+\texttt{dq\_\allowbreak{}possible\_\allowbreak{}duplicate} & binary & Data-quality flag set by cleaning rule R15 (True = this row was changed or flagged). Rows identical to an earlier row in every field except record\_uid / source\_record\_id flagged dq\_possible\_duplicate (kept: FOIA files have no loan ID, so identical rows may be distinct loans). & 100 & 100 & 100 & 100 \\
+\end{longtable}}

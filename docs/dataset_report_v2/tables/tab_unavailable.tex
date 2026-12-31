@@ -1,0 +1,44 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{Sources evaluated but not consolidated, with the reason. Full text, URLs and provenance: \texttt{dataset\_inventory.csv}.}
+\label{tab:unavailable}
+\begin{tabular}{@{}p{3.6cm}>{\raggedright\arraybackslash}p{1.1cm}p{2.3cm}>{\raggedright\arraybackslash}p{9.6cm}@{}}
+\toprule
+Source & Ctry & Status & Reason (abridged; full text in inventory) \\
+\midrule
+LendingClub loans 2007-2014 (Kaggle devanshi23) & USA & Superseded & Superseded by lending\_club\_2007\_2018, which contains these loans (coverage check in the report). Kept as raw for reproducibility of dataset v1.0.0. \\
+Default of Credit Card Clients (Taiwan, 2005) & TWN & Downloaded, no loan outcome / product mismatch & Revolving credit-card accounts with a next-month payment-default label; the product and label do not match BNPL instalment loans or any other use case. \\
+PBS Household Integrated Economic Survey 2024-25 (microdata) & PAK & Downloaded, no loan outcome / product mismatch & Pakistani household survey: income, expenditure, assets, liabilities and household enterprises, but no loan-level repayment outcome. Cannot be stacked with loan books without fabricating a ... \\
+Pakistan's Largest E-Commerce Dataset (2016-18), cleaned & PAK & Downloaded, no loan outcome / product mismatch & Pakistani order lines (payment method incl. COD / Easypaisa / JazzCash, cancellations, refunds) with no credit product and no repayment outcome. \\
+SBP aggregate statistics (NPLs, credit by borrower, advances classification, finance by type) & PAK & Downloaded, aggregate only & Official Pakistani aggregates (portfolio and NPL totals). Not record-level, so not consolidated; usable as Pakistani benchmarks for the record-level files. \\
+Data dictionaries for L\&T and LendingClub & -- & Documentation & Column definitions used for the metadata files. \\
+PaySim mobile-money simulation & -- & In project, origin unrecorded & Already in data/external/raw but its origin and licence are not recorded anywhere in the project; not a loan book with repayment outcomes. Not used. \\
+IBM Telco customer churn sample & USA & In project, origin unrecorded & Already in data/external/raw but its origin and licence are not recorded anywhere in the project; not a loan book with repayment outcomes. Not used. \\
+Berka / PKDD'99 Czech bank (derived extracts) & CZE & In project, origin unrecorded & Already in data/external/raw but its origin and licence are not recorded anywhere in the project; not a loan book with repayment outcomes. Not used. \\
+US Survey of Consumer Finances 2022 & USA & In project, origin unrecorded & Already in data/external/raw but its origin and licence are not recorded anywhere in the project; not a loan book with repayment outcomes. Not used. \\
+Olist Brazilian e-commerce & BRA & In project, origin unrecorded & Already in data/external/raw but its origin and licence are not recorded anywhere in the project; not a loan book with repayment outcomes. Not used. \\
+Kiva loans (incl. Pakistani field partners) & PAK; IND; multi & Access refused (HTTP 403) & Snapshot links on the page point to s3.kiva.org, which did not resolve; the public GraphQL and v1 APIs (api.kivaws.org) returned HTTP 403 to this client. Not circumvented. Also note: Kiva ... \\
+Data Science for Good: Kiva Crowdfunding (Kaggle) & multi (incl. PAK) & Login required & Kaggle download needs an account/API token (none configured). Contains Pakistani microloans but only funding status, no repayment outcome, so it could not be consolidated anyway. \\
+Bondora public loan dataset & EST; FIN; ESP; SVK & Access refused (HTTP 403) & Public-reports page and file returned HTTP 403 to this client; terms of use for the dataset were not found. Not circumvented. \\
+Freddie Mac Single-Family Loan-Level Dataset & USA & Registration / licence required & Free registration and acceptance of terms required. Would provide true mortgage outcomes for the home-loan use case. \\
+Fannie Mae Single-Family Loan Performance Data & USA & Registration / licence required & Registration required. Would provide true mortgage outcomes. \\
+World Bank Enterprise Survey, Pakistan 2022 & PAK & External portal (account) & Firm-level Pakistani survey (1,300 firms per catalog); the catalog redirects downloads to enterprisesurveys.org (external portal, account terms apply). Has access-to-finance questions but ... \\
+Global Findex 2021, Pakistan microdata & PAK & Out of scope & Individual survey on account ownership and borrowing (1,002 cases per catalog); no loan outcome, so it cannot be a credit-risk record. Access terms on the catalog page. \\
+Bangladesh Long-Term Impact of Microcredit (1991-92, 1998-99) & BGD & Registration / licence required & Household panel with loan-level repayment modules (1998-99 round) under a World Bank research data licence. Candidate South Asian microcredit outcome source; requires a licence request. \\
+Pakistani MFI repayment records 1998-2007 (Kurosaki 2012 study) & PAK & Not public & Research paper on a Pakistani MFI's borrower and instalment records; the data is not publicly released. Contact the authors / institution for access. \\
+SBP electronic Credit Information Bureau (eCIB) & PAK & Partnership + consent required & Borrower-level credit reports are available only to regulated financial institutions, for their own customers. No public borrower-level release. Access needs a data-sharing agreement with ... \\
+Licensed private credit bureaus (e.g. Tasdeeq, DataCheck) & PAK & Partnership + consent required & Licensed under the Credit Bureaus Act, 2015; data for members with a permissible purpose and borrower consent. No public borrower-level release. Access needs a data-sharing agreement with ... \\
+Pakistani bank / DFI consumer, auto, housing and SME loan books & PAK & Partnership + consent required & No public borrower-level release. Access needs a data-sharing agreement with the institution, documented customer consent and compliance with SBP rules and applicable data-protection law. \\
+Pakistani BNPL / digital nano-lending providers & PAK & Partnership + consent required & No public borrower-level release. Access needs a data-sharing agreement with the institution, documented customer consent and compliance with SBP rules and applicable data-protection law. \\
+Digital wallets (JazzCash, Easypaisa, others) & PAK & Partnership + consent required & No public borrower-level release. Access needs a data-sharing agreement with the institution, documented customer consent and compliance with SBP rules and applicable data-protection law. \\
+Mobile network operators (airtime, top-up, tenure data) & PAK & Partnership + consent required & No public borrower-level release. Access needs a data-sharing agreement with the institution, documented customer consent and compliance with SBP rules and applicable data-protection law. \\
+Electricity DISCOs and gas utilities (bill payment histories) & PAK & Partnership + consent required & No public borrower-level release. Access needs a data-sharing agreement with the institution, documented customer consent and compliance with SBP rules and applicable data-protection law. \\
+Federal Board of Revenue (tax filing status, NTN) & PAK & Partnership + consent required & No public borrower-level release. Access needs a data-sharing agreement with the institution, documented customer consent and compliance with SBP rules and applicable data-protection law. \\
+NBFI vehicle loan repayment (HF mstz/nbfi) & -- & Excluded: suspected derivative & Dataset card lists features that mirror Home Credit's application table (income, owns car, credit, annuity, ...); origin undocumented; licence given only as 'cc'. Likely duplicates Home ... \\
+africa-synth-banking-bnpl-nigeria & NGA & Excluded: synthetic & Synthetic data per its name; synthetic records are out of scope. \\
+bnpl-micro-installments-thailand & THA & Excluded: synthetic & Repository files are synthetic simulations (synthetic\_*.csv, REPORT\_synthetic.md). \\
+bnpl-credit-performance & -- & Excluded: unverifiable origin & No dataset card, no stated origin or licence; cannot be verified as real BNPL data. \\
+\bottomrule
+\end{tabular}
+\end{table*}

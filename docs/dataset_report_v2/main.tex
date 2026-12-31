@@ -1,0 +1,538 @@
+\documentclass[conference,10pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.multipart,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage{longtable}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{8}
+
+\graphicspath{{figures/}}
+\input{macros.tex}
+\input{dict_macros.tex}
+\input{pk_macros.tex}
+
+\newcommand{\col}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.08}
+\raggedbottom
+
+\begin{document}
+
+\title{Source-Separated Credit-Risk Datasets for Open-Finance Scoring in Pakistan:\\
+Data Collection, Cleaning and Exploratory Analysis (Release v2.0.0)}
+
+\author{\IEEEauthorblockN{Gallios Project Team}
+\IEEEauthorblockA{Final Year Project --- Data Acquisition, Cleaning and Exploratory Data Analysis Report}}
+
+\maketitle
+
+\begin{abstract}
+We describe how we built four record-level credit-risk datasets for the four products in the Gallios Open-Finance scoring platform: buy-now-pay-later (BNPL), car loans, home loans and SME lending. We searched for loan data in tiers: Pakistan first, then India and Bangladesh, then international sources. We evaluated \invSources{} candidate sources. \consSources{} of them were legally accessible, record-level and carried an observed repayment outcome; these were downloaded with full provenance (URL, retrieval time, SHA-256). No public Pakistani loan book with repayment outcomes exists. We therefore document the Pakistani sources that need institutional partnership and borrower consent instead of approximating them, and we flag every record with its country, currency and label definition. We never convert foreign records to rupees or present them as Pakistani. The consolidated release has \rowsTotal{} loans and passes \valPassed{}/\valChecks{} automated validation checks. A transparent cleaning step changes values but removes no rows: it sets invalid values and sentinels to missing, flags each change and logs it. The exploratory analysis (adverse-outcome prevalence with Wilson intervals, missingness, distributions, cohort censoring, univariate effect sizes and a term-leakage diagnostic) shows large differences between sources in label definition, scale and maturity. Sources must therefore be modelled or validated separately rather than pooled. Separately, we collected, cleaned and analysed every publicly accessible Pakistani source: \pkHiesHh{} PBS HIES 2024--25 household balance sheets, State Bank of Pakistan (SBP) segment-level non-performing-loan statistics, SBP credit by borrower type and \pkEcomRows{} Pakistani e-commerce order lines. They supply Pakistani benchmarks: the June 2026 infection ratios are \pkIrAuto\% for auto loans, \pkIrMortgage\% for mortgages and \pkIrSme\% for SME loans, and \pkDebtShare\% of households carry debt.
+\end{abstract}
+
+\begin{IEEEkeywords}
+credit scoring, open finance, Pakistan, data provenance, BNPL, SME lending, exploratory data analysis, data cleaning
+\end{IEEEkeywords}
+
+% =====================================================================================
+\section{Introduction}
+Gallios scores credit applications for four products from data that applicants consent to share. Training and evaluating one model per product needs loan-level records with an \emph{observed} repayment outcome. In Pakistan such records sit with the State Bank of Pakistan's electronic Credit Information Bureau (eCIB), licensed private bureaus, banks, digital lenders, wallets, telcos, utilities and the Federal Board of Revenue. None of them publishes borrower-level data.
+
+An earlier release (v1.0.0) fused foreign loan books with Pakistani survey distributions and expressed all amounts in rupees. This report documents release v2.0.0, which follows the opposite principle. Each record stays in its original currency and population and carries its source, country and label definition. Nothing foreign or synthetic is presented as Pakistani. The v1.0.0 files are unchanged, and the models trained on them are unaffected.
+
+Contributions:
+\begin{enumerate}
+\item a documented, reproducible data-collection protocol with a source inventory and file-level provenance (Section~\ref{sec:collection});
+\item four consolidated, validated datasets with explicit product fit, label definitions and leakage exclusions, together with a data model (ERD) and a field-level data dictionary (Section~\ref{sec:model});
+\item a rule-based cleaning step that never invents values (Section~\ref{sec:cleaning});
+\item an exploratory analysis giving statistics and figures that can be reported directly (Section~\ref{sec:eda});
+\item a cleaned Pakistani data package with household, banking-segment, credit and e-commerce data, and its analysis (Section~\ref{sec:pkdata});
+\item a list of the Pakistani data that can only be obtained through partnership and consent (Section~\ref{sec:pk}).
+\end{enumerate}
+
+% =====================================================================================
+\section{Data Collection Methodology}\label{sec:collection}
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[node distance=0.32cm, every node/.style={font=\scriptsize, align=center},
+  box/.style={draw=black!55, rounded corners=2pt, minimum height=1.05cm, text width=1.62cm, fill=black!3},
+  arr/.style={-{Stealth[length=4pt]}, black!60}]
+\node[box] (a) {Define scope\\4 products,\\record-level,\\observed outcome};
+\node[box, right=of a] (b) {Tiered search\\PK $\rightarrow$ IN/BD\\$\rightarrow$ international};
+\node[box, right=of b] (c) {Screen\\licence, access,\\outcome, origin\\(\invSources{} sources)};
+\node[box, right=of c] (d) {Download\\+ provenance\\URL, time,\\SHA-256};
+\node[box, right=of d] (e) {Map to products\\direct / proxy fit;\\terminal outcomes};
+\node[box, right=of e] (f) {Harmonise\\core schema,\\native prefixes,\\drop leakage/PII};
+\node[box, right=of f] (g) {Validate\\\valPassed{}/\valChecks{} checks};
+\node[box, right=of g] (h) {Clean + EDA\\flags, logs,\\figures, tables};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g,g/h} \draw[arr] (\x) -- (\y);
+\end{tikzpicture}
+\caption{Data-collection and preparation pipeline. Every step is a script in \texttt{apps/ai-core/scripts/consolidate/}; raw files are never modified.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Scope and requirements}
+A source was eligible for consolidation only if it met all four requirements:
+\begin{enumerate}
+\item \textbf{Record level:} one row per loan, not an aggregate.
+\item \textbf{Observed outcome:} a repayment outcome such as repaid, charged off or defaulted, with a stated definition.
+\item \textbf{Product fit:} relevance to at least one of the four products, classified as \emph{direct} when the product is the same (for example, vehicle-secured loans for car loans) and \emph{proxy} otherwise.
+\item \textbf{Legal access:} the data can be obtained without logging in, registering, accepting a licence on someone else's behalf or circumventing an access control, and it carries a stated or inferable licence.
+\end{enumerate}
+Synthetic data, data of unverifiable origin and data suspected to be a relabelled copy of another dataset were excluded.
+
+\subsection{Search strategy}
+The search ran in three tiers:
+\begin{itemize}
+\item \textbf{Tier 1, Pakistan:} SBP statistics and eCIB, Pakistan Bureau of Statistics (PBS) microdata, World Bank microdata for Pakistan, Pakistani e-commerce data, microfinance research data, and the institutions that hold borrower data (banks, BNPL and digital lenders, wallets, telcos, utilities, FBR, credit bureaus).
+\item \textbf{Tier 2, India and Bangladesh:} public lender data and research panels.
+\item \textbf{Tier 3, international:} public loan books with outcomes.
+\end{itemize}
+Every tier used the same channels: Kaggle, Hugging Face, GitHub, the UCI Machine Learning Repository, official portals (U.S. SBA, World Bank Microdata Library, SBP, PBS) and the publications that describe each dataset. Data already present in the project's \texttt{data/external/raw/} folder were included in the screening and reused where eligible.
+
+\subsection{Outcome of the search}
+Table~\ref{tab:unavailable} lists the \invSources{} sources evaluated and why each was or was not used. Of these:
+\begin{itemize}
+\item \stConsolidated{} were consolidated (Table~\ref{tab:sources})~\cite{homecredit,uci573,groemping2019,lt2019,lendingclub,prosper,li2018sba,sbanational,sbafoia};
+\item \stRequiresPartnershipConsent{} are Pakistani institutions that require partnership and consent;
+\item \stDownloadedNotConsolidated{} were downloaded but lack a loan outcome or the product fit;
+\item \stDownloadedAggregateOnly{} is aggregate only (SBP);
+\item \stNotDownloadedAccessRestricted{} refused automated access (HTTP 403); access was not circumvented;
+\item \stNotDownloadedRequiresRegistration{} require registration or a data licence;
+\item \stExcludedSynthetic{} are synthetic, \stExcludedUnverifiedDerivative{} is a suspected derivative and \stExcludedUnverifiedProvenance{} has unverifiable provenance;
+\item \stPresentUnusedOriginUnrecorded{} files were already in the project but have no recorded origin and were therefore not used.
+\end{itemize}
+
+\input{tables/tab_sources.tex}
+
+\subsection{Acquisition and provenance}
+Downloads were scripted (\texttt{download\_sources\_v2.py}). Each file was written to a temporary \texttt{.part} file and renamed only when complete, and existing files were never overwritten. For every file the script recorded the URL, the UTC retrieval time, the HTTP status and headers, the byte count and the SHA-256 hash in a per-source JSON file. There are \provFiles{} such files for the sources in Table~\ref{tab:provenance}; a further file records the SBP segment statistics downloaded for the Pakistani package (Section~\ref{sec:pkdata}).
+
+Files that predate this work were hashed in place. Their origin was taken from the Hugging Face cache metadata (commit and ETag) where available; where the download time had not been recorded, the report says so instead of inventing one. Access refusals were recorded as such: Kiva (HTTP 403, unresolvable snapshot host) and Bondora (HTTP 403). The validator re-hashes every raw file against its provenance record.
+
+\input{tables/tab_provenance.tex}
+
+\subsection{Mapping to products and outcome filtering}
+\begin{itemize}
+\item \textbf{Product mapping:} sources were mapped to products by their native product or purpose field, such as LendingClub \col{purpose}, Prosper \col{ListingCategory} and the South German \col{verw}. Unmapped purposes were excluded and counted.
+\item \textbf{Outcome filtering:} only terminal outcomes were kept. Current, late, cancelled and undisbursed loans, and loans whose status SBA withholds under FOIA Exemption~4 (\col{EXEMPT}), have no final outcome and were excluded.
+\item \textbf{Label recoding:} \col{target\_default}~$=1$ denotes the adverse outcome of each source. The definitions differ: first-EMI default (L\&T), payment difficulty (Home Credit), charge-off (LendingClub, Prosper, SBA) and ``bad'' contract (South German).
+\item \textbf{SBAnational overlap:} approvals from FY2010 onwards overlap the official SBA 7(a) FOIA file, whose outcomes are observed as of 2026-09-30, so those SBAnational rows were replaced by the FOIA file.
+\item \textbf{LendingClub coverage:} a check confirmed that all 41,216 mapped loans of the 2007--2014 LendingClub file are contained in the 2007--2018 file.
+\end{itemize}
+Table~\ref{tab:exclusions} gives the record flow.
+
+\input{tables/tab_exclusions.tex}
+
+\subsection{Harmonisation, leakage and privacy}
+Each dataset shares a core schema of 24 columns plus product-specific columns: \col{goods\_price} for BNPL; \col{vehicle\_asset\_value} and \col{ltv\_pct} for car loans; \col{guaranteed\_amount} and \col{naics\_code} for SME lending. The core schema records:
+\begin{itemize}
+\item the source, country, market group and \col{is\_pakistan};
+\item the data nature, product fit and original product type;
+\item the currency (ISO~4217), amount, term, rate, income and income period;
+\item the origination date and its precision;
+\item the outcome and its definition, and the date the outcome was observed.
+\end{itemize}
+All other origination-time fields are kept unmodified under a source prefix (e.g.\ \col{lt\_\_}, \col{sbafoia\_\_}).
+
+The following were dropped and listed per source in the metadata:
+\begin{itemize}
+\item post-outcome fields (payments, recoveries, charge-off dates and amounts, hardship and settlement data);
+\item direct identifiers and addresses;
+\item free text.
+\end{itemize}
+Amounts are \emph{not} converted between currencies, adjusted for inflation or calibrated to Pakistani incomes.
+
+\subsection{Data model and data dictionary}\label{sec:model}
+Fig.~\ref{fig:erd} gives the logical data model of the release. The four cleaned files are horizontal partitions of one \emph{loan record} entity, one file per use case, keyed by \col{record\_uid} (\col{<source\_id>:<source\_record\_id>}). Every record references the \emph{source} entity through \col{source\_id}; the source entity is the inventory (\invSources{} rows) and links one-to-one to the provenance record of each downloaded source. Each record also references the \emph{dataset} entity, the metadata file of its use case, through \col{use\_case}; the metadata hold the label definition of every source and a description of every field.
+
+A row has four groups of fields:
+\begin{itemize}
+\item the \nCore{} core fields, identical in all files;
+\item the product-specific fields of its use case;
+\item the native fields of its own source, kept under a source prefix and empty for other sources (\nNativeTotal{} fields in total, Table~\ref{tab:native});
+\item \nDq{} data-quality flags set by the cleaning rules.
+\end{itemize}
+The cleaning log records how many values each of the \nRules{} rules changed for every pair of use case and source. Fig.~\ref{fig:fields} shows how the fields of each file divide into these groups. Table~\ref{tab:dictionary} in the Appendix defines every harmonised field with its type, unit, cleaning rule and fill rate. The file \texttt{data\_dictionary.csv} describes all \nDictRows{} fields of the four files, with the type, fill rate, range and example values of each; \texttt{data\_dictionary\_by\_source.csv} gives the same statistics for every source.
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig_erd_body.tex}}
+\caption{Logical entity-relationship diagram of the cleaned release. PK: primary key; FK: foreign key; cardinalities are shown at the ends of each relationship. The loan record, product, native and data-quality fields (dashed box) are column groups of one physical row; the other entities are the inventory, provenance, metadata and cleaning-log files.}
+\label{fig:erd}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_fields.pdf}
+\caption{Field structure of the cleaned files: core schema, product-specific fields, native fields of each source and data-quality flags.}
+\label{fig:fields}
+\end{figure*}
+
+\input{tables/tab_native.tex}
+
+\subsection{Validation}
+An independent validator checked all four files against \valChecks{} conditions:
+\begin{itemize}
+\item file integrity, including NUL bytes;
+\item agreement of the header with the metadata;
+\item absence of leakage and identifier columns;
+\item row counts and uniqueness of \col{record\_uid};
+\item labels taking only the values $\{0,1\}$;
+\item consistency of \col{is\_pakistan} (false for every row);
+\item agreement of each row's currency with the source registry;
+\item non-negative amounts;
+\item per-column fill counts;
+\item inventory totals and URLs;
+\item SHA-256 hashes of every raw file.
+\end{itemize}
+All \valPassed{} of \valChecks{} checks pass. One write fault, 1~MiB of NUL bytes in the SME file, was caught by this check during development. The build now re-reads every file it writes.
+
+\subsection{Pakistani data: availability and access requirements}\label{sec:pk}
+The search found no publicly available Pakistani loan-level data with repayment outcomes. Every row in the release therefore has \col{is\_pakistan}~$=$~false. The Pakistani sources fall into four groups:
+\begin{itemize}
+\item \textbf{Surveys without loan outcomes:} the PBS Household Integrated Economic Survey 2024--25~\cite{pbshies2025}, the World Bank Enterprise Survey 2022~\cite{wbes2022} and Global Findex 2021~\cite{findex2021}.
+\item \textbf{Transactions without credit:} a Pakistani e-commerce order dataset.
+\item \textbf{Aggregates:} SBP statistics.
+\item \textbf{Not public:} the repayment records studied by Kurosaki and Khan~\cite{kurosaki2012}.
+\end{itemize}
+Borrower-level credit data in Pakistan can be obtained only through institutions:
+\begin{itemize}
+\item eCIB serves regulated lenders for their own customers;
+\item private bureaus are licensed under the Credit Bureaus Act~2015 and serve members;
+\item banks, BNPL providers, wallets, telcos, utilities and FBR release data only under a data-sharing agreement, with documented borrower consent and in line with SBP regulation.
+\end{itemize}
+These requirements are listed in the inventory. Meeting them is a precondition for any claim of Pakistani out-of-sample performance. The Pakistani sources that \emph{are} public were collected in full and are cleaned and analysed separately in Section~\ref{sec:pkdata}.
+
+\input{tables/tab_unavailable.tex}
+
+\FloatBarrier
+% =====================================================================================
+\section{Data Cleaning}\label{sec:cleaning}
+Cleaning (\texttt{clean\_v2.py}) reads the consolidated files in chunks and writes \texttt{data/consolidated/cleaned/}. It never modifies the inputs and follows four principles:
+\begin{enumerate}
+\item invalid values and sentinels become missing, and a \col{dq\_*} flag records the change;
+\item no imputation, winsorisation, scaling or encoding is applied, because those are modelling decisions;
+\item a row is removed only if it has no usable loan amount; there were \rowsDropped{} such rows;
+\item every rule's effect is counted by source in \texttt{cleaning\_log.json}.
+\end{enumerate}
+Table~\ref{tab:cleaning} and Fig.~\ref{fig:cleaning} summarise the 16 rules. The most consequential are:
+\begin{itemize}
+\item \textbf{Home Credit \col{DAYS\_EMPLOYED}~$=365243$:} \hcSentinel{} rows. The value is a sentinel, not a duration, and it coincides with \col{ORGANIZATION\_TYPE}~$=$~XNA.
+\item \textbf{L\&T bureau ``scores'' of 0--18:} \ltNoScore{} rows. These are status codes for ``no bureau history'' or ``not scored'', not low scores. Treating them as scores would inflate the apparent risk of thin-file borrowers.
+\item \textbf{Invalid SBAnational codes:} values outside the documented code lists~\cite{li2018sba}.
+\item \textbf{Zero terms in the SBA files:} discussed in Section~\ref{sec:leak}.
+\end{itemize}
+Identical rows in the FOIA files are flagged, not removed, because those files carry no loan ID. After cleaning, the datasets have the sizes in Table~\ref{tab:summary}.
+
+The cleaned data are released in two forms (Table~\ref{tab:files}): one combined file per use case, and one file per source and use case that holds only the fields that source provides. Because sources should be modelled separately (Section~\ref{sec:eda}), the per-source files are the recommended starting point for research. Every file is accompanied by the data dictionary, the source citations with licences (\texttt{sources\_and\_citations.csv}, \texttt{references.bib}) and the cleaning log.
+
+\input{tables/tab_cleaning.tex}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_cleaning.pdf}
+\caption{Number of values affected by each cleaning rule (all use cases; log scale; R16 removes columns and is not shown). The rules are listed in Table~\ref{tab:cleaning}.}
+\label{fig:cleaning}
+\end{figure}
+
+\input{tables/tab_summary.tex}
+
+\input{tables/tab_files.tex}
+
+\FloatBarrier
+% =====================================================================================
+\section{Exploratory Data Analysis}\label{sec:eda}
+All statistics are computed \emph{within} a source and a use case. Sources differ in currency, population, period and label definition, so pooled statistics would mix incomparable quantities. Every figure uses the same colour for each source.
+
+\subsection{Composition and label prevalence}
+Fig.~\ref{fig:composition} shows the composition of each use case. A few sources dominate: L\&T supplies 93\% of the car-loan rows, LendingClub 97\% of the home-loan rows, and the three SBA files 99\% of the SME rows. Overall adverse rates are \rateBnpl\% (BNPL), \rateCar\% (car), \rateHome\% (home) and \rateSme\% (SME).
+
+Fig.~\ref{fig:rates} reports each source's adverse-outcome rate with a 95\% Wilson score interval~\cite{wilson1927}, which stays valid for small samples. The South German subsets are very small: the SME subset has $n=12$ and an interval of 19.3--68.0\%. The source also oversamples bad credits (300 of 1,000), so its rates are not population rates.
+
+A $\chi^2$ test of independence between source and outcome rejects homogeneity in every use case (Table~\ref{tab:chi2}). The effect sizes are small to moderate (Cram\'er's $V$~\cite{cramer1946} from 0.018 to 0.144). The largest is in SME lending, where SBA charge-off rates (8.3--17.9\%) differ from those of the personal-loan proxies (29.9--33.1\%).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_composition.pdf}
+\caption{Records per source and use case (cleaned; log scale).}
+\label{fig:composition}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_default_rates.pdf}
+\caption{Adverse-outcome rate by source with 95\% Wilson intervals. Label definitions differ by source (Section~\ref{sec:collection}); South German Credit oversamples bad contracts by design.}
+\label{fig:rates}
+\end{figure*}
+
+\input{tables/tab_chi2.tex}
+
+\subsection{Missingness}
+Fig.~\ref{fig:missing} separates two kinds of missing value: fields a source \emph{does not provide} (grey) and fields it provides but leaves empty in some rows (shaded). The harmonised fields are nearly complete wherever a source provides them. The main exceptions are \col{naics\_code} in SBAnational (23\%, after the code 0 is set to missing) and in SBA 504 (14\%), and Prosper income in SME (5\%). The structural gaps are larger and matter more:
+\begin{itemize}
+\item L\&T has no income, rate or term;
+\item Home Credit has no term, rate or date;
+\item only SBA 7(a) reports both an interest rate and a guaranteed amount.
+\end{itemize}
+A model that relies on a field cannot be transferred to a source that does not provide it.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_missingness.pdf}
+\caption{Share of missing values (\%) for the harmonised fields by use case and source. Grey cells mark fields the source does not provide.}
+\label{fig:missing}
+\end{figure*}
+
+\subsection{Distributions}
+Tables~\ref{tab:desc_bnpl}--\ref{tab:desc_sme_lending} (Appendix) give $n$, mean, standard deviation, median, IQR, range and skewness for every harmonised numeric field, in the source's own currency. Amounts and incomes are strongly right-skewed: skewness is 3--4 for SBA amounts and above 15 for LendingClub and Prosper incomes. Medians and IQRs should therefore be reported instead of means.
+
+Fig.~\ref{fig:amounts} compares log-amount distributions. SBA loans (median USD~90,600 in SBAnational and USD~113,500 in 7(a), and higher in 504) are roughly an order of magnitude larger than the personal-loan proxies, a scale gap that also separates them from Pakistani micro- and small-enterprise credit.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_amounts.pdf}
+\caption{Distribution of $\log_{10}$ loan amount by source in the original currency. Levels are not comparable across currencies.}
+\label{fig:amounts}
+\end{figure*}
+
+\subsection{Time structure and right-censoring}
+Fig.~\ref{fig:vintage} shows that the sources cover different periods: SBAnational covers approval years 1962--2009, LendingClub 2007--2018, Prosper 2007--2014 and SBA FOIA up to 2026.
+
+Keeping only terminal outcomes \emph{right-censors} the data. The most recent cohorts contain only the loans that have already ended, which are mostly early charge-offs and early payoffs. Fig.~\ref{fig:sba} quantifies this directly from the raw SBA files: the share of disbursed 7(a) loans with an observed outcome falls from \sbaCohortTwentyTen\% for FY2010 to \sbaCohortTwentyFour\% for FY2024. The apparent fall in the SME adverse rate after 2022 in Fig.~\ref{fig:vintage}(bottom) is therefore an artefact of censoring, not an improvement in credit quality. Modelling and validation should use mature cohorts or survival methods.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_vintage_volume.pdf}\\[2pt]
+\includegraphics[width=0.92\textwidth]{fig_vintage_rate.pdf}
+\caption{Loans with a terminal outcome (top, log scale) and adverse rate (bottom; cohorts with $n\ge100$) by origination or approval year.}
+\label{fig:vintage}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sba_censoring.pdf}
+\caption{Share of disbursed SBA loans with an observed terminal outcome by approval fiscal year, computed from the raw FOIA files (outcomes as of 2026-09-30). The remaining loans are active, and FOIA withholds their status.}
+\label{fig:sba}
+\end{figure}
+
+\subsection{Risk drivers}
+\emph{Pricing.} Within every source that reports a rate, the adverse rate rises almost monotonically with the interest-rate decile (Fig.~\ref{fig:ratedec}). For LendingClub home-loan rows it rises from 3.6\% in the lowest decile to 35.8\%; for SBA 7(a) loans from 3.0\% to 15.9\%. Lenders' pricing therefore already encodes much of the measurable risk.
+
+\emph{Bureau and collateral.} In the L\&T vehicle loans, first-EMI default rises from 13.1\% (band B) to 30.5\% (band M) across the bureau risk bands. Borrowers without bureau history default at 23.1\%, which is above the scored low-risk bands (Fig.~\ref{fig:drivers}a). Default also rises with loan-to-value, from 13.0\% at LTV~$\le50$ to 26.0\% at 85--90 (Fig.~\ref{fig:drivers}b).
+
+\emph{Alternative scores.} The external scores in Home Credit separate risk most strongly: payment difficulty falls from 18.4\% in the lowest decile of \col{EXT\_SOURCE\_2} to 3.0\% in the highest (Fig.~\ref{fig:drivers}c).
+
+\emph{Sector.} SBA 7(a) charge-off rates range from 4.8\% (agriculture) to 11.1\% (transport) across NAICS sectors (Fig.~\ref{fig:drivers}d).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_rate_deciles.pdf}
+\caption{Adverse rate by interest-rate decile, computed within each source.}
+\label{fig:ratedec}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_drivers.pdf}
+\caption{Source-specific risk gradients: (a) L\&T bureau risk band; (b) L\&T loan-to-value; (c) Home Credit external-score deciles; (d) SBA 7(a) NAICS sector (sectors with at least 5,000 loans).}
+\label{fig:drivers}
+\end{figure*}
+
+\emph{Univariate discrimination.} Fig.~\ref{fig:auc} ranks every numeric origination field by its univariate AUC~\cite{hanley1982}, computed within the source. Numeric identifiers and codes are excluded. AUC~$<0.5$ means that higher values are associated with \emph{less} risk.
+
+The strongest single fields are:
+\begin{itemize}
+\item Home Credit \topFeatHc{}: AUC \topAucHc{}, equivalent to 0.679 for its negation;
+\item LendingClub \topFeatLcHome{}: AUC \topAucLcHome{};
+\item L\&T \topFeatLt{}: AUC \topAucLt{}.
+\end{itemize}
+Mann--Whitney $U$ tests~\cite{mann1947} with rank-biserial correlations~\cite{kerby2014} for the harmonised fields are given in Table~\ref{tab:mwu}. Because the samples are large, almost every difference is ``significant'', so the effect sizes $r_{rb}$ are the informative quantity. Most fields have $|r_{rb}|<0.2$. The exceptions are interest rate ($r_{rb}=0.27$--$0.38$ in every source that reports it), SBAnational loan amount ($-0.29$) and the leakage-prone SBA term ($-0.63$ and $-0.48$; Section~\ref{sec:leak}).
+
+Spearman correlations~\cite{spearman1904} (Fig.~\ref{fig:corr}) reveal redundant groups of fields:
+\begin{itemize}
+\item L\&T sanctioned and disbursed amounts: $\rho=1.00$;
+\item LendingClub FICO low and high bounds: $\rho=1.00$;
+\item SBA loan amount and guaranteed amount: $\rho=0.99$.
+\end{itemize}
+These should be reduced before modelling.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_univariate_auc.pdf}
+\caption{Ten strongest numeric origination fields by univariate AUC within the main source of each use case. Identifier and code fields are excluded.}
+\label{fig:auc}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig_correlation.pdf}
+\caption{Spearman correlations of the core amount, rate and term fields and the strongest univariate fields, by source.}
+\label{fig:corr}
+\end{figure*}
+
+\subsection{Leakage diagnostic: SBA loan term}\label{sec:leak}
+Fig.~\ref{fig:term} and Fig.~\ref{fig:auc} show that the recorded SBA term behaves like a post-outcome field:
+\begin{itemize}
+\item loans with a recorded term of 0 were charged off \termZeroNat\% of the time in SBAnational and \termZeroFoia\% in SBA 7(a) FOIA;
+\item loans with terms of 60 months or less were charged off 39.5\% and 18.6\% of the time respectively;
+\item term is the strongest single field in SBA 7(a), with AUC \topAucSba.
+\end{itemize}
+This pattern is consistent with the term being shortened when a loan is charged off, which was also observed in the v1.0.0 analysis. The release keeps the field, sets zero terms to missing and flags them, and documents the field as a leakage risk. It should be excluded, or reconstructed from origination documents, before any SBA model is reported.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_term_leakage.pdf}
+\caption{SBA charge-off rate by recorded term. Zero terms, set to missing during cleaning, are shown as their own group.}
+\label{fig:term}
+\end{figure}
+
+
+
+\FloatBarrier
+% =====================================================================================
+\section{Pakistani Data: Collection, Cleaning and Analysis}\label{sec:pkdata}
+No Pakistani source has loan-level repayment outcomes (Section~\ref{sec:pk}), so none can be stacked with the consolidated loan books without inventing a label. All public Pakistani sources were nevertheless collected in full, cleaned and released as a separate package in \texttt{data/pakistan/} (Table~\ref{tab:pk_files}). They serve three purposes: Pakistani \emph{benchmarks} for the risk levels of each product, Pakistani \emph{population context} for borrowers' debt and earnings, and Pakistani \emph{alternative-data} behaviour relevant to BNPL.
+
+\subsection{Collection}
+The inventory lists \pkSources{} Pakistani sources (\texttt{pakistan\_inventory.csv}), of which \pkSourcesUsed{} are public and were collected:
+\begin{itemize}
+\item \textbf{PBS HIES 2024--25} microdata~\cite{pbshies2025}: \pkHiesHh{} households, representing \pkHiesWeighted{} million households with sampling weights;
+\item \textbf{SBP banking statistics:} the Quarterly Compendium of June 2026~\cite{sbpqc2026}, the SME Finance Review of June 2026~\cite{sbpsme2026}, the bank-group NPL release of September 2026~\cite{sbpnpl2026} and the monthly credit by borrower type~\cite{sbpcredit};
+\item \textbf{Pakistani e-commerce orders} (2016--2018)~\cite{pkecommerce}: \pkEcomRows{} order lines with payment method and order outcome.
+\end{itemize}
+The SBP Compendium and SME review were downloaded for this release with the same provenance record as all other sources (URL, retrieval time, HTTP status, SHA-256; \texttt{sbp\_segment\_statistics.json}). The World Bank Enterprise Survey 2022~\cite{wbes2022} requires an account on an external portal and Global Findex~\cite{findex2021} contains no loan outcomes; neither was downloaded. Borrower-level credit records remain available only through partnership and consent.
+
+\input{tables/tab_pk_files.tex}
+
+\subsection{Cleaning}
+\begin{itemize}
+\item \textbf{HIES:} the household, weight, roster, earnings and Section~9-M Part~B files were joined on the household code; Part~B was pivoted to one column per question (savings, gold, securities, loans owed, borrowed, repaid, profit paid, purpose, money lent); one row with an invalid code was dropped. Province and urban/rural labels were taken from the Stata value labels, and the province shares of the weighted population (Punjab 53.9\%, Sindh 23.1\%, Khyber Pakhtunkhwa 16.9\%, Balochistan 6.1\%; 240.6 million people) were checked. Annual cash earnings were derived exactly as the questionnaire defines them (monthly reporters: last month $\times$ months worked; annual reporters: last-year earnings; plus second job, other work, in-kind wages sold and pensions). Nothing was imputed.
+\item \textbf{SBP PDFs:} tables were parsed from the PDF text, and the column order was taken from the printed headers. Every parsed table was checked: segments sum to the published totals, sub-segments sum to their segment, the June 2026 bank total equals SBP's separate NPL release, and the MFB totals equal the gross advances of the MFB asset-quality table. Published ratios that disagree with the published amounts are kept and flagged; two such rows exist (``Others'' in Table~1.10, June and September 2025).
+\item \textbf{SBP workbook:} ISIC sections sum to the business total, and consumer-financing types and bank-employee purposes sum to their totals in every month; provisional and revised months stay flagged.
+\item \textbf{E-commerce:} text was trimmed, the placeholders \texttt{\textbackslash N} and \texttt{\#REF!} were set to missing, dates were converted to ISO format, and statuses and payment methods were grouped with a documented mapping. \pkEcomDupl{} lines identical to another line except for the line ID were flagged and kept. A customer-level file of \pkEcomCustomers{} customers summarises each customer's order behaviour.
+\end{itemize}
+
+\subsection{Credit-risk benchmarks by product}
+Table~\ref{tab:pk_segments} and Fig.~\ref{fig:pk_npl} report the infection ratio (NPLs $/$ gross advances) of Pakistani banks by segment. In June 2026 it was \pkIrAuto\% for auto loans (car-loan use case), \pkIrMortgage\% for mortgages (home loans), \pkIrSme\% for SME loans, and \pkIrCards\%, \pkIrDurable\% and \pkIrPersonal\% for credit cards, consumer durables and other personal loans, the closest analogues of BNPL. Microfinance banks reached \pkIrMfb\%. Ratios fell across most segments over the year (all advances: \pkIrAllOld\% to \pkIrAll\%; SME: \pkIrSmeOld\% to \pkIrSme\%). The SME Finance Review~\cite{sbpsme2026} reports \pkSmeBorrowers{} SME borrowers (up from \pkSmeBorrowersOld{} a year earlier), PKR~\pkSmeOutstanding{}~bn outstanding (\pkSmeShare\% of domestic private-sector credit) and an SME NPL ratio of \pkSmeNpl\% (down from \pkSmeNplOld\%). Its ratio differs from the Compendium's because it uses the SME definition in force before the revision.
+
+The infection ratio is a stock measure at quarter end, whereas the consolidated datasets measure lifetime adverse outcomes of loan cohorts, so the two cannot be compared directly. The ordering is nevertheless informative: in Pakistan, as in the consolidated data, SME and unsecured personal credit are riskier than secured auto lending.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pk_npl_segments.pdf}
+\caption{Infection ratio (NPLs / gross advances) of Pakistani banks by segment, June 2025--June 2026, and of microfinance banks (SBP Quarterly Compendium, Tables 1.9 and 4.6).}
+\label{fig:pk_npl}
+\end{figure*}
+
+\input{tables/tab_pk_segments.tex}
+
+\subsection{Credit by borrower type}
+Bank credit to private businesses grew from PKR~\pkBizFirst{}~bn to PKR~\pkBizLast{}~bn between June 2019 and October 2026, and consumer financing from PKR~\pkConsFirst{}~bn to PKR~\pkConsLast{}~bn (Fig.~\ref{fig:pk_mix}). Within consumer financing (Fig.~\ref{fig:pk}, Table~\ref{tab:pk}), auto finance (PKR~416.5~bn) and house building (PKR~409.0~bn) are the largest segments; these correspond to the car-loan and home-loan use cases, for which no Pakistani record-level training data exist.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_pk_credit_mix.pdf}
+\caption{Outstanding bank credit in Pakistan by borrower type (SBP, monthly, PKR billion, log scale).}
+\label{fig:pk_mix}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_pk_consumer_finance.pdf}
+\caption{Consumer financing outstanding in Pakistan by type (SBP, aggregate, PKR billion). The last month is provisional in the source.}
+\label{fig:pk}
+\end{figure}
+
+\input{tables/tab_pk_consumer.tex}
+
+\subsection{Household debt (HIES 2024--25)}
+\pkDebtShare\% of Pakistani households (95\% CI \pkDebtLo--\pkDebtHi\%) owed a loan at the time of the survey, and \pkBorrowShare\% borrowed during the preceding year (Table~\ref{tab:pk_hies}, Fig.~\ref{fig:pk_hies}). Indebtedness is twice as common in rural (\pkRuralDebt\%) as in urban households (\pkUrbanDebt\%) and falls steeply with earnings, from \pkQOne\% in the lowest earnings quintile to \pkQFive\% in the highest. It differs sharply between provinces: \pkDebtKp\% in Khyber Pakhtunkhwa, \pkDebtBaloch\% in Balochistan, \pkDebtPunjab\% in Punjab and \pkDebtSindh\% in Sindh. The KP figure was checked against the household records: the amounts are genuine (median PKR~150,000) and agree with the KP borrowing and purpose answers, so it is reported as surveyed. Among indebted households the median debt is PKR~\pkMedianDebt{}, the median debt is \pkMedianDti{} times annual cash earnings, and \pkPurposeHh\% used the loan for household expenditure. The survey records no lender and no arrears, so it describes the demand for credit, not repayment behaviour.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pk_hies_debt.pdf}
+\caption{Households with an outstanding loan, PBS HIES 2024--25 (weighted): (a) by province and region with 95\% intervals; (b) by annual cash-earnings quintile; (c) purpose of the loan among indebted households.}
+\label{fig:pk_hies}
+\end{figure*}
+
+\input{tables/tab_pk_hies.tex}
+
+\subsection{Payment behaviour (e-commerce)}
+Cash on delivery accounts for \pkEcomCod\% of the Pakistani order lines (Table~\ref{tab:pk_ecom}, Fig.~\ref{fig:pk_ecom}). Orders paid online are cancelled far more often (card or gateway \pkGatewayCancel\%, mobile wallet \pkWalletCancel\%) than cash-on-delivery orders (\pkCodCancel\%), which are instead refunded more often (\pkCodRefund\%). The likely reason is that unpaid online orders are recorded as cancelled, so these rates describe payment completion, not credit risk. They show, however, how strongly Pakistani consumers rely on cash and how often digital payment fails: both shape the design of a Pakistani BNPL product and the alternative data it can use.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pk_ecommerce.pdf}
+\caption{Pakistani e-commerce order lines (2016--2018): (a) payment method; (b) share cancelled and refunded by payment method, with 95\% Wilson intervals. Cancellation and refund are order outcomes, not credit default.}
+\label{fig:pk_ecom}
+\end{figure*}
+
+\input{tables/tab_pk_ecom.tex}
+
+\FloatBarrier
+% =====================================================================================
+\section{Discussion and Limitations}
+\begin{itemize}
+\item \textbf{No Pakistani outcomes.} Every row of the loan datasets comes from a non-Pakistani lending book. Results obtained on these data show how the methods behave on comparable credit products; they are not evidence of performance on Pakistani borrowers. The Pakistani package (Section~\ref{sec:pkdata}) supplies benchmarks and context, not labels.
+\item \textbf{Proxy product fit.} The BNPL rows are consumer cash and revolving loans plus 1970s instalment credit. The home-loan rows are unsecured personal loans for housing purposes, not mortgages. Personal loans ``for business'' are not business loans. Only L\&T (car) and SBA (SME) fit their products directly.
+\item \textbf{Label heterogeneity.} The outcomes range from first-EMI default to eventual charge-off. Sources must not be pooled without modelling the source, for example with per-source models or source-stratified validation.
+\item \textbf{Censoring and period.} Recent cohorts are incomplete, and the sources span 1962--2026.
+\item \textbf{Currency.} Amounts are kept in the original currency. Any cross-source use needs an explicit, documented conversion.
+\item \textbf{Licences.} Some mirrors do not state a licence (Table~\ref{tab:sources}); verify the licence before redistributing the data.
+\end{itemize}
+
+\section{Conclusion}
+Data collection for v2.0.0 is complete for every source that is legally and publicly accessible. The release consists of four validated, cleaned and fully documented datasets with \rowsTotal{} loans. All public Pakistani data were also collected, cleaned and analysed as a separate package: household debt from HIES, segment NPL ratios and credit aggregates from SBP, and e-commerce payment behaviour. Real Pakistani borrower-level outcome data can only be obtained through partnership and consent agreements with the institutions listed in Section~\ref{sec:pk}; securing such an agreement is the main next step for the project. Until then, the source-separated design lets the platform be developed and evaluated without misrepresenting where the data come from.
+
+\section*{Reproducibility}
+{\raggedright
+All steps are scripts in \texttt{apps/ai-core/scripts/consolidate/}, run with Python~3.11 in isolated mode (\texttt{python -I}) from the repository root, in this order:
+\begin{enumerate}
+\item \texttt{download\_sources\_v2.py} \emph{raw prov}: downloads and writes provenance records;
+\item \texttt{consolidate\_v2.py} \emph{raw prov staging out}: builds the four datasets, the metadata, the inventory and the report;
+\item \texttt{validate\_v2.py} \emph{out raw prov}: runs the \valChecks{} validation checks;
+\item \texttt{clean\_v2.py} \emph{out}: writes \texttt{cleaned/} and \texttt{cleaning\_log.json};
+\item \texttt{eda\_v2.py} \emph{out raw report}: writes the figures, tables, \texttt{macros.tex} and \texttt{stats.json};
+\item \texttt{download\_pk\_segments.py} \emph{raw prov} and \texttt{pakistan\_v2.py} \emph{raw prov pk report}: download the SBP segment statistics and build the Pakistani package (\emph{pk} is \texttt{data/pakistan});
+\item \texttt{dictionary\_v2.py} \emph{out report}: writes the data dictionary, the per-source files, the citation table, the dataset README, Fig.~\ref{fig:fields} and Tables~\ref{tab:dictionary}--\ref{tab:files}.
+\end{enumerate}
+Here \emph{raw} is \texttt{data/external/raw}, \emph{prov} is \texttt{data/external/provenance}, \emph{out} is \texttt{data/consolidated} and \emph{report} is \texttt{docs/dataset\_report\_v2}. Every number in this report is generated by these scripts.
+
+\par}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% =====================================================================================
+\clearpage
+\onecolumn
+\appendix[Data dictionary, descriptive statistics and test results]
+Table~\ref{tab:dictionary} defines the harmonised fields. Tables~\ref{tab:desc_bnpl}--\ref{tab:desc_sme_lending} give descriptive statistics of the harmonised numeric fields after cleaning, by use case and source, in each source's original currency. Table~\ref{tab:mwu} compares adverse and repaid loans within each source.
+\input{tables/tab_dictionary.tex}
+\input{tables/tab_desc_bnpl.tex}
+\input{tables/tab_desc_car_loan.tex}
+\input{tables/tab_desc_home_loan.tex}
+\input{tables/tab_desc_sme_lending.tex}
+\input{tables/tab_mwu.tex}
+
+\end{document}

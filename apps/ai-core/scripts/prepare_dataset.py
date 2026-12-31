@@ -118,23 +118,26 @@ def prepare_datasets(data_dir: str, output_csv: str) -> pd.DataFrame:
     df["cash_flow_stability"] = np.maximum(0.1, 1.0 - (df["monthly_expenses"] / np.maximum(100.0, df["monthly_income"])))
     df["liquidity_buffer"] = np.maximum(0.0, df["monthly_income"] - df["monthly_expenses"]) * 3.0
 
-    # Asset/Collateral Values for Car & Home Loan training
-    df["vehicle_price"] = df["yearly_income_num"] * 0.8
-    df["car_loan_amt"] = df["vehicle_price"] * 0.75
+    # Asset/Collateral Values for Car & Home Loan training (realistic non-constant variation)
+    rng = np.random.default_rng(42)
+    car_down_pct = np.clip(0.35 - 0.12 * df["credit_utilization"] + rng.normal(0.0, 0.05, len(df)), 0.10, 0.50)
+    df["vehicle_price"] = df["yearly_income_num"] * rng.uniform(0.6, 1.1, len(df))
+    df["car_loan_amt"] = df["vehicle_price"] * (1.0 - car_down_pct)
     df["car_ltv"] = df["car_loan_amt"] / df["vehicle_price"]
 
-    df["property_value"] = df["yearly_income_num"] * 5.0
-    df["home_loan_amt"] = df["property_value"] * 0.75
+    home_down_pct = np.clip(0.30 - 0.10 * df["dbr"] + rng.normal(0.0, 0.04, len(df)), 0.10, 0.45)
+    df["property_value"] = df["yearly_income_num"] * rng.uniform(4.0, 6.5, len(df))
+    df["home_loan_amt"] = df["property_value"] * (1.0 - home_down_pct)
     df["home_ltv"] = df["home_loan_amt"] / df["property_value"]
-    df["asset_coverage"] = (df["liquidity_buffer"] + df["yearly_income_num"] * 0.2) / df["home_loan_amt"]
+    df["asset_coverage"] = (df["liquidity_buffer"] + df["yearly_income_num"] * 0.25) / np.maximum(1000.0, df["home_loan_amt"])
 
-    # SME Financials
-    df["revenue"] = df["yearly_income_num"] * 2.5
-    df["net_profit"] = df["revenue"] * 0.12
-    df["equity"] = df["yearly_income_num"] * 1.2
+    # SME Financials (realistic margin & leverage variation)
+    df["revenue"] = df["yearly_income_num"] * rng.uniform(2.0, 3.5, len(df))
+    df["profit_margin"] = np.clip(0.18 - 0.06 * df["dbr"] + rng.normal(0.0, 0.03, len(df)), 0.02, 0.35)
+    df["net_profit"] = df["revenue"] * df["profit_margin"]
+    df["equity"] = df["yearly_income_num"] * rng.uniform(0.9, 1.6, len(df))
     df["liabilities"] = df["total_debt_num"]
     df["de_ratio"] = df["liabilities"] / np.maximum(100.0, df["equity"])
-    df["profit_margin"] = df["net_profit"] / df["revenue"]
 
     # 5. Define Non-Leaking Target Variable Y_default
     is_low_credit = df["credit_score"] < 600

@@ -1,0 +1,312 @@
+{
+  "task": "bnpl",
+  "feature_set": "deployable",
+  "features": [
+    "d_bureau_score_norm",
+    "d_payment_to_income",
+    "d_employment_years",
+    "d_inquiries_3m",
+    "d_employment_type",
+    "d_open_tradelines",
+    "d_utilization",
+    "d_max_dpd",
+    "d_delinquent_accounts"
+  ],
+  "partition": "Home Credit region rating (1-3)",
+  "data_file": "bnpl_model_ready.csv",
+  "data_sha256": "0adb5ddf55b2702782f8a59e5af691a9c4b96fc3fb28b2115073a4e7bc2e8a46",
+  "test_rows": 61503,
+  "test_default_rate": 0.0807,
+  "clients": [
+    {
+      "name": "region_rating_1",
+      "n_train": 27323,
+      "default_rate": 0.0487,
+      "n_test": 6844
+    },
+    {
+      "name": "region_rating_2",
+      "n_train": 183622,
+      "default_rate": 0.079,
+      "n_test": 45862
+    },
+    {
+      "name": "region_rating_3",
+      "n_train": 35063,
+      "default_rate": 0.1146,
+      "n_test": 8797
+    }
+  ],
+  "models": {
+    "centralised_lr": {
+      "roc_auc": 0.7263,
+      "auc_ci95": [
+        0.7189,
+        0.7338
+      ],
+      "gini": 0.4527,
+      "brier": 0.0694,
+      "ece": 0.0023
+    },
+    "fedavg_lr": {
+      "roc_auc": 0.7261,
+      "auc_ci95": [
+        0.7186,
+        0.7335
+      ],
+      "gini": 0.4521,
+      "brier": 0.0694,
+      "ece": 0.0028
+    },
+    "fedprox_lr": {
+      "roc_auc": 0.7265,
+      "auc_ci95": [
+        0.7191,
+        0.7339
+      ],
+      "gini": 0.453,
+      "brier": 0.0694,
+      "ece": 0.0026
+    },
+    "dp_fedavg_lr_z0.5": {
+      "roc_auc": 0.7238,
+      "auc_ci95": [
+        0.7163,
+        0.7312
+      ],
+      "gini": 0.4475,
+      "brier": 0.0695,
+      "ece": 0.0081
+    },
+    "dp_fedavg_lr_z1": {
+      "roc_auc": 0.718,
+      "auc_ci95": [
+        0.7105,
+        0.7256
+      ],
+      "gini": 0.436,
+      "brier": 0.0701,
+      "ece": 0.0172
+    },
+    "dp_fedavg_lr_z2": {
+      "roc_auc": 0.6928,
+      "auc_ci95": [
+        0.685,
+        0.7005
+      ],
+      "gini": 0.3855,
+      "brier": 0.0733,
+      "ece": 0.0298
+    },
+    "dp_fedavg_lr_z5": {
+      "roc_auc": 0.6119,
+      "auc_ci95": [
+        0.6036,
+        0.6202
+      ],
+      "gini": 0.2238,
+      "brier": 0.1143,
+      "ece": 0.1153
+    },
+    "centralised_gbdt": {
+      "roc_auc": 0.7314,
+      "auc_ci95": [
+        0.7241,
+        0.7388
+      ],
+      "gini": 0.4629,
+      "brier": 0.0693,
+      "ece": 0.003
+    },
+    "fed_gbdt": {
+      "roc_auc": 0.7314,
+      "auc_ci95": [
+        0.7241,
+        0.7388
+      ],
+      "gini": 0.4629,
+      "brier": 0.0693,
+      "ece": 0.003,
+      "vs_centralised_gbdt_delong": {
+        "diff": 3.5623805016982146e-09,
+        "p": 0.4794067971389139
+      },
+      "vs_local_gbdt_delong": {
+        "diff": 0.0002622125795705976,
+        "p": 0.7247693769877156
+      },
+      "vs_stack_delong": {
+        "diff": -0.0005439398795566985,
+        "p": 0.3641177179854842
+      }
+    },
+    "local_gbdt": {
+      "roc_auc": 0.7312,
+      "auc_ci95": [
+        0.7238,
+        0.7385
+      ],
+      "gini": 0.4624,
+      "brier": 0.0693,
+      "ece": 0.0028,
+      "note": "each test row scored by its own institution's local model"
+    },
+    "galliosstack_centralised": {
+      "roc_auc": 0.732,
+      "auc_ci95": [
+        0.7247,
+        0.7393
+      ],
+      "gini": 0.464,
+      "brier": 0.0692,
+      "ece": 0.0024
+    }
+  },
+  "rounds": {
+    "fedavg_lr": {
+      "rounds": 40,
+      "root": "83da5c5fd84971e9abf664b7b7d0849c30b1dc2ba78ea489559373b3a9795d3c",
+      "chain_ok": true,
+      "final_val_logloss": 0.25578
+    },
+    "fedprox_lr": {
+      "rounds": 40,
+      "root": "b5f5554ea399a75390bf4924e441efe3928dd197600a2f6d5c661277434aa8f7",
+      "chain_ok": true,
+      "final_val_logloss": 0.25578
+    },
+    "dp_fedavg_lr_z0.5": {
+      "rounds": 40,
+      "root": "89c6c6b2ee2d9429a809d54d14a99ac3ff4ade6c383bc6a36819aec9190b357d",
+      "chain_ok": true,
+      "final_val_logloss": 0.25663,
+      "epsilon_client_level_delta1e-5": 140.71
+    },
+    "dp_fedavg_lr_z1": {
+      "rounds": 40,
+      "root": "853159a4978b0aecc0d087578a417878258604419f2e243009a25e46acd6ee98",
+      "chain_ok": true,
+      "final_val_logloss": 0.25923,
+      "epsilon_client_level_delta1e-5": 50.36
+    },
+    "dp_fedavg_lr_z2": {
+      "rounds": 40,
+      "root": "42eeb22064b0cf7dc93ddb380b352a17875c6e894c2202b61107e58fcbed8f3c",
+      "chain_ok": true,
+      "final_val_logloss": 0.27216,
+      "epsilon_client_level_delta1e-5": 20.18
+    },
+    "dp_fedavg_lr_z5": {
+      "rounds": 40,
+      "root": "a8278716fd927d70e21ef7b1c98ad5b8b0d8e7ef416b050411bfb0282803e1cd",
+      "chain_ok": true,
+      "final_val_logloss": 0.59718,
+      "epsilon_client_level_delta1e-5": 6.87
+    },
+    "fed_gbdt": {
+      "rounds": 47,
+      "root": "f2762041500b7dfa9ce799c991944aafc0f47fab54a4da8402468298a0222b5c",
+      "chain_ok": true,
+      "trees": 47,
+      "final_val_logloss": 0.25485
+    }
+  },
+  "per_client_test_auc": {
+    "centralised_lr": {
+      "region_rating_1": 0.7282,
+      "region_rating_2": 0.7195,
+      "region_rating_3": 0.7171
+    },
+    "fedavg_lr": {
+      "region_rating_1": 0.7278,
+      "region_rating_2": 0.7193,
+      "region_rating_3": 0.7169
+    },
+    "fedprox_lr": {
+      "region_rating_1": 0.7285,
+      "region_rating_2": 0.7197,
+      "region_rating_3": 0.7169
+    },
+    "dp_fedavg_lr_z0.5": {
+      "region_rating_1": 0.7232,
+      "region_rating_2": 0.7166,
+      "region_rating_3": 0.7181
+    },
+    "dp_fedavg_lr_z1": {
+      "region_rating_1": 0.7141,
+      "region_rating_2": 0.7107,
+      "region_rating_3": 0.7156
+    },
+    "dp_fedavg_lr_z2": {
+      "region_rating_1": 0.6805,
+      "region_rating_2": 0.6868,
+      "region_rating_3": 0.6921
+    },
+    "dp_fedavg_lr_z5": {
+      "region_rating_1": 0.6144,
+      "region_rating_2": 0.6119,
+      "region_rating_3": 0.5991
+    },
+    "centralised_gbdt": {
+      "region_rating_1": 0.7319,
+      "region_rating_2": 0.7249,
+      "region_rating_3": 0.7231
+    },
+    "fed_gbdt": {
+      "region_rating_1": 0.7319,
+      "region_rating_2": 0.7249,
+      "region_rating_3": 0.7231
+    },
+    "local_gbdt": {
+      "region_rating_1": 0.7275,
+      "region_rating_2": 0.7242,
+      "region_rating_3": 0.7232
+    }
+  },
+  "lossless_check": {
+    "max_abs_pd_diff_fed_vs_centralised": 1.4044837931548315e-07,
+    "trees_fed": 47,
+    "trees_centralised": 47
+  },
+  "local_only": {
+    "region_rating_1": {
+      "global_test_auc": 0.7198,
+      "trees": 27
+    },
+    "region_rating_2": {
+      "global_test_auc": 0.7303,
+      "trees": 40
+    },
+    "region_rating_3": {
+      "global_test_auc": 0.7253,
+      "trees": 39
+    }
+  },
+  "federation_gain_auc": {
+    "per_client": {
+      "region_rating_1": 0.0044,
+      "region_rating_2": 0.0007,
+      "region_rating_3": -0.0001
+    },
+    "mean": 0.0017,
+    "clients_better_off": 2,
+    "clients": 3
+  },
+  "fed_gbdt_split_share": {
+    "d_employment_years": 0.1999,
+    "d_utilization": 0.18,
+    "d_payment_to_income": 0.1785,
+    "d_bureau_score_norm": 0.1756,
+    "d_open_tradelines": 0.1367,
+    "d_max_dpd": 0.0404,
+    "d_inquiries_3m": 0.036,
+    "d_employment_type=salaried": 0.0279,
+    "d_employment_type=other": 0.0169,
+    "d_employment_type=self_employed": 0.0081
+  },
+  "bundle": {
+    "path": "apps/ai-core/app/models/federated/bnpl_fed_gbdt.joblib",
+    "sha256": "8bb046f52438ae3272c6bd02fbb2ff9892f822215157dbfa133b7f53066367bb"
+  },
+  "seconds": 454.3
+}

@@ -75,7 +75,7 @@ def generate_explanation(
                 temperature=0.3,
                 max_tokens=400,
             )
-            explanation = response.choices[0].message.content
+            explanation = response.choices[0].message.content or "Explanation unavailable: the model returned no text."
             usage       = response.usage
 
             # update() records output + token counts while still inside the span

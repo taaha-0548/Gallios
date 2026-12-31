@@ -1,0 +1,120 @@
+% System overview (full width, 18.2 cm). Top: the path of one application (stages 1-4).
+% Bottom: the supporting services (data sources, audit trail, federated training) and the observability stack
+% (as configured in infra/docker/docker-compose.observability.yml and infra/observability/).
+\begin{tikzpicture}[x=1cm,y=1cm]
+\canvas{0}{0.42}{18.2}{-10.05}
+% ---------------------------------------------------------------- top row
+\stage{0.15}{0}{3.25}{-4.3}{cBlue}{1 \ Apply}
+\stage{3.55}{0}{9.75}{-4.3}{cPurp}{2 \ Agent pipeline}
+\stage{10.05}{0}{14.85}{-4.3}{cTeal}{3 \ Scoring (LangGraph)}
+\stage{15.15}{0}{18.05}{-4.3}{cOran}{4 \ Decision}
+
+% (1) apply
+\pic at (0.95,-0.8) {person=cBlue};   \node[note] at (0.95,-1.17) {applicant};
+\pic at (2.45,-0.8) {laptop=cBlue};   \node[note] at (2.45,-1.17) {web app};
+\node[blk=cBlue, minimum width=2.6cm] (app) at (1.7,-1.95) {Submit application\\{\ft product and amount}};
+\pic at (0.62,-3.15) {doc=cBlue};
+\node[blk=cBlue, minimum width=1.95cm] (cons) at (2.0,-3.15) {Give consent\\{\ft which data, how long}};
+\draw[flow] (0.95,-1.32) -- (0.95,-1.67);
+\draw[flow] (2.45,-1.32) -- (2.45,-1.67);
+\draw[flow] (app.south -| cons.north) -- (cons.north);
+
+% (2) agents
+\node[blk=cPurp, minimum width=5.8cm, fill=cPurpL] (orc) at (6.65,-0.72) {\textbf{Orchestrator}: runs agents in order, retries, stops early};
+\foreach \i/\n/\x/\y in {1/Consent/4.6/-1.75, 2/Fetch data/6.65/-1.75, 3/Quality/8.7/-1.75,
+                          4/Compliance/4.6/-2.85, 5/Features/6.65/-2.85, 6/Route/8.7/-2.85}
+  {\node[blk=cPurp, minimum width=1.7cm, minimum height=0.62cm] (a\i) at (\x,\y) {$a_{\i}$\ \ \n};}
+\foreach \i in {1,4} {\draw[cRed, line width=0.9pt, rounded corners=2.5pt] (a\i.south west) rectangle (a\i.north east);
+                      \pic[scale=0.62] at ([xshift=-1mm,yshift=-0.2mm]a\i.north east) {stop=cRed};}
+\draw[flow] (a1) -- (a2); \draw[flow] (a2) -- (a3);
+\draw[flow] (a3.south) -- ++(0,-0.2) -| (a4.north);
+\draw[flow] (a4) -- (a5); \draw[flow] (a5) -- (a6);
+\draw[flow] (cons.east) -- ++(0.25,0) |- (orc.west);
+\node[blk=cPurp, minimum width=5.8cm, minimum height=0.48cm] (aud) at (6.65,-3.85) {$a_7$ audit record per step \qquad $a_8$ notify applicant};
+\node[note, text=cRed, anchor=west] at (3.65,-3.32) {red: may stop the case before scoring};
+
+% (3) scoring
+\node[gnode] (rt) at (10.75,-1.9) {router};
+\foreach \u/\y in {BNPL/-0.95,Car/-1.6,Home/-2.25,SME/-2.9}
+  {\node[chip=cTeal, minimum width=0.95cm, minimum height=0.4cm] (v\u) at (11.95,\y) {\u}; \draw[flow] (rt.east) -- (v\u.west);}
+\pic[scale=1.35] at (13.85,-0.8) {nnet=cTeal};
+\node[blk=cTeal, minimum width=1.6cm] (eng) at (13.85,-1.6) {Rules + ML\\model};
+\foreach \u in {BNPL,Car,Home,SME} {\draw[flow, draw=cTeal!70] (v\u.east) -- (eng.west);}
+\pic at (13.1,-3.0) {chat=cTeal};
+\node[blk=cTeal, minimum width=1.25cm] (xai) at (14.15,-3.0) {Explain\\{\ft LLM, text only}};
+\draw[flow] (eng.south -| xai.north) -- (xai.north);
+\draw[flow] (a6.east) -- ++(0.28,0) |- (rt.west);
+
+% (4) decision
+\pic[scale=2.2] at (16.6,-1.35) {gauge};
+\node[blk=cOran, align=left, minimum width=2.55cm] (dec) at (16.6,-3.0)
+  {Score \hfill 300--900\\Chance of default\\Main reasons\\{\ft approve $\cdot$ review $\cdot$ decline}};
+\draw[flow] (xai.east) -- (dec.west);
+
+% ---------------------------------------------------------------- bottom row
+\stage{0.15}{-4.85}{3.25}{-7.4}{cGold}{Data sources}
+\stage{3.55}{-4.85}{9.75}{-7.4}{cOran}{Audit trail}
+\stage{10.05}{-4.85}{18.05}{-7.4}{cBlue}{Federated training}
+
+% data sources
+\foreach \n/\x/\y in {Bank/0.62/-5.45, Bureau/1.31/-5.45, Telco/2.0/-5.45, Wallet/2.69/-5.45,
+                      Utility/0.62/-6.42, Tax/1.31/-6.42, E-com./2.0/-6.42, Invest./2.69/-6.42}
+  {\pic[scale=0.85] at (\x,\y) {dbicon=cGold}; \node[note] at (\x,{\y-0.33}) {\n};}
+\node[note] at (1.7,-7.12) {read only with consent};
+\draw[flow] (2.9,-4.85) -- (2.9,-4.58) -| node[note, pos=0.72, right] {fetched by $a_2$} (4.3,-4.3);
+
+% audit trail
+\pic[scale=1.3] at (4.75,-5.55) {chain=cOran};
+\node[lbl] at (4.75,-6.15) {Hash-chained log};
+\node[note] at (4.75,-6.5) {links each record};
+\pic[scale=1.15] at (6.75,-5.55) {tree=cOran};
+\node[lbl] at (6.75,-6.15) {Batched};
+\node[note] at (6.75,-6.5) {one Merkle root};
+\pic[scale=1.25] at (8.7,-5.55) {shield=cOran};
+\node[lbl] at (8.7,-6.15) {Anchored};
+\node[note] at (8.7,-6.5) {on a blockchain};
+\draw[flow] (5.3,-5.55) -- (6.35,-5.55);
+\draw[flow] (7.15,-5.55) -- (8.35,-5.55);
+\node[note] at (6.65,-7.12) {any later change to a record is detectable};
+\draw[flow] (8.2,-4.08) -- node[note, right] {events} (8.2,-4.85);
+
+% federated training
+\foreach \k/\x in {1/10.6,2/11.25,K/12.25} {\pic at (\x,-5.55) {bank=cBlue}; \node[note] at (\x,-5.95) {$\k$};}
+\node[font=\fs, text=muted] at (11.75,-5.55) {$\cdots$};
+\node[lbl] at (11.42,-6.33) {Lenders};
+\pic[scale=1.2] at (13.75,-5.5) {lock=cBlue};
+\node[lbl] at (13.75,-6.15) {Hidden summaries};
+\node[note] at (13.75,-6.5) {masked uploads};
+\pic[scale=1.15] at (15.55,-5.55) {server=cBlue};
+\node[lbl] at (15.55,-6.15) {Coordinator};
+\node[note] at (15.55,-6.5) {sees only the total};
+\pic[scale=1.15] at (17.2,-5.55) {nnet=cBlue};
+\node[lbl] at (17.2,-6.15) {Shared model};
+\draw[flow] (12.7,-5.55) -- (13.4,-5.55);
+\draw[flow] (14.1,-5.55) -- (15.15,-5.55);
+\draw[flow] (15.95,-5.55) -- (16.85,-5.55);
+\node[note] at (14.05,-7.12) {customer rows never leave a lender};
+\draw[flow] (17.2,-5.22) -- (17.2,-4.6) -| node[note, pos=0.25, above] {used as a shadow model} (14.4,-4.3);
+
+% ---------------------------------------------------------------- observability (cross-cutting)
+\stage{0.15}{-7.85}{18.05}{-9.9}{muted}{Observability \ (every service)}
+\pic[scale=1.1] at (0.85,-8.75) {server=muted};
+\node[lbl] at (0.85,-9.3) {all services};
+\node[note] at (0.85,-9.6) {OpenTelemetry};
+\node[blk=muted, minimum width=2.0cm] (otel) at (3.15,-8.75) {OTel Collector\\{\ft receives traces \& metrics}};
+\node[chip=muted, minimum width=2.3cm, minimum height=0.4cm] (tempo) at (6.35,-8.3) {Tempo \ $\cdot$ \ traces};
+\node[chip=muted, minimum width=2.3cm, minimum height=0.4cm] (prom)  at (6.35,-8.85) {Prometheus \ $\cdot$ \ metrics};
+\node[chip=muted, minimum width=2.3cm, minimum height=0.4cm] (loki)  at (6.35,-9.4) {Loki \ $\cdot$ \ logs};
+\draw[flow] (1.3,-8.6) -- (1.75,-8.6) |- (otel.west);
+\draw[flow] (otel.east) -- (tempo.west);
+\draw[flow] (otel.east) -- (prom.west);
+\draw[soft] (1.3,-8.95) -- (1.75,-8.95) |- node[note, pos=0.7, below] {container logs via Alloy} (loki.west);
+\pic[scale=1.2] at (9.05,-8.55) {gauge};
+\node[blk=muted, minimum width=2.6cm] (graf) at (10.55,-8.55) {Grafana\\{\ft dashboards: pipeline, model, LLM, audit}};
+\node[blk=cRed, minimum width=2.6cm] (alert) at (10.55,-9.4) {8 alert rules\\{\ft failures, latency, ledger mismatch}};
+\foreach \s in {tempo,prom,loki} {\draw[flow] (\s.east) -- (graf.west);}
+\draw[flow] (prom.east) ++(0,-0.05) -- ++(0.35,0) |- (alert.west);
+\pic[scale=1.25] at (14.05,-8.75) {chat=cTeal};
+\node[blk=cTeal, minimum width=2.8cm] (lf) at (15.95,-8.75) {Langfuse\\{\ft LLM calls: prompt, cost, latency}};
+\node[note] at (15.95,-9.45) {records every Explain (LLM) call;\\one trace id follows each application end to end};
+\end{tikzpicture}

@@ -1,0 +1,27 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{All Pakistani sources evaluated (\texttt{data/pakistan/pakistan\_inventory.csv}), their status and the cleaned files built from them.}
+\label{tab:psources}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{6.5cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Source & Status & Content / reason & Cleaned file(s) \\
+\midrule
+PBS Household Integrated Economic Survey 2024-25 (microdata) & collected & Pakistani household survey: income, expenditure, assets, liabilities and household enterprises, but no loan-level repayment outcome. & pk\_hies\_household\_finance.csv \\
+Pakistan's Largest E-Commerce Dataset (2016-18), cleaned & collected & Pakistani order lines (payment method incl. COD / Easypaisa / JazzCash, cancellations, refunds) with no credit product and no repayment outcome. & pk\_ecommerce\_orders\_clean.csv; pk\_ecommerce\_customers.csv \\
+SBP aggregate statistics (NPLs, credit by borrower, advances classification, finance by type) & collected (aggregate) & Official Pakistani aggregates (portfolio and NPL totals). & pk\_sbp\_credit\_by\_borrower\_monthly.csv \\
+World Bank Enterprise Survey, Pakistan 2022 & account on external portal & Firm-level Pakistani survey (1,300 firms per catalog); the catalog redirects downloads to enterprisesurveys.org (external portal, account terms apply). & -- \\
+Global Findex 2021, Pakistan microdata & no loan data (not needed) & Individual survey on account ownership and borrowing (1,002 cases per catalog); no loan outcome, so it cannot be a credit-risk record. & -- \\
+Pakistani MFI repayment records 1998-2007 (Kurosaki 2012 study) & not released & Research paper on a Pakistani MFI's borrower and instalment records; the data is not publicly released. & -- \\
+SBP electronic Credit Information Bureau (eCIB) & partnership + consent & Borrower-level credit reports are available only to regulated financial institutions, for their own customers. & -- \\
+Licensed private credit bureaus (e.g. Tasdeeq, DataCheck) & partnership + consent & Licensed under the Credit Bureaus Act, 2015; data for members with a permissible purpose and borrower consent. & -- \\
+Pakistani bank / DFI consumer, auto, housing and SME loan books & partnership + consent & No public borrower-level release. & -- \\
+Pakistani BNPL / digital nano-lending providers & partnership + consent & No public borrower-level release. & -- \\
+Digital wallets (JazzCash, Easypaisa, others) & partnership + consent & No public borrower-level release. & -- \\
+Mobile network operators (airtime, top-up, tenure data) & partnership + consent & No public borrower-level release. & -- \\
+Electricity DISCOs and gas utilities (bill payment histories) & partnership + consent & No public borrower-level release. & -- \\
+Federal Board of Revenue (tax filing status, NTN) & partnership + consent & No public borrower-level release. & -- \\
+SBP Quarterly Compendium (Jun-26) and SME Finance Review (Jun-26) & collected (aggregate) & Segment-wise advances, NPLs and infection ratios (banks and MFBs) and SME finance indicators; aggregate, no loan-level outcomes. & pk\_sbp\_segment\_npl\_quarterly.csv; pk\_sbp\_sme\_finance.csv \\
+\bottomrule
+\end{tabular}
+\end{table*}

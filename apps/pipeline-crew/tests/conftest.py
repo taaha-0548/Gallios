@@ -99,6 +99,17 @@ class FakeUpstreams:
         }
     )
 
+    federated: dict[str, Any] = field(
+        default_factory=lambda: {
+            "registry_version": 1,
+            "models": [
+                {"task": "car_loan", "use_case": "car_loan", "algorithm": "federated_hist_gbdt", "secure_aggregation": True,
+                 "clients": 8, "rounds": 120, "rounds_merkle_root": "a" * 64, "round_chain_verified": True,
+                 "artifact_sha256": "b" * 64, "training_data_sha256": "c" * 64, "test_roc_auc": 0.61},
+            ],
+        }
+    )
+
     def __post_init__(self) -> None:
         self.fragments = golden_fragments(self.use_case)
 
@@ -134,6 +145,8 @@ class FakeUpstreams:
             return httpx.Response(200, json=frag)
         if path == "/models":
             return httpx.Response(200, json=self.models)
+        if path == "/federated":
+            return httpx.Response(200, json=self.federated)
         if path == "/internal/score":
             status = self.ai_statuses.pop(0) if self.ai_statuses else 200
             if status != 200:

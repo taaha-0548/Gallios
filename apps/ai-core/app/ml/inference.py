@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Tuple
 import joblib
 import numpy as np
 
+from app.federated.registry import federated_shadow
 from app.ml.entity_engine import extract_runtime_entities
 from app.ml.feature_mapper import label as feature_label
 from app.ml.feature_mapper import payload_to_row
@@ -122,6 +123,50 @@ def _score_from_pd(p_default: float, threshold: float) -> int:
     return int(round(max(300.0, min(900.0, raw))))
 
 
+def _pk_calibration() -> Dict[str, Any]:
+    """packages/use-case-config/pk_calibration.json (SBP infection ratios), found by walking up from this file."""
+    global _PK_CAL
+    if _PK_CAL is None:
+        import json
+        from pathlib import Path
+        _PK_CAL = {}
+        for parent in Path(__file__).resolve().parents:
+            f = parent / "packages" / "use-case-config" / "pk_calibration.json"
+            if f.exists():
+                _PK_CAL = json.loads(f.read_text(encoding="utf-8"))
+                break
+    return _PK_CAL
+
+
+_PK_CAL: Dict[str, Any] | None = None
+
+# FICO-style presentation: the platform score (300-900) mapped piecewise-linearly onto 300-850 so that the platform's
+# cut-offs land on the commonly published FICO band edges (high risk < 560 -> poor < 580; medium 560-699 -> fair
+# 580-669; low risk >= 700 -> good and above). Same ordering and same decision; a presentation scale only.
+FICO_BANDS = [(800, "exceptional"), (740, "very_good"), (670, "good"), (580, "fair"), (300, "poor")]
+_FICO_KNOTS = ([300, 560, 700, 900], [300, 580, 670, 850])
+
+
+def fico_style(score: int) -> Dict[str, Any]:
+    s = int(round(float(np.interp(score, *_FICO_KNOTS))))
+    band = next(name for cut, name in FICO_BANDS if s >= cut)
+    return {"score": s, "band": band, "scale": "300-850 (FICO-style presentation of the platform score)"}
+
+
+def pakistan_pd(use_case: str, p_default: float, train_rate: float | None) -> Dict[str, Any] | None:
+    """Prior-shift the model PD from the training book's default rate to the Pakistani portfolio level."""
+    cal = _pk_calibration()
+    target = (cal.get("targets") or {}).get(use_case)
+    if not target or not train_rate or not 0 < train_rate < 1:
+        return None
+    lg = lambda q: np.log(q / (1 - q))  # noqa: E731
+    p = float(np.clip(p_default, 1e-6, 1 - 1e-6))
+    z = lg(p) + lg(target["rate"]) - lg(train_rate)
+    return {"defaultProbability": round(float(1 / (1 + np.exp(-z))), 4), "targetRate": target["rate"],
+            "trainingRate": round(float(train_rate), 4), "segment": target["segment"], "asOf": cal.get("as_of"),
+            "source": cal.get("source")}
+
+
 def diagnostic_flags(ml_res: Dict[str, Any]) -> List[str]:
     """Flags from the model's input diagnostics. pipeline-crew turns them into manual review."""
     diag = ml_res.get("modelDiagnostics") or {}
@@ -209,6 +254,10 @@ def _predict_ensemble(use_case: str, bundle: Dict[str, Any], aggregated_data: Di
         "modelVersion": bundle.get("version", "unknown"),
         "decisionThreshold": round(float(bundle["threshold"]), 4),
         "modelDiagnostics": _ensemble_diagnostics(bundle, row),
+        # additive presentation fields (do not change the score, segment or decision)
+        "pakistanCalibration": pakistan_pd(use_case, p_default, (getattr(model, "info", None) or {}).get("default_rate_train")),
+        "ficoStyleScore": fico_style(credit_score),
+        "federatedShadow": federated_shadow(use_case, row),
     }
 
 

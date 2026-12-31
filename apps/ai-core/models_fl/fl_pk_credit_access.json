@@ -1,0 +1,359 @@
+{
+  "task": "pk_credit_access",
+  "feature_set": "research",
+  "features": [
+    "province",
+    "region",
+    "survey_quarter",
+    "household_size",
+    "head_age",
+    "earnings_log",
+    "earnings_per_member_log",
+    "main_job_share",
+    "other_work_share",
+    "pension_share",
+    "savings_net_present_log",
+    "savings_net_last_year_log",
+    "profit_on_savings_last_year_log",
+    "savings_withdrawn_for_consumption_log",
+    "gold_jewellery_value_log",
+    "gold_jewellery_sold_log",
+    "gold_jewellery_purchased_log",
+    "securities_value_log",
+    "securities_sold_log",
+    "securities_dividends_log",
+    "securities_purchased_log",
+    "provident_fund_received_log",
+    "money_lent_last_year_log",
+    "lending_received_back_log",
+    "profit_received_on_lending_log",
+    "group_insurance_received_log",
+    "savings_to_earnings",
+    "gold_to_earnings"
+  ],
+  "partition": "HIES province",
+  "data_file": "pk_credit_access.csv",
+  "data_sha256": "6f572c5a96c81fe5e8a5b67e2b5916329dad30d2d79c6aeaa4900bcbe749b338",
+  "test_rows": 6022,
+  "test_default_rate": 0.175,
+  "clients": [
+    {
+      "name": "Balochistan",
+      "n_train": 2119,
+      "default_rate": 0.2265,
+      "n_test": 586
+    },
+    {
+      "name": "Khyber Pakhtunkhwa",
+      "n_train": 4499,
+      "default_rate": 0.4712,
+      "n_test": 1108
+    },
+    {
+      "name": "Punjab",
+      "n_train": 10818,
+      "default_rate": 0.1117,
+      "n_test": 2665
+    },
+    {
+      "name": "Sindh",
+      "n_train": 6650,
+      "default_rate": 0.0611,
+      "n_test": 1663
+    }
+  ],
+  "models": {
+    "centralised_lr": {
+      "roc_auc": 0.7874,
+      "auc_ci95": [
+        0.7714,
+        0.8034
+      ],
+      "gini": 0.5748,
+      "brier": 0.1137,
+      "ece": 0.0177
+    },
+    "fedavg_lr": {
+      "roc_auc": 0.7805,
+      "auc_ci95": [
+        0.7643,
+        0.7968
+      ],
+      "gini": 0.5611,
+      "brier": 0.1159,
+      "ece": 0.0176
+    },
+    "fedprox_lr": {
+      "roc_auc": 0.7797,
+      "auc_ci95": [
+        0.7634,
+        0.796
+      ],
+      "gini": 0.5593,
+      "brier": 0.1161,
+      "ece": 0.0197
+    },
+    "dp_fedavg_lr_z0.5": {
+      "roc_auc": 0.7732,
+      "auc_ci95": [
+        0.7567,
+        0.7898
+      ],
+      "gini": 0.5465,
+      "brier": 0.1176,
+      "ece": 0.0221
+    },
+    "dp_fedavg_lr_z1": {
+      "roc_auc": 0.7545,
+      "auc_ci95": [
+        0.7377,
+        0.7713
+      ],
+      "gini": 0.509,
+      "brier": 0.1237,
+      "ece": 0.0185
+    },
+    "dp_fedavg_lr_z2": {
+      "roc_auc": 0.6812,
+      "auc_ci95": [
+        0.6641,
+        0.6983
+      ],
+      "gini": 0.3623,
+      "brier": 0.1486,
+      "ece": 0.0772
+    },
+    "dp_fedavg_lr_z5": {
+      "roc_auc": 0.5654,
+      "auc_ci95": [
+        0.5479,
+        0.5828
+      ],
+      "gini": 0.1307,
+      "brier": 0.2364,
+      "ece": 0.2242
+    },
+    "centralised_gbdt": {
+      "roc_auc": 0.8081,
+      "auc_ci95": [
+        0.7931,
+        0.823
+      ],
+      "gini": 0.6161,
+      "brier": 0.1096,
+      "ece": 0.0093
+    },
+    "fed_gbdt": {
+      "roc_auc": 0.8081,
+      "auc_ci95": [
+        0.7931,
+        0.823
+      ],
+      "gini": 0.6161,
+      "brier": 0.1096,
+      "ece": 0.0093,
+      "vs_centralised_gbdt_delong": {
+        "diff": 1.9097556425151652e-07,
+        "p": 0.47949992095263483
+      },
+      "vs_local_gbdt_delong": {
+        "diff": -0.001426205514152068,
+        "p": 0.526676963084638
+      },
+      "vs_stack_delong": {
+        "diff": -0.005325735561483413,
+        "p": 0.010820390427404299
+      }
+    },
+    "local_gbdt": {
+      "roc_auc": 0.8095,
+      "auc_ci95": [
+        0.7946,
+        0.8244
+      ],
+      "gini": 0.619,
+      "brier": 0.1098,
+      "ece": 0.0093,
+      "note": "each test row scored by its own institution's local model"
+    },
+    "galliosstack_centralised": {
+      "roc_auc": 0.8134,
+      "auc_ci95": [
+        0.7988,
+        0.8279
+      ],
+      "gini": 0.6268,
+      "brier": 0.1094,
+      "ece": 0.01
+    }
+  },
+  "rounds": {
+    "fedavg_lr": {
+      "rounds": 40,
+      "root": "9f9a7420ae2f279bdab893aadd437475703521887ed56484b504383e39b52032",
+      "chain_ok": true,
+      "final_val_logloss": 0.38728
+    },
+    "fedprox_lr": {
+      "rounds": 40,
+      "root": "e8ad249b3875733b81dac8d6f55e9673e65e437fd9d5e9c3d7f06f2f7feda83a",
+      "chain_ok": true,
+      "final_val_logloss": 0.38765
+    },
+    "dp_fedavg_lr_z0.5": {
+      "rounds": 40,
+      "root": "4aca8b5794201f8b46e286eaa22175dc15655b2615d7bee7665d6780a90621d3",
+      "chain_ok": true,
+      "final_val_logloss": 0.39393,
+      "epsilon_client_level_delta1e-5": 140.71
+    },
+    "dp_fedavg_lr_z1": {
+      "rounds": 40,
+      "root": "2e131cc6cfc9e84988c3ba2390313b894858a0e65e4b507523391d4d2ad59ac1",
+      "chain_ok": true,
+      "final_val_logloss": 0.41276,
+      "epsilon_client_level_delta1e-5": 50.36
+    },
+    "dp_fedavg_lr_z2": {
+      "rounds": 40,
+      "root": "7e528b82a26163ca2a200fccc1f98bd9dcb63eb6a86f2e6d190aaafc0b8333f5",
+      "chain_ok": true,
+      "final_val_logloss": 0.50583,
+      "epsilon_client_level_delta1e-5": 20.18
+    },
+    "dp_fedavg_lr_z5": {
+      "rounds": 40,
+      "root": "612f7c690a419142e83a739fee55cc379897282c856a69814b22d6616f95094c",
+      "chain_ok": true,
+      "final_val_logloss": 1.27952,
+      "epsilon_client_level_delta1e-5": 6.87
+    },
+    "fed_gbdt": {
+      "rounds": 90,
+      "root": "89dd4f3d4114b93f52a840ac0e3f14508c6c9b600a08aad20385cbfdb0d09517",
+      "chain_ok": true,
+      "trees": 90,
+      "final_val_logloss": 0.36839
+    }
+  },
+  "per_client_test_auc": {
+    "centralised_lr": {
+      "Balochistan": 0.6934,
+      "Khyber Pakhtunkhwa": 0.7255,
+      "Punjab": 0.6554,
+      "Sindh": 0.5573
+    },
+    "fedavg_lr": {
+      "Balochistan": 0.6347,
+      "Khyber Pakhtunkhwa": 0.701,
+      "Punjab": 0.6455,
+      "Sindh": 0.5435
+    },
+    "fedprox_lr": {
+      "Balochistan": 0.6362,
+      "Khyber Pakhtunkhwa": 0.7009,
+      "Punjab": 0.6435,
+      "Sindh": 0.5393
+    },
+    "dp_fedavg_lr_z0.5": {
+      "Balochistan": 0.643,
+      "Khyber Pakhtunkhwa": 0.6883,
+      "Punjab": 0.6142,
+      "Sindh": 0.5246
+    },
+    "dp_fedavg_lr_z1": {
+      "Balochistan": 0.6275,
+      "Khyber Pakhtunkhwa": 0.6551,
+      "Punjab": 0.5964,
+      "Sindh": 0.5206
+    },
+    "dp_fedavg_lr_z2": {
+      "Balochistan": 0.6105,
+      "Khyber Pakhtunkhwa": 0.6152,
+      "Punjab": 0.5797,
+      "Sindh": 0.5177
+    },
+    "dp_fedavg_lr_z5": {
+      "Balochistan": 0.5928,
+      "Khyber Pakhtunkhwa": 0.5915,
+      "Punjab": 0.5378,
+      "Sindh": 0.4986
+    },
+    "centralised_gbdt": {
+      "Balochistan": 0.7173,
+      "Khyber Pakhtunkhwa": 0.7569,
+      "Punjab": 0.6747,
+      "Sindh": 0.6649
+    },
+    "fed_gbdt": {
+      "Balochistan": 0.7173,
+      "Khyber Pakhtunkhwa": 0.7569,
+      "Punjab": 0.6747,
+      "Sindh": 0.6649
+    },
+    "local_gbdt": {
+      "Balochistan": 0.7113,
+      "Khyber Pakhtunkhwa": 0.7554,
+      "Punjab": 0.6798,
+      "Sindh": 0.6747
+    }
+  },
+  "lossless_check": {
+    "max_abs_pd_diff_fed_vs_centralised": 1.3565130274617587e-07,
+    "trees_fed": 90,
+    "trees_centralised": 90
+  },
+  "local_only": {
+    "Balochistan": {
+      "global_test_auc": 0.6049,
+      "trees": 12
+    },
+    "Khyber Pakhtunkhwa": {
+      "global_test_auc": 0.6353,
+      "trees": 56
+    },
+    "Punjab": {
+      "global_test_auc": 0.6189,
+      "trees": 86
+    },
+    "Sindh": {
+      "global_test_auc": 0.5838,
+      "trees": 25
+    }
+  },
+  "federation_gain_auc": {
+    "per_client": {
+      "Balochistan": 0.006,
+      "Khyber Pakhtunkhwa": 0.0015,
+      "Punjab": -0.0051,
+      "Sindh": -0.0098
+    },
+    "mean": -0.0018,
+    "clients_better_off": 2,
+    "clients": 4
+  },
+  "fed_gbdt_split_share": {
+    "earnings_per_member_log": 0.138,
+    "head_age": 0.1211,
+    "survey_quarter": 0.0834,
+    "gold_to_earnings": 0.076,
+    "gold_jewellery_value_log": 0.0747,
+    "earnings_log": 0.0707,
+    "household_size": 0.0619,
+    "main_job_share": 0.0478,
+    "region=rural": 0.0437,
+    "other_work_share": 0.041,
+    "savings_net_present_log": 0.0357,
+    "savings_to_earnings": 0.0357,
+    "savings_net_last_year_log": 0.033,
+    "province=Khyber Pakhtunkhwa": 0.033,
+    "province=Punjab": 0.031,
+    "province=Sindh": 0.0195,
+    "savings_withdrawn_for_consumption_log": 0.0188,
+    "province=Balochistan": 0.0135,
+    "gold_jewellery_sold_log": 0.0101,
+    "money_lent_last_year_log": 0.0074,
+    "pension_share": 0.004
+  },
+  "seconds": 65.8
+}

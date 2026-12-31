@@ -1,0 +1,28 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{Descriptive statistics of the harmonised numeric fields, Car loan (cleaned; original currency; income period as stated by the source: LendingClub annual, Prosper monthly, Home Credit not stated).}
+\label{tab:desc_car_loan}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Source & Variable & $n$ & Mean & SD & Median & IQR & Min & Max & Skew \\
+\midrule
+LendingClub & loan amount (USD) & 14,652 & 8,835 & 6,371 & 7,000 & 4,800--11,000 & 1,000 & 40,000 & 1.72 \\
+LendingClub & loan term months & 14,652 & 39.95 & 8.90 & 36.00 & 36.00--36.00 & 36.00 & 60.00 & 1.81 \\
+LendingClub & interest rate pct & 14,652 & 12.08 & 4.55 & 11.49 & 8.19--14.64 & 5.31 & 30.99 & 0.85 \\
+LendingClub & borrower income (USD) & 14,650 & 69,827 & 117,413 & 58,000 & 40,000--82,776 & 1,000 & 9.22M & 53.11 \\
+\midrule
+L\&T vehicle & loan amount (INR) & 233,154 & 54,357 & 12,971 & 53,803 & 47,145--60,413 & 13,320 & 990,572 & 4.49 \\
+L\&T vehicle & vehicle asset value (INR) & 233,154 & 75,865 & 18,945 & 70,946 & 65,717--79,202 & 37,000 & 1.63M & 6.13 \\
+L\&T vehicle & ltv pct & 233,154 & 74.75 & 11.46 & 76.80 & 68.88--83.67 & 10.03 & 95.00 & -1.08 \\
+\midrule
+Prosper & loan amount (USD) & 1,539 & 4,444 & 3,126 & 3,500 & 2,100--5,500 & 1,000 & 25,000 & 1.82 \\
+Prosper & loan term months & 1,539 & 36.14 & 8.72 & 36.00 & 36.00--36.00 & 12.00 & 60.00 & 0.07 \\
+Prosper & interest rate pct & 1,539 & 20.76 & 8.83 & 20.95 & 12.96--28.00 & 4.99 & 35.00 & -0.03 \\
+Prosper & borrower income (USD) & 1,520 & 4,221 & 2,501 & 3,750 & 2,536--5,175 & 166.67 & 22,917 & 1.78 \\
+\midrule
+South German & loan amount (DEM) & 284 & 3,902 & 2,622 & 3,066 & 2,028--4,882 & 428.00 & 14,179 & 1.32 \\
+South German & loan term months & 284 & 21.75 & 10.55 & 21.00 & 12.00--24.00 & 4.00 & 54.00 & 0.73 \\
+\bottomrule
+\end{tabular}
+\end{table*}

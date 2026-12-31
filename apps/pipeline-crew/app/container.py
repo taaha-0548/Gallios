@@ -25,6 +25,7 @@ from app.ledger.alerts import TamperAlerter, TamperMonitor
 from app.ledger.anchor import EvmLedgerAnchor
 from app.ledger.client import EvmLedgerClient, LedgerClient
 from app.ledger.store import InMemoryLedgerStore, LedgerStore, PostgresLedgerStore
+from app.ledger.federated import FederatedRegistrar
 from app.ledger.models import ModelRegistrar
 from app.ledger.worker import AnchorWorker
 from app.schemas import PipelineResult
@@ -47,6 +48,7 @@ class Container:
     model_registrar: Optional[ModelRegistrar] = None
     tamper_alerter: Optional[TamperAlerter] = None
     tamper_monitor: Optional[TamperMonitor] = None
+    federated_registrar: Optional[FederatedRegistrar] = None
 
     def agent_registry(self) -> list[dict]:
         a = self.agents
@@ -61,6 +63,8 @@ class Container:
             await self.anchor_worker.stop()
         if self.model_registrar is not None:
             await self.model_registrar.stop()
+        if self.federated_registrar is not None:
+            await self.federated_registrar.stop()
         if self.tamper_monitor is not None:
             await self.tamper_monitor.stop()
         await self.clients.aclose()
@@ -143,4 +147,5 @@ async def build_container(
     return Container(
         cfg, clients, audit_store, bus, agents, audit_agent, notifier, orchestrator,
         ledger_store, ledger_client, anchor_worker, registrar, alerter, monitor,
+        FederatedRegistrar(clients.ai_core, audit_agent, audit_store),
     )

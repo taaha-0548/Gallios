@@ -63,8 +63,12 @@ def run_home_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
 
     property_d = aggregated_data.get("propertyDetails", {})
     prop_value = property_d.get("propertyValue", 0)
-    down_pct   = 0.20
-    loan_amt   = prop_value * (1 - down_pct) if prop_value else 0
+    # LTV from the real request (amount asked / property value), as in the rules agent. It was fixed at 0.80
+    # (an assumed 20% down payment), which raised "high_ltv" for every applicant and made the LTV stop dead.
+    if prop_value and requested_amount > 0:
+        loan_amt = requested_amount
+    else:
+        loan_amt = prop_value * 0.80 if prop_value else 0
     ltv        = _safe_div(loan_amt, prop_value) if prop_value else 0.0
 
     if dbr >= HARD_STOP_DTI:
@@ -110,9 +114,9 @@ def run_home_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     for f in ml_res["riskReducingFactors"]:
         factors.append(f"Favorable Signal: {f}")
 
-    if credit_score >= 720:
+    if credit_score >= 700:          # same cut-offs as the risk segments (low >= 700, medium >= 560)
         recommended_tenure = "240_months"
-    elif credit_score >= 600:
+    elif credit_score >= 560:
         recommended_tenure = "180_months"
         flags.append("recommend_manual_review")
     else:

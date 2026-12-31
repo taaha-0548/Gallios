@@ -1,18 +1,19 @@
-"""Map a runtime ``aggregatedData`` payload onto the Gallios training-dataset columns.
+"""Map a runtime ``aggregatedData`` payload onto the model features of the live (v3) credit models.
 
-The use-case models are trained on ``data/final/gallios_<use_case>_dataset.csv``. A connector payload
-does not carry every dataset column, so each live model is trained ONLY on the columns listed in
-``SERVING_FEATURES``. Each of them has a counterpart in the payload, defined here. Training
-(scripts/train_real) imports this list, so training and serving cannot drift apart.
+The use-case models are trained on ``data/model_ready/<use_case>_model_ready.csv`` (built by
+scripts/model_v2/build_model_datasets.py from the cleaned v2 loan books). A connector payload does not
+carry every source field, so each live model uses ONLY the "deployable" features in ``SERVING_FEATURES``.
+Each has a counterpart in the payload, defined here; training asserts that the dataset's deployable
+columns equal this list, so training and serving cannot drift apart.
 
-Unit harmonisation rules:
-* All money is PKR. Absolute loan amounts are NOT used for car and home loans: the anchor books
-  are two-wheeler (L&T) and unsecured personal (Lending Club) loans, so a Pakistani car or mortgage
-  amount would be out of range. Dimensionless ratios (LTV, payment-to-income, DTI) are used instead.
-* Bureau score (300-900 scale) -> Home Credit external score (0-1): (score - 300) / 600.
-* Matched columns (provenance P/F in the dataset report) are excluded. They carry no
-  same-borrower default signal.
-* Fields that are absent or not consented become NaN. The tree models were trained with missing values.
+Rules:
+* Unit-free only. The training books are in INR, USD or an undisclosed currency; the platform's amounts
+  are PKR. Only ratios, counts, scores, durations and categories are used, never an absolute amount.
+* Documented approximations (dataset report, Table "deployable features"):
+  - BNPL: bureau score (300-900) -> Home Credit mean external score (0-1): (score - 300) / 600;
+  - car: Pakistani bureau score used on the L&T CIBIL scale (300-900 vs 300-890);
+  - home: bureau inquiries in the last 90 days stand in for LendingClub's 6-month count.
+* Fields that are absent or not consented become NaN; every base learner handles missing values.
 """
 from __future__ import annotations
 
@@ -25,103 +26,58 @@ import pandas as pd
 NAN = float("nan")
 
 SERVING_FEATURES: dict[str, list[str]] = {
-    "bnpl": [
-        "banking__monthly_income", "banking__employment_years",
-        "banking__card_credit_limit", "banking__card_avg_balance_12m", "banking__card_avg_utilization_12m",
-        "banking__card_min_due_avg",
-        "bureau__tradelines_active", "bureau__max_days_overdue", "bureau__late_months_24m",
-        "bureau__bad_debt_accounts", "bureau__active_utilization", "bureau__active_outstanding",
-        "bureau__inquiries_3m",
-        "wallet__has_mobile_money_account", "wallet__has_bank_account",
-        "fe__ext_score_mean", "fe__credit_term", "fe__payment_to_income",
-        "fe__card_balance_to_income", "fe__bureau_outstanding_to_income",
-    ],
-    "car_loan": [
-        "banking__employment_type", "banking__loan_to_value",
-        "bureau__bureau_score", "bureau__tradelines_active", "bureau__tradelines_overdue",
-        "bureau__secured_tradelines_total", "bureau__outstanding_balance", "bureau__monthly_instalments",
-        "bureau__delinquent_accounts_6m", "bureau__inquiries_total", "bureau__utilization",
-        "fbr__ntn_registered",
-    ],
-    "home_loan": [
-        "banking__monthly_income", "banking__employment_years", "banking__instalment_to_income",
-        "bureau__revolving_utilization", "bureau__open_credit_accounts", "bureau__total_outstanding_balance",
-        "bureau__delinquencies_2y", "bureau__accounts_now_delinquent", "bureau__inquiries_6m",
-        "bureau__debt_to_income_ratio", "fbr__income_verified", "derived__dbr",
-        "fe__outstanding_to_income",
-    ],
-    "sme_lending": [
-        "banking__loan_amount_approved", "fbr__industry_sector_naics2", "fbr__sector_group",
-        "fbr__business_status", "fbr__business_age_over_2y",
-    ],
+    "bnpl": ["d_bureau_score_norm", "d_payment_to_income", "d_employment_years", "d_inquiries_3m",
+             "d_employment_type", "d_open_tradelines", "d_utilization", "d_max_dpd", "d_delinquent_accounts"],
+    "car_loan": ["d_ltv", "d_bureau_score", "d_active_accounts", "d_overdue_accounts", "d_delinquent_accounts_6m",
+                 "d_inquiries", "d_utilization", "d_employment_type"],
+    "home_loan": ["d_dti", "d_instalment_to_income", "d_revolving_utilization", "d_open_accounts",
+                  "d_delinquencies_2y", "d_inquiries_6m", "d_accounts_now_delinquent", "d_employment_years",
+                  "d_outstanding_to_income"],
+    "sme_lending": ["d_sector_naics2", "d_business_age_years", "d_business_type", "d_fixed_rate"],
 }
 
-# Monotone constraints for the live models (+1: risk can only rise with the feature, -1: only fall).
-# Credit policy and explainability require that, e.g., a higher LTV never lowers the PD; without them the
-# trees can learn noise in sparse tails (L&T loans above 0.90 LTV: 883 rows).
+# Monotone constraints (+1: PD can only rise with the feature, -1: only fall). Credit policy and
+# explainability require them; they are enforced in all three base learners and by non-negative stacking.
 SERVING_MONOTONE: dict[str, dict[str, int]] = {
-    "bnpl": {"fe__ext_score_mean": -1, "bureau__max_days_overdue": 1, "bureau__late_months_24m": 1,
-             "bureau__bad_debt_accounts": 1, "bureau__active_utilization": 1,
-             "banking__card_avg_utilization_12m": 1, "fe__payment_to_income": 1, "bureau__inquiries_3m": 1},
-    "car_loan": {"banking__loan_to_value": 1, "bureau__tradelines_overdue": 1,
-                 "bureau__delinquent_accounts_6m": 1, "bureau__inquiries_total": 1},
-    "home_loan": {"derived__dbr": 1, "banking__instalment_to_income": 1, "bureau__debt_to_income_ratio": 1,
-                  "bureau__revolving_utilization": 1, "bureau__delinquencies_2y": 1,
-                  "bureau__accounts_now_delinquent": 1, "bureau__inquiries_6m": 1},
-    "sme_lending": {},
+    "bnpl": {"d_bureau_score_norm": -1, "d_payment_to_income": 1, "d_inquiries_3m": 1, "d_utilization": 1,
+             "d_max_dpd": 1, "d_delinquent_accounts": 1},
+    "car_loan": {"d_ltv": 1, "d_bureau_score": -1, "d_overdue_accounts": 1, "d_delinquent_accounts_6m": 1,
+                 "d_inquiries": 1},
+    "home_loan": {"d_dti": 1, "d_instalment_to_income": 1, "d_revolving_utilization": 1, "d_delinquencies_2y": 1,
+                  "d_accounts_now_delinquent": 1, "d_inquiries_6m": 1},
+    "sme_lending": {"d_business_age_years": -1},
 }
 
 FEATURE_LABELS: dict[str, str] = {
-    "banking__monthly_income": "Monthly income",
-    "banking__employment_years": "Employment length",
-    "banking__employment_type": "Employment type",
-    "banking__card_credit_limit": "Credit card limit",
-    "banking__card_avg_balance_12m": "Credit card balance",
-    "banking__card_avg_utilization_12m": "Credit card utilisation",
-    "banking__card_min_due_avg": "Credit card minimum due",
-    "banking__loan_to_value": "Vehicle loan-to-value (LTV)",
-    "banking__instalment_to_income": "Instalment-to-income ratio",
-    "banking__loan_amount_approved": "Requested loan amount",
-    "bureau__tradelines_active": "Active credit lines",
-    "bureau__max_days_overdue": "Maximum days past due",
-    "bureau__late_months_24m": "Recent 30-day delinquencies",
-    "bureau__bad_debt_accounts": "Accounts in default",
-    "bureau__active_utilization": "Bureau credit utilisation",
-    "bureau__active_outstanding": "Bureau outstanding balance",
-    "bureau__inquiries_3m": "Credit inquiries (90 days)",
-    "bureau__bureau_score": "Bureau score",
-    "bureau__tradelines_overdue": "Overdue credit lines",
-    "bureau__secured_tradelines_total": "Secured auto-loan history",
-    "bureau__outstanding_balance": "Bureau outstanding balance",
-    "bureau__monthly_instalments": "Existing monthly instalments",
-    "bureau__delinquent_accounts_6m": "Recent delinquent accounts",
-    "bureau__inquiries_total": "Credit inquiries",
-    "bureau__utilization": "Bureau credit utilisation",
-    "bureau__revolving_utilization": "Revolving credit utilisation",
-    "bureau__open_credit_accounts": "Open credit accounts",
-    "bureau__total_outstanding_balance": "Bureau outstanding balance",
-    "bureau__delinquencies_2y": "Delinquencies",
-    "bureau__accounts_now_delinquent": "Accounts currently delinquent",
-    "bureau__inquiries_6m": "Credit inquiries",
-    "bureau__debt_to_income_ratio": "Debt-to-income ratio (DTI)",
-    "fbr__income_verified": "Income verified by FBR",
-    "fbr__ntn_registered": "FBR tax registration",
-    "fbr__industry_sector_naics2": "Industry sector",
-    "fbr__sector_group": "Sector group",
-    "fbr__business_status": "Business status (new / existing)",
-    "fbr__business_age_over_2y": "Business older than 2 years",
-    "wallet__has_mobile_money_account": "Mobile wallet account",
-    "wallet__has_bank_account": "Bank account",
-    "derived__dbr": "Debt burden ratio (DBR)",
-    "fe__ext_score_mean": "Bureau score",
-    "fe__credit_term": "Requested tenure",
-    "fe__payment_to_income": "Instalment-to-income ratio",
-    "fe__card_balance_to_income": "Card balance relative to income",
-    "fe__bureau_outstanding_to_income": "Outstanding debt relative to income",
-    "fe__outstanding_to_income": "Outstanding debt relative to income",
+    "d_bureau_score_norm": "Bureau score",
+    "d_bureau_score": "Bureau score",
+    "d_payment_to_income": "Instalment-to-income ratio",
+    "d_instalment_to_income": "Instalment-to-income ratio",
+    "d_employment_years": "Employment length",
+    "d_employment_type": "Employment type",
+    "d_inquiries_3m": "Credit inquiries (90 days)",
+    "d_inquiries": "Credit inquiries",
+    "d_inquiries_6m": "Credit inquiries",
+    "d_ltv": "Vehicle loan-to-value (LTV)",
+    "d_active_accounts": "Active credit lines",
+    "d_overdue_accounts": "Overdue credit lines",
+    "d_delinquent_accounts_6m": "Recent delinquent accounts",
+    "d_utilization": "Credit utilisation",
+    "d_open_tradelines": "Active credit lines",
+    "d_max_dpd": "Worst days past due",
+    "d_delinquent_accounts": "Accounts overdue",
+    "d_dti": "Debt-to-income ratio (DTI)",
+    "d_revolving_utilization": "Revolving credit utilisation",
+    "d_open_accounts": "Open credit accounts",
+    "d_delinquencies_2y": "Delinquencies",
+    "d_accounts_now_delinquent": "Accounts currently delinquent",
+    "d_outstanding_to_income": "Outstanding debt relative to income",
+    "d_sector_naics2": "Industry sector",
+    "d_business_age_years": "Business age",
+    "d_business_type": "Legal structure",
+    "d_fixed_rate": "Fixed-rate pricing",
 }
 
-# payload sector text -> (NAICS 2-digit, dataset sector group)
 SECTOR_MAP: dict[str, tuple[int, str]] = {
     "retail": (44, "trade"), "wholesale": (42, "trade"), "trade": (44, "trade"), "trading": (44, "trade"),
     "ecommerce": (45, "trade"), "e-commerce": (45, "trade"),
@@ -231,39 +187,41 @@ def _nansum(*vals: float) -> float:
     return float(sum(vals)) if vals else NAN
 
 
+
+def _employment_type(agg: dict) -> str | None:
+    etype = str((_first(agg, "banking").get("customerProfile") or {}).get("employmentType") or "").lower()
+    if not etype:
+        return None
+    if etype.startswith("salar"):
+        return "salaried"
+    if etype.startswith(("self", "business", "freelan")):
+        return "self_employed"
+    return "other"
+
+
+def _tenure(agg: dict) -> float:
+    t = _num((agg.get("loanContext") or {}).get("requestedTenureMonths"))
+    return t if np.isfinite(t) and t > 0 else NAN
+
+
+def _monthly_instalment(agg: dict) -> float:
+    amount = _num((agg.get("loanContext") or {}).get("requestedAmountPKR"))
+    return _div(amount, _tenure(agg))
+
+
 # --------------------------------------------------------------------------------------------
 def _bnpl(agg: dict) -> dict:
-    inc = _income(agg)
-    emi, tenure = _emi(agg)
-    cards = [c for f in _consented(agg, "banking") for c in (f.get("cards") or [])]
-    limit = _nansum(*[_num(c.get("creditLimit")) for c in cards]) if cards else NAN
-    bal = _nansum(*[_num(c.get("outstandingBalance")) for c in cards]) if cards else NAN
-    mindue = _nansum(*[_num(c.get("minimumDue")) for c in cards]) if cards else NAN
     b = _bureau(agg)
-    wallets = _consented(agg, "wallet")
-    score_norm = float(np.clip((b["score"] - 300.0) / 600.0, 0.0, 1.0)) if np.isfinite(b["score"]) else NAN
     return {
-        "banking__monthly_income": inc,
-        "banking__employment_years": _employment_years(agg),
-        "banking__card_credit_limit": limit,
-        "banking__card_avg_balance_12m": bal,
-        "banking__card_avg_utilization_12m": _div(bal, limit),
-        "banking__card_min_due_avg": mindue,
-        "bureau__tradelines_active": b["open"],
-        "bureau__max_days_overdue": b["maxdpd"],
-        "bureau__late_months_24m": b["d30"],
-        "bureau__bad_debt_accounts": b["defaults"],
-        "bureau__active_utilization": b["util"],
-        "bureau__active_outstanding": b["outstanding"],
-        "bureau__inquiries_3m": b["inq"],
-        "wallet__has_mobile_money_account": 1.0 if any(w.get("wallets") for w in wallets) else (0.0 if wallets else NAN),
-        "wallet__has_bank_account": 1.0 if _consented(agg, "banking") else NAN,
-        "bureau__external_score_2": score_norm,
-        "fe__ext_score_mean": score_norm,
-        "fe__credit_term": tenure,  # Home Credit credit/annuity ~ months
-        "fe__payment_to_income": _div(emi, inc),  # Home Credit annuity/income ~ payment-to-income
-        "fe__card_balance_to_income": _div(bal, inc),
-        "fe__bureau_outstanding_to_income": _div(b["outstanding"], 12 * inc),
+        "d_bureau_score_norm": float(np.clip((b["score"] - 300.0) / 600.0, 0.0, 1.0)) if np.isfinite(b["score"]) else NAN,
+        "d_payment_to_income": _div(_monthly_instalment(agg), _income(agg)),
+        "d_employment_years": _employment_years(agg),
+        "d_inquiries_3m": b["inq"],
+        "d_employment_type": _employment_type(agg),
+        "d_open_tradelines": b["open"],
+        "d_utilization": b["util"],
+        "d_max_dpd": b["maxdpd"],
+        "d_delinquent_accounts": _nansum(b["d30"], b["d90"]),
     }
 
 
@@ -273,55 +231,44 @@ def _car(agg: dict) -> dict:
     price = _num(v.get("vehiclePrice") if v.get("vehiclePrice") is not None else v.get("vehiclePricePKR"))
     down = _num(v.get("downPaymentAmount") if v.get("downPaymentAmount") is not None else v.get("downPaymentPKR"))
     amount = price - down if np.isfinite(price) and np.isfinite(down) else _num(loan.get("requestedAmountPKR"))
-    profile = _first(agg, "banking").get("customerProfile") or {}
-    etype = str(profile.get("employmentType") or "").lower()
+    ltv = _div(amount, price)
     b = _bureau(agg)
-    fbr = _consented(agg, "fbr")
     overdue = _nansum(b["d30"], b["d90"])
     if np.isfinite(b["maxdpd"]) and b["maxdpd"] > 0:
         overdue = max(overdue if np.isfinite(overdue) else 0.0, 1.0)
+    et = _employment_type(agg)
     return {
-        "banking__employment_type": ("Salaried" if etype.startswith("salar") else
-                                     "Self employed" if etype.startswith(("self", "business", "freelan")) else
-                                     ("Unknown" if etype else None)),
-        "banking__loan_to_value": float(np.clip(_div(amount, price), 0.0, 1.0)) if np.isfinite(_div(amount, price)) else NAN,
-        "bureau__bureau_score": b["score"],
-        "bureau__tradelines_active": b["open"],
-        "bureau__tradelines_overdue": overdue,
-        "bureau__secured_tradelines_total": (1.0 if b["auto"] else 0.0) if b["auto"] is not None else NAN,
-        "bureau__outstanding_balance": b["outstanding"],
-        "bureau__monthly_instalments": _debt_service(agg),
-        "bureau__delinquent_accounts_6m": b["d30"],
-        "bureau__inquiries_total": b["inq"],
-        "bureau__utilization": b["util"],
-        "fbr__ntn_registered": (1.0 if any(f.get("taxpayerType") or f.get("filingStatus") for f in fbr) else 0.0) if fbr else NAN,
+        "d_ltv": float(np.clip(ltv, 0.0, 1.0)) if np.isfinite(ltv) else NAN,
+        "d_bureau_score": b["score"],
+        "d_active_accounts": b["open"],
+        "d_overdue_accounts": overdue,
+        "d_delinquent_accounts_6m": b["d30"],
+        "d_inquiries": b["inq"],
+        "d_utilization": b["util"],
+        "d_employment_type": et if et in ("salaried", "self_employed") else None,
     }
 
 
 def _home(agg: dict) -> dict:
     inc = _income(agg)
-    emi, _ = _emi(agg)
-    debt = _debt_service(agg)
     b = _bureau(agg)
-    fbr = _consented(agg, "fbr")
-    dti = _div(debt, inc)
-    iti = _div(emi, inc)
     return {
-        "banking__monthly_income": inc,
-        "banking__employment_years": _employment_years(agg, cap=10.0),  # Lending Club caps at 10
-        "banking__instalment_to_income": iti,
-        "bureau__revolving_utilization": b["util"],
-        "bureau__open_credit_accounts": b["open"],
-        "bureau__total_outstanding_balance": b["outstanding"],
-        "bureau__delinquencies_2y": _nansum(b["d30"], b["d90"]),
-        "bureau__accounts_now_delinquent": (1.0 if b["maxdpd"] > 30 or (b["defaults"] or 0) > 0 else 0.0)
+        "d_dti": _div(_debt_service(agg), inc),
+        "d_instalment_to_income": _div(_monthly_instalment(agg), inc),
+        "d_revolving_utilization": b["util"],
+        "d_open_accounts": b["open"],
+        "d_delinquencies_2y": _nansum(b["d30"], b["d90"]),
+        "d_inquiries_6m": b["inq"],
+        "d_accounts_now_delinquent": (1.0 if b["maxdpd"] > 30 or (b["defaults"] or 0) > 0 else 0.0)
         if np.isfinite(b["maxdpd"]) else NAN,
-        "bureau__inquiries_6m": b["inq"],
-        "bureau__debt_to_income_ratio": dti,
-        "fbr__income_verified": (1.0 if any(_num(f.get("declaredAnnualIncome")) > 0 for f in fbr) else 0.0) if fbr else NAN,
-        "derived__dbr": _nansum(dti, iti) if np.isfinite(dti) or np.isfinite(iti) else NAN,
-        "fe__outstanding_to_income": _div(b["outstanding"], 12 * inc),
+        "d_employment_years": _employment_years(agg, cap=10.0),  # LendingClub caps employment length at 10
+        "d_outstanding_to_income": _div(b["outstanding"], 12 * inc),
     }
+
+
+LEGAL_STRUCTURE = {"private_limited": "corporation", "public_limited": "corporation", "company": "corporation",
+                   "corporation": "corporation", "sole_proprietorship": "individual", "sole_proprietor": "individual",
+                   "individual": "individual", "partnership": "partnership", "aop": "partnership"}
 
 
 def _sme(agg: dict) -> dict:
@@ -330,19 +277,18 @@ def _sme(agg: dict) -> dict:
     profile = bank.get("businessProfile") or {}
     fbr = _first(agg, "fbr")
     sector = str(fbr.get("industrySector") or profile.get("industry") or "").strip().lower().replace(" ", "_")
-    naics, group = SECTOR_MAP.get(sector, (0, None)) if sector else (NAN, None)
-    if sector and group is None:
-        naics, group = 81, "services"
+    naics = (SECTOR_MAP.get(sector, (81, "services"))[0] if sector else None)
     age = _years_since(profile.get("incorporationDate"))
     if not np.isfinite(age):
         opened = [a.get("openedDate") for a in (bank.get("accounts") or []) if a.get("openedDate")]
         age = max((_years_since(o) for o in opened), default=NAN)
+    legal = str(profile.get("legalStructure") or fbr.get("businessType") or "").strip().lower().replace(" ", "_")
+    pricing = str(loan.get("pricingType") or "").lower()
     return {
-        "banking__loan_amount_approved": _num(loan.get("requestedAmountPKR")),
-        "fbr__industry_sector_naics2": naics,
-        "fbr__sector_group": group,
-        "fbr__business_status": ("existing" if age > 2 else "new") if np.isfinite(age) else None,
-        "fbr__business_age_over_2y": (1.0 if age > 2 else 0.0) if np.isfinite(age) else NAN,
+        "d_sector_naics2": str(naics) if naics is not None else None,
+        "d_business_age_years": min(age, 6.0) if np.isfinite(age) else NAN,  # SBA bands top out at "5 or more years"
+        "d_business_type": LEGAL_STRUCTURE.get(legal),
+        "d_fixed_rate": 1.0 if pricing == "fixed" else (0.0 if pricing in ("floating", "variable") else NAN),
     }
 
 
@@ -350,15 +296,10 @@ _MAPPERS = {"bnpl": _bnpl, "car_loan": _car, "home_loan": _home, "sme_lending": 
 
 
 def payload_to_row(aggregated_data: dict, use_case: str) -> pd.DataFrame:
-    """One-row DataFrame in dataset-column space (unknowns NaN), ready for GalliosEnsemble."""
+    """One-row DataFrame of the use case's serving features (unknowns NaN), ready for GalliosStack."""
     agg = aggregated_data.get("aggregatedData", aggregated_data)
-    row = _MAPPERS[use_case](agg)
-    return pd.DataFrame([row])
+    return pd.DataFrame([_MAPPERS[use_case](agg)])
 
 
 def label(feature: str) -> str:
-    if feature.startswith("pca__"):  # pca__<block>_<k>: principal component of a feature block
-        from app.ml.ensemble import BLOCK_LABELS
-        block, k = feature[5:].rsplit("_", 1)
-        return BLOCK_LABELS.get(block, block.replace("_", " ").capitalize()) + ("" if k == "1" else f" (component {k})")
-    return FEATURE_LABELS.get(feature, feature.split("__")[-1].replace("_", " ").capitalize())
+    return FEATURE_LABELS.get(feature, feature.removeprefix("d_").replace("_", " ").capitalize())
