@@ -72,6 +72,16 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
     severity: 'hard_stop',
     explanation: 'The business is reporting negative operating cash flow for the period reviewed.',
   },
+  imported_vehicle: {
+    label: 'Imported vehicle',
+    severity: 'hard_stop',
+    explanation: 'The vehicle is imported; imported vehicles, new or used, are not eligible for bank auto financing.',
+  },
+  sbp_imported_vehicle: {
+    label: 'SBP: imported vehicles not eligible',
+    severity: 'hard_stop',
+    explanation: 'SBP Prudential Regulations for Consumer Financing (O-7) exclude imported vehicles from bank auto financing.',
+  },
   high_de_ratio: {
     label: 'Debt-to-equity exceeds the policy threshold',
     severity: 'hard_stop',
@@ -270,6 +280,58 @@ export const FLAG_LABELS: Record<string, FlagMeta> = {
     severity: 'info',
     explanation: 'Investment account data could not be retrieved; not required for the recommendation reached.',
   },
+
+  // ── Behaviour, Shariah and strength signals raised by the scoring agents. ──
+  high_p2p_transfer_velocity: {
+    label: 'Wallet use dominated by person-to-person transfers',
+    severity: 'warning',
+    explanation: 'More than 80% of a digital wallet\'s activity is person-to-person transfers rather than merchant spending.',
+  },
+  high_interest_riba_exposure: {
+    label: 'High use of interest-bearing credit (riba exposure)',
+    severity: 'warning',
+    explanation: 'Existing interest-bearing credit lines are more than 70% utilized; relevant for Shariah-compliant products.',
+  },
+  high_debt_to_equity: {
+    label: 'Debt-to-equity is high',
+    severity: 'warning',
+    explanation: 'The business debt-to-equity ratio is above 1.5, though below the hard policy threshold.',
+  },
+  high_ap_supplier_overdue_delay: {
+    label: 'Supplier payments overdue by more than 90 days',
+    severity: 'warning',
+    explanation: 'The business has accounts payable to suppliers that are more than 90 days overdue.',
+  },
+  engine_capacity_unknown: {
+    label: 'Vehicle engine size needed for the tenor check',
+    severity: 'info',
+    explanation: 'The requested tenor is allowed only for larger engines under SBP auto rules; the engine capacity was not supplied.',
+  },
+  auto_loan_experience_detected: {
+    label: 'Prior secured auto loan on record',
+    severity: 'info',
+    explanation: 'The credit bureau shows an existing or past secured auto loan.',
+  },
+  strong_liquid_collateral_reserve: {
+    label: 'Fixed deposits held',
+    severity: 'info',
+    explanation: 'The applicant holds fixed deposits with the bank, a liquid reserve.',
+  },
+  productive_dividend_income_detected: {
+    label: 'Dividend income received',
+    severity: 'info',
+    explanation: 'Investment records show dividend income in the last 12 months.',
+  },
+  stable_residency_multiple_utilities: {
+    label: 'Several utility connections on record',
+    severity: 'info',
+    explanation: 'More than one utility connection is registered, a sign of stable residency.',
+  },
+  gst_taxpayer_verified: {
+    label: 'Registered for sales tax',
+    severity: 'info',
+    explanation: 'FBR records show the business is registered for sales tax.',
+  },
 };
 
 // The top-level `reason` field on a scoring response — distinct from the
@@ -290,6 +352,7 @@ export const REASON_LABELS: Record<string, string> = {
   sme_fbr_non_compliant: 'Business is not an active tax filer',
   negative_operating_cash_flow: 'Negative operating cash flow',
   debt_to_equity_exceeds_threshold: 'Debt-to-equity exceeds the policy threshold',
+  imported_vehicle_not_eligible: 'Imported vehicles are not eligible for bank auto financing (SBP)',
 };
 
 function humanize(code: string): string {

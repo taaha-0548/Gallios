@@ -173,6 +173,7 @@ def record_decision(use_case: str, result: dict[str, Any]) -> None:
 
 
 def classify_explanation(text: str) -> str:
+    """Outcome of the explanation call, from the fixed texts groq_agent returns (SKIPPED / FAILED)."""
     if text.startswith("Explanation skipped"):
         return "skipped"
     if text.startswith("Failed to generate explanation"):
