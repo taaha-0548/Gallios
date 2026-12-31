@@ -131,8 +131,11 @@ The result also carries:
 - **LR monotonicity (fixed 2026-12-31)**: the BNPL LR learner used to lower the PD as recent inquiries rose; the LR
   is now sign-constrained (`SignedLogistic` in `app/ml/stack.py`), which drops `d_inquiries_3m` from the BNPL LR only.
   Test AUCs are unchanged to three decimals; the previous models are kept in `models_v3/pre_signed_lr/` locally.
-- **Golden applicants fall back to rules for BNPL and car**: the reference applicants get PD 0.108 (BNPL, threshold
-  0.082) and 0.267 (car, threshold 0.220), i.e. high risk, while the rules say low risk; the two-band disagreement
-  sends them to the rules. Because the 560 anchor is the Youden threshold, which lies near the base default rate,
-  any applicant somewhat above average risk is labelled high risk: policy cut-offs (see above) should replace it.
+- **Incomplete applications fall back to rules**: without the loan request (`loanContext`, and `vehicleDetails` for a
+  car loan) the instalment-to-income ratio and LTV are missing, the model sees a riskier-than-average applicant, and a
+  two-band disagreement with the rules sends the case to the rules. This is intended: the platform always merges the
+  loan request before scoring, and complete reference applications score through the model (BNPL 578, car 592,
+  medium risk). On a fallback the compliance flags the ML agent raised (Shariah, P2P velocity, collateral) are kept.
+- **Risk-band cut-off**: the 560 anchor is the Youden threshold, which lies near the base default rate, so an applicant
+  somewhat above average risk is labelled high risk. A lender-set policy cut-off can replace it without retraining.
 - **Monitoring:** track the input-monitor flag rate, the rules-fallback rate and input drift in production.

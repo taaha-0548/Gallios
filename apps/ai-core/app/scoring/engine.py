@@ -90,8 +90,15 @@ def _tag(result: Dict[str, Any], engine: str, version: str, note: str = "", extr
     return result
 
 
-def _fallback(use_case: str, rules_result: Dict[str, Any], why: str, flag: str = "scored_by_rules_fallback") -> Dict[str, Any]:
+def _fallback(use_case: str, rules_result: Dict[str, Any], why: str, flag: str = "scored_by_rules_fallback",
+              ml_flags: list | None = None) -> Dict[str, Any]:
+    """The rules decide. Flag codes the ML agent raised from the application data (Shariah, P2P velocity, collateral
+    ...) are checks on the inputs, not on the model's score, so they stay valid and are kept in the result."""
     log.warning("scoring fallback to rules", extra={"use_case": use_case, "why": why})
+    flags = rules_result["hybrid_score"].setdefault("flags", [])
+    for f in ml_flags or []:
+        if isinstance(f, str) and FLAG_CODE.match(f) and f not in flags:
+            flags.append(f)
     result = _tag(rules_result, "rules_fallback", RULES_VERSION, note=why, extra_flag=flag)
     result["reason"] = "rules_fallback"
     return result
@@ -127,7 +134,9 @@ def run_scoring(use_case: str, aggregated_data: Dict[str, Any]) -> Dict[str, Any
     if _segment(ml_hybrid) == "declined":                      # the ML agent's own hard stops (same rules, so this is rare)
         return _tag(ml_result, "ml", version, note="hard_stop")
     if not in_range:
-        return _fallback(use_case, rules_result, "input_outside_training_range:" + ",".join(outside), "model_input_out_of_range")
+        return _fallback(use_case, rules_result, "input_outside_training_range:" + ",".join(outside), "model_input_out_of_range",
+                         ml_hybrid.get("flags"))
     if abs(SEGMENT_RANK.get(_segment(ml_hybrid), 1) - SEGMENT_RANK.get(_segment(rules_hybrid), 1)) >= CONFLICT_GAP:
-        return _fallback(use_case, rules_result, f"segments_conflict:ml={_segment(ml_hybrid)},rules={_segment(rules_hybrid)}", "model_disagrees_with_rules")
+        return _fallback(use_case, rules_result, f"segments_conflict:ml={_segment(ml_hybrid)},rules={_segment(rules_hybrid)}",
+                         "model_disagrees_with_rules", ml_hybrid.get("flags"))
     return _tag(ml_result, "ml", version)
