@@ -82,6 +82,23 @@ for t, r in R.items():
             f"\\newcommand{{\\flGain{m}}}{{{r['federation_gain_auc']['mean']:+.3f}}}"]
 open(os.path.join(TAB, "fl_macros.tex"), "w").write("\n".join(mac) + "\n")
 
+# which data each federated run uses: the data set, how it is split into lenders, lender sizes and default rates
+DATA = {"bnpl": "Home Credit", "car_loan": "L\\&T", "home_loan": "LendingClub", "sme_lending": "SBA 7(a)",
+        "pk_credit_access": "HIES", "pk_cod_nonpayment": "e-comm., COD", "pk_order_failure": "e-comm., all"}
+SHORT = {**NAME, "pk_credit_access": "PK access", "pk_cod_nonpayment": "PK COD", "pk_order_failure": "PK order"}
+rows = []
+for t, r in R.items():
+    cl = r.get("clients") or []
+    n = [c["n_train"] for c in cl]
+    dr = [c["default_rate"] for c in cl]
+    SPLIT = {"bnpl": "region rating", "car_loan": "branch state", "home_loan": "US census region",
+             "sme_lending": "US census region", "pk_credit_access": "province", "pk_cod_nonpayment": "merchant category",
+             "pk_order_failure": "merchant category"}
+    part = SPLIT.get(t, str(r.get("partition", "")))
+    rows.append(f"{SHORT.get(t, t)} & {DATA.get(t, '')} & {part} & {len(cl)} & "
+                f"{min(n):,}--{max(n):,} & {100 * min(dr):.1f}--{100 * max(dr):.1f}\\\\")
+open(os.path.join(TAB, "tab_fl_data.tex"), "w").write("\n".join(rows) + "\n")
+
 # figure: AUC by method and task (dot plot, one row per task)
 fig, ax = plt.subplots(figsize=(7.2, 0.42 * len(R) + 1.0))
 for i, (t, r) in enumerate(R.items()):

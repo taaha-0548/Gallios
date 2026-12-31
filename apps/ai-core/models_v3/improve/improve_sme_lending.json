@@ -1,0 +1,34 @@
+{
+  "use_case": "sme_lending",
+  "n_features": 15,
+  "test_rows": 61847,
+  "baseline": {
+    "auc_test": 0.6948515021688846,
+    "trees": 1075
+  },
+  "extra_fields": {
+    "sbafoia__BankName": {
+      "categories_train": 2477,
+      "fill_rate": 1.0
+    },
+    "sbafoia__ProjectCounty": {
+      "categories_train": 1827,
+      "fill_rate": 1.0
+    },
+    "sbafoia__CongressionalDistrict": {
+      "categories_train": 55,
+      "fill_rate": 0.9999191550735043
+    },
+    "sbafoia__FranchiseName": {
+      "categories_train": 2147,
+      "fill_rate": 0.07562881183828428
+    }
+  },
+  "with_ids": {
+    "auc_test": 0.717089841617357,
+    "trees": 2024,
+    "delong_diff": 0.022238339448472533,
+    "delong_p": 8.875415035403293e-28
+  },
+  "seconds": 88.2
+}

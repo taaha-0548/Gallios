@@ -1,53 +1,56 @@
-% Federated gradient boosting with secure aggregation, one tree level (full width, 18.2 cm).
+% Federated gradient boosting with secure aggregation (full width, 18.2 cm). Style after Fig. 2 of SciSketch
+% (EMNLP 2025 demos): input panel, a blue training band with a loop-back arrow, a green publishing band, code snippets.
+% Values are from the BNPL run: apps/ai-core/models_fl/rounds/bnpl_fed_gbdt.jsonl and app/models/federated/fl_registry.json.
 \begin{tikzpicture}[x=1cm,y=1cm]
-\canvas{0}{0.38}{18.2}{-4.0}
-\stage{0.15}{0}{3.85}{-3.05}{cGold}{1 \ At each lender}
-\stage{4.15}{0}{7.75}{-3.05}{cBlue}{2 \ Hide}
-\stage{8.05}{0}{11.65}{-3.05}{cTeal}{3 \ Add up}
-\stage{11.95}{0}{15.0}{-3.05}{cPurp}{4 \ Share back}
-\stage{15.3}{0}{18.05}{-3.05}{cOran}{5 \ Record}
+% ---------------- input: the lenders
+\begin{scope}[on background layer]\fill[cPeachL] (0,0) rectangle (3.4,-6.75);\end{scope}
+\node[bandtab=cPeach] at (1.7,0) {Lenders};
+\foreach \k/\y in {1/-0.95,2/-2.05,3/-3.15} {
+  \draw[panel] (0.2,\y+0.45) rectangle (3.2,\y-0.45);
+  \pic[scale=0.95] at (0.62,\y) {bank=cGold};
+  \node[lbl, anchor=west] at (0.98,\y+0.13) {lender \k};
+  \node[note, anchor=west] at (0.98,\y-0.15) {own rows only};
+  \pic[scale=0.7] at (2.92,\y) {lock=inkc!70};}
+\node[note, text width=3.0cm] at (1.7,-4.3) {BNPL: Home Credit split by region rating (1--3); customer rows never leave a lender};
 
-% 1 local summaries
-\foreach \k/\y in {1/-0.75,2/-1.45,K/-2.3} {
-  \pic[scale=0.85] at (0.6,\y) {bank=cGold}; \node[font=\ft, text=inkc] at (0.98,{\y-0.06}) {$\k$};
-  \pic[scale=0.9] at (2.75,\y) {hist=cGold};
-  \draw[flow, draw=muted] (1.2,\y) -- (2.4,\y);}
-\node[font=\fs, text=muted] at (0.6,-1.85) {$\vdots$};
-\node[note] at (2.0,-2.78) {error sums per value bin, own rows only};
+% ---------------- stage 1: one tree level
+\begin{scope}[on background layer]\fill[bandBlue] (3.6,0) rectangle (18.2,-4.1);\end{scope}
+\node[bandtab=cBlue!35] at (10.9,0) {Stage 1 \ Grow the shared tree, one level at a time};
+\panel{3.8}{-0.45}{7.15}{-3.3}{cBlue!30}{1 \ Local histograms}
+\node[code] at (3.93,-0.75) {for each feature f, bin b\\(32 bins + 1 missing):\\\ \ G[f,b] = sum of g\char`\_i\\\ \ H[f,b] = sum of h\char`\_i\\over the lender's rows};
+\pic[scale=1.1] at (4.6,-2.75) {hist=cGold}; \pic[scale=1.1] at (5.45,-2.75) {hist=cGold}; \pic[scale=1.1] at (6.3,-2.75) {hist=cGold};
+\panel{7.4}{-0.45}{10.75}{-3.3}{cBlue!30}{2 \ Hide}
+\node[code] at (7.53,-0.75) {upload = int(v * 2\textasciicircum16)\\\ \ \ \ \ \ \ \ + masks  mod 2\textasciicircum64\\\\lender j adds the mask it\\shares with k; k subtracts it};
+\pic[scale=1.1] at (8.4,-2.85) {lock=cBlue}; \node[chip=cBlue, minimum width=1.3cm] at (9.6,-2.85) {masked};
+\panel{11.0}{-0.45}{14.45}{-3.3}{cBlue!30}{3 \ Add up, choose split}
+\pic[scale=1.3] at (11.6,-1.15) {server=cTeal};
+\node[code] at (12.05,-0.82) {sum of uploads\\\ \ = sum of real v\\(the masks cancel)};
+\node[bubble, minimum width=2.3cm, minimum height=0.6cm] at (12.75,-2.3) {best split by\\gain (eq.~\ref{eq:gain})?};
+\pic at (11.45,-2.98) {check}; \node[note, anchor=west] at (11.62,-2.98) {same totals as pooled data};
+\panel{14.7}{-0.45}{18.0}{-3.3}{cBlue!30}{4 \ Share back}
+\pic[scale=1.7] at (16.35,-1.35) {tree=cPurp};
+\node[note, text width=3.0cm] at (16.35,-2.65) {the split goes to every lender; each moves its own rows down the tree};
+\draw[flow] (3.2,-2.05) -- (3.8,-2.05);
+\foreach \x in {7.15,10.75,14.45} {\draw[flow] (\x,-2.05) -- ++(0.25,0);}
+\draw[->, line width=0.8pt, draw=cPurp, rounded corners=5pt] (16.35,-3.3) -- (16.35,-3.88) -- node[note, above=-0.5pt, pos=0.5, text=cPurp] {next level, then next tree, until the securely summed validation loss stops falling} (5.45,-3.88) -- (5.45,-3.3);
 
-% 2 masks
-\foreach \k/\y in {1/-0.75,2/-1.45,K/-2.3} {
-  \pic[scale=0.9] at (4.85,\y) {hist=cGold};
-  \node[font=\fs, text=inkc] at (5.45,\y) {$+$};
-  \node[chip=cBlue, minimum width=0.85cm] at (6.2,\y) {mask};
-  \pic[scale=0.7] at (7.1,\y) {lock=cBlue};}
-\node[note] at (5.95,-2.78) {random masks that cancel across lenders};
-\draw[flow] (3.3,-1.45) -- (4.5,-1.45);
-
-% 3 coordinator sums
-\pic[scale=1.4] at (8.8,-1.4) {server=cTeal};
-\node[blk=cTeal, minimum width=2.15cm] (sum) at (10.55,-1.0) {masks cancel\\{\ft only the total is seen}};
-\node[blk=cTeal, minimum width=2.15cm] (best) at (10.55,-2.05) {pick best split};
-\draw[flow] (sum) -- (best);
-\draw[flow] (7.4,-1.45) -- (8.4,-1.45);
-\node[note] at (9.85,-2.78) {same result as pooled data};
-
-% 4 share back
-\pic[scale=1.6] at (13.47,-1.0) {tree=cPurp};
-\node[note] at (13.47,-1.75) {split sent to every lender;};
-\node[note] at (13.47,-2.0) {each moves its own rows};
-\node[note] at (13.47,-2.25) {and the next level starts};
-\draw[flow] (best.east) -- ++(0.3,0) |- (12.95,-1.0);
-
-% 5 record
-\pic[scale=1.3] at (16.0,-1.0) {chain=cOran};
-\pic[scale=1.25] at (17.35,-1.0) {shield=cOran};
-\draw[flow] (16.4,-1.0) -- (17.05,-1.0);
-\node[note] at (16.67,-1.6) {round hashes go to the};
-\node[note] at (16.67,-1.85) {audit log, then to a};
-\node[note] at (16.67,-2.1) {blockchain anchor};
-\draw[flow, draw=cOran] (14.0,-1.0) -- (15.6,-1.0);
-
-% loop back
-\draw[flow, draw=cPurp, rounded corners=4pt] (13.47,-3.05) -- (13.47,-3.55) -- node[note, above]{next level, then next tree} (2.0,-3.55) -- (2.0,-3.05);
+% ---------------- stage 2: publish
+\begin{scope}[on background layer]\fill[bandGreen] (3.6,-4.35) rectangle (18.2,-6.75);\end{scope}
+\node[bandtab=cGreen!40] at (10.9,-4.35) {Stage 2 \ Publish what was trained};
+\panel{3.8}{-4.8}{9.45}{-6.55}{cGreen!35}{Round log (hash chain)}
+\node[code] at (3.93,-5.08) {round 1: \ prev 000000.. -> record 1109ba53..\\round 2: \ prev 1109ba53.. -> record 46530b91..\\\ \ \ \ \ \ \ \ \ \ ...\\round 47: prev 80c612b1.. -> record b5656305..};
+\panel{9.7}{-4.8}{13.25}{-6.55}{cGreen!35}{Merkle root of 47 rounds}
+\pic[scale=1.1] at (10.3,-5.62) {tree=inkc!70};
+\node[code, anchor=west] at (10.75,-5.45) {f2762041500b..};
+\node[note, anchor=west] at (10.75,-5.8) {one hash for the run};
+\panel{13.5}{-4.8}{18.0}{-6.55}{cGreen!35}{On-chain, then shadow scoring}
+\pic[scale=1.1] at (14.05,-5.4) {chain=inkc}; \pic[scale=1.05] at (14.05,-6.05) {shield=cOran};
+\node[code, anchor=west] at (14.5,-5.2) {FL\char`\_MODEL\char`\_PUBLISHED};
+\node[note, anchor=west] at (14.5,-5.52) {test AUC 0.7314 = pooled 0.7314};
+\pic at (17.75,-5.52) {check};
+\node[note, anchor=west] at (14.5,-5.85) {then scores live requests};
+\node[note, anchor=west] at (14.5,-6.12) {beside the deployed model};
+\draw[flow] (17.3,-3.3) -- (17.3,-4.62) -| (6.6,-4.8);
+\draw[flow] (9.45,-5.62) -- (9.7,-5.62);
+\draw[flow] (13.25,-5.62) -- (13.5,-5.62);
 \end{tikzpicture}
