@@ -1,0 +1,18 @@
+% Hybrid decision rule as a flowchart (column width, 8.6 cm): which score a product node returns.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  q/.style={blk=cTeal, minimum width=3.6cm, minimum height=0.6cm, fill=cTealL!55},
+  ans/.style={blk=#1, minimum width=2.1cm, minimum height=0.6cm, fill=#1!10}]
+\canvas{0}{0.35}{8.6}{-5.25}
+\stage{0.15}{0}{8.45}{-5.1}{cTeal}{Hybrid decision in each product node}
+\node[blk, minimum width=2.6cm] (in) at (2.25,-0.62) {rules score \ \& \ model score};
+\node[q] (q1) at (2.25,-1.55) {Rules say \textbf{decline}?\\{\ft e.g. SBP limit or policy breach}};
+\node[q] (q2) at (2.25,-2.7) {Input \textbf{unusual} or model error?\\{\ft outside the training range}};
+\node[q] (q3) at (2.25,-3.85) {Rules and model \textbf{disagree}\\{\ft by two or more risk levels}};
+\node[ans=cRed] (r1) at (6.55,-1.55) {Decline\\{\ft rules decide}};
+\node[ans=cOran] (r2) at (6.55,-2.7) {Use rules\\{\ft flag for review}};
+\node[ans=cOran] (r3) at (6.55,-3.85) {Use rules\\{\ft flag for review}};
+\node[ans=cGreen, minimum width=3.6cm] (r4) at (2.25,-4.72) {Use the \textbf{model} score};
+\draw[flow] (in) -- (q1);
+\foreach \a/\b in {q1/q2,q2/q3,q3/r4} {\draw[flow] (\a) -- node[note, right, pos=0.4]{no} (\b);}
+\foreach \a/\b in {q1/r1,q2/r2,q3/r3} {\draw[flow] (\a) -- node[note, above]{yes} (\b);}
+\end{tikzpicture}

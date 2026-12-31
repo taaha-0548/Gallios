@@ -1,0 +1,383 @@
+{
+ "use_case": "car_loan",
+ "feature_set": "research",
+ "features": [
+  "lt__Employment.Type",
+  "lt__Aadhar_flag",
+  "lt__PAN_flag",
+  "lt__VoterID_flag",
+  "lt__Driving_flag",
+  "lt__Passport_flag",
+  "lt__PERFORM_CNS.SCORE",
+  "lt__PERFORM_CNS.SCORE.DESCRIPTION",
+  "lt__PRI.NO.OF.ACCTS",
+  "lt__PRI.ACTIVE.ACCTS",
+  "lt__PRI.OVERDUE.ACCTS",
+  "lt__PRI.CURRENT.BALANCE",
+  "lt__PRI.SANCTIONED.AMOUNT",
+  "lt__PRI.DISBURSED.AMOUNT",
+  "lt__SEC.NO.OF.ACCTS",
+  "lt__SEC.ACTIVE.ACCTS",
+  "lt__SEC.OVERDUE.ACCTS",
+  "lt__SEC.CURRENT.BALANCE",
+  "lt__SEC.SANCTIONED.AMOUNT",
+  "lt__SEC.DISBURSED.AMOUNT",
+  "lt__PRIMARY.INSTAL.AMT",
+  "lt__SEC.INSTAL.AMT",
+  "lt__NEW.ACCTS.IN.LAST.SIX.MONTHS",
+  "lt__DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS",
+  "lt__AVERAGE.ACCT.AGE",
+  "lt__CREDIT.HISTORY.LENGTH",
+  "lt__NO.OF_INQUIRIES",
+  "loan_amount",
+  "vehicle_asset_value",
+  "ltv_pct",
+  "lt__branch_id",
+  "lt__State_ID",
+  "lt__manufacturer_id",
+  "fe_age_years",
+  "fe_pri_utilization",
+  "fe_overdue_share",
+  "fe_active_share",
+  "fe_instalment_to_loan"
+ ],
+ "n_features": 38,
+ "monotone_constraints": {},
+ "rows_train": 186523,
+ "rows_test": 46631,
+ "default_rate_train": 0.21707242538453703,
+ "default_rate_test": 0.21706590036670884,
+ "majority_baseline_accuracy": 0.7829340996332912,
+ "tuned": {
+  "xgboost": {
+   "max_depth": 3,
+   "min_child_weight": 50,
+   "learning_rate": 0.05,
+   "colsample_bytree": 0.9
+  },
+  "random_forest": {
+   "min_samples_leaf": 25
+  },
+  "logistic": {
+   "C": 0.05
+  }
+ },
+ "xgb_trees_final": 1040,
+ "meta_coefficients": {
+  "logistic": 0.05201338175055773,
+  "random_forest": 0.3192732622300994,
+  "xgboost": 0.7111099601048685
+ },
+ "meta_intercept": 0.10338800820796196,
+ "meta_kept": [
+  "logistic",
+  "random_forest",
+  "xgboost"
+ ],
+ "cv": {
+  "logistic": {
+   "roc_auc_mean": 0.6519359056567794,
+   "roc_auc_std": 0.0025473625980533977
+  },
+  "random_forest": {
+   "roc_auc_mean": 0.6542541867222046,
+   "roc_auc_std": 0.0017401560532347448
+  },
+  "xgboost": {
+   "roc_auc_mean": 0.6638341734971911,
+   "roc_auc_std": 0.0016737222697476338
+  },
+  "stacking": {
+   "roc_auc_mean": 0.6645775683840803,
+   "roc_auc_std": 0.0016972873987646732
+  }
+ },
+ "test": {
+  "logistic": {
+   "roc_auc": 0.6509269077813821,
+   "auc_ci_low": 0.6450525990722271,
+   "auc_ci_high": 0.656801216490537,
+   "gini": 0.30185381556276414,
+   "ks": 0.21851132364722542,
+   "pr_auc": 0.3219561140410164,
+   "brier": 0.16202974386593047,
+   "log_loss": 0.4992712132036693,
+   "ece": 0.00683030691606442,
+   "threshold": 0.20915868101024662,
+   "accuracy": 0.5686560442624006,
+   "balanced_accuracy": 0.6079306210432294,
+   "precision": 0.2892338845764428,
+   "recall": 0.6773364947638807,
+   "specificity": 0.538524747322578,
+   "f1": 0.40536865133329386,
+   "tp": 6856,
+   "fp": 16848,
+   "fn": 3266,
+   "tn": 19661,
+   "accuracy_max_threshold": 0.5395259911570763,
+   "accuracy_at_max": 0.7826553151337093
+  },
+  "random_forest": {
+   "roc_auc": 0.6532072107399751,
+   "auc_ci_low": 0.6473117138069763,
+   "auc_ci_high": 0.659102707672974,
+   "gini": 0.30641442147995024,
+   "ks": 0.22311180031347705,
+   "pr_auc": 0.3317814835526853,
+   "brier": 0.1616820846384018,
+   "log_loss": 0.49846044805876516,
+   "ece": 0.01318071010928998,
+   "threshold": 0.21971777164293801,
+   "accuracy": 0.578392056786258,
+   "balanced_accuracy": 0.6092213763349023,
+   "precision": 0.29241751545225037,
+   "recall": 0.6637028255285516,
+   "specificity": 0.5547399271412529,
+   "f1": 0.4059705100314237,
+   "tp": 6718,
+   "fp": 16256,
+   "fn": 3404,
+   "tn": 20253,
+   "accuracy_max_threshold": 0.46319362333563,
+   "accuracy_at_max": 0.7832986639788981
+  },
+  "xgboost": {
+   "roc_auc": 0.6636837723220789,
+   "auc_ci_low": 0.6578615947037005,
+   "auc_ci_high": 0.6695059499404572,
+   "gini": 0.32736754464415774,
+   "ks": 0.23985362634583335,
+   "pr_auc": 0.3387055446813184,
+   "brier": 0.16038911241491152,
+   "log_loss": 0.4944566217693098,
+   "ece": 0.0038748134469987995,
+   "threshold": 0.20431891083717346,
+   "accuracy": 0.5735883854088482,
+   "balanced_accuracy": 0.6188992889828266,
+   "precision": 0.2958765473402476,
+   "recall": 0.6989725350721201,
+   "specificity": 0.5388260428935331,
+   "f1": 0.41576070987835695,
+   "tp": 7075,
+   "fp": 16837,
+   "fn": 3047,
+   "tn": 19672,
+   "accuracy_max_threshold": 0.5214489698410034,
+   "accuracy_at_max": 0.7830842143638352
+  },
+  "stacking": {
+   "roc_auc": 0.6641286908064759,
+   "auc_ci_low": 0.6583051080022332,
+   "auc_ci_high": 0.6699522736107185,
+   "gini": 0.3282573816129517,
+   "ks": 0.24023539404490768,
+   "pr_auc": 0.3401654013209256,
+   "brier": 0.1602732861353215,
+   "log_loss": 0.49417719513408187,
+   "ece": 0.003610561722796043,
+   "threshold": 0.21017002066815962,
+   "accuracy": 0.5817803607042525,
+   "balanced_accuracy": 0.6193110923395129,
+   "precision": 0.29836629406706794,
+   "recall": 0.6856352499506027,
+   "specificity": 0.5529869347284231,
+   "f1": 0.41579294230423586,
+   "tp": 6940,
+   "fp": 16320,
+   "fn": 3182,
+   "tn": 20189,
+   "accuracy_max_threshold": 0.5195268718838041,
+   "accuracy_at_max": 0.7831056593253415
+  },
+  "soft_voting": {
+   "roc_auc": 0.6622189349645627,
+   "auc_ci_low": 0.6563890187604499,
+   "auc_ci_high": 0.6680488511686756,
+   "gini": 0.3244378699291255,
+   "ks": 0.2353959716060734,
+   "pr_auc": 0.33728223945097885,
+   "brier": 0.16064464331862024,
+   "log_loss": 0.4952666761692336,
+   "ece": 0.009712090482741562,
+   "threshold": 0.22190926453482862,
+   "accuracy": 0.5980141965645172,
+   "balanced_accuracy": 0.616290111877257,
+   "precision": 0.3017974532248425,
+   "recall": 0.6485872357241652,
+   "specificity": 0.5839929880303487,
+   "f1": 0.411921568627451,
+   "tp": 6565,
+   "fp": 15188,
+   "fn": 3557,
+   "tn": 21321
+  }
+ },
+ "delong_stack_vs_base": {
+  "logistic": {
+   "auc_diff": 0.013201783025093783,
+   "p_value": 5.376891149302437e-24
+  },
+  "random_forest": {
+   "auc_diff": 0.010921480066500733,
+   "p_value": 5.363147650622222e-23
+  },
+  "xgboost": {
+   "auc_diff": 0.00044491848439698334,
+   "p_value": 0.22083676691670173
+  }
+ },
+ "importance": {
+  "lt__Employment.Type": {
+   "shap_mean_abs": 0.09310746937990189,
+   "rf_impurity": 0.014786755254989232
+  },
+  "lt__Aadhar_flag": {
+   "shap_mean_abs": 0.007625407539308071,
+   "rf_impurity": 0.008172471443310203
+  },
+  "lt__PAN_flag": {
+   "shap_mean_abs": 0.014375739730894566,
+   "rf_impurity": 0.0029409627110173176
+  },
+  "lt__VoterID_flag": {
+   "shap_mean_abs": 0.023761741816997528,
+   "rf_impurity": 0.008418711041705516
+  },
+  "lt__Driving_flag": {
+   "shap_mean_abs": 0.0015154589200392365,
+   "rf_impurity": 0.0005726325324163876
+  },
+  "lt__Passport_flag": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 3.2786090803684692e-06
+  },
+  "lt__PERFORM_CNS.SCORE": {
+   "shap_mean_abs": 0.06066731736063957,
+   "rf_impurity": 0.05113136968412747
+  },
+  "lt__PERFORM_CNS.SCORE.DESCRIPTION": {
+   "shap_mean_abs": 0.09699737280607224,
+   "rf_impurity": 0.03475557470490979
+  },
+  "lt__PRI.NO.OF.ACCTS": {
+   "shap_mean_abs": 0.027791373431682587,
+   "rf_impurity": 0.017679168616225146
+  },
+  "lt__PRI.ACTIVE.ACCTS": {
+   "shap_mean_abs": 0.012624877505004406,
+   "rf_impurity": 0.00923592697626973
+  },
+  "lt__PRI.OVERDUE.ACCTS": {
+   "shap_mean_abs": 0.00673395162448287,
+   "rf_impurity": 0.00885695161956981
+  },
+  "lt__PRI.CURRENT.BALANCE": {
+   "shap_mean_abs": 0.010075467638671398,
+   "rf_impurity": 0.03212025536346904
+  },
+  "lt__PRI.SANCTIONED.AMOUNT": {
+   "shap_mean_abs": 0.06847827136516571,
+   "rf_impurity": 0.035774017819750446
+  },
+  "lt__PRI.DISBURSED.AMOUNT": {
+   "shap_mean_abs": 0.019757365807890892,
+   "rf_impurity": 0.034066244905437304
+  },
+  "lt__SEC.NO.OF.ACCTS": {
+   "shap_mean_abs": 0.0003498584555927664,
+   "rf_impurity": 0.0003053077706553785
+  },
+  "lt__SEC.ACTIVE.ACCTS": {
+   "shap_mean_abs": 9.445728937862441e-05,
+   "rf_impurity": 0.00011367479684343105
+  },
+  "lt__SEC.OVERDUE.ACCTS": {
+   "shap_mean_abs": 0.0004905780660919845,
+   "rf_impurity": 8.965518981808502e-05
+  },
+  "lt__SEC.CURRENT.BALANCE": {
+   "shap_mean_abs": 0.0007153155747801065,
+   "rf_impurity": 0.0002678239813892133
+  },
+  "lt__SEC.SANCTIONED.AMOUNT": {
+   "shap_mean_abs": 0.0009405824239365757,
+   "rf_impurity": 0.0003457491105166191
+  },
+  "lt__SEC.DISBURSED.AMOUNT": {
+   "shap_mean_abs": 0.0009485069895163178,
+   "rf_impurity": 0.00028635218507631736
+  },
+  "lt__PRIMARY.INSTAL.AMT": {
+   "shap_mean_abs": 0.030844133347272873,
+   "rf_impurity": 0.02634361736017871
+  },
+  "lt__SEC.INSTAL.AMT": {
+   "shap_mean_abs": 0.0006222103256732225,
+   "rf_impurity": 9.089690698489769e-05
+  },
+  "lt__NEW.ACCTS.IN.LAST.SIX.MONTHS": {
+   "shap_mean_abs": 0.017670664936304092,
+   "rf_impurity": 0.00586092196647369
+  },
+  "lt__DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS": {
+   "shap_mean_abs": 0.04284306988120079,
+   "rf_impurity": 0.008371914054368627
+  },
+  "lt__AVERAGE.ACCT.AGE": {
+   "shap_mean_abs": 0.02151314541697502,
+   "rf_impurity": 0.026499156516825363
+  },
+  "lt__CREDIT.HISTORY.LENGTH": {
+   "shap_mean_abs": 0.03695569187402725,
+   "rf_impurity": 0.0328268826523643
+  },
+  "lt__NO.OF_INQUIRIES": {
+   "shap_mean_abs": 0.051424071192741394,
+   "rf_impurity": 0.01672363310436428
+  },
+  "loan_amount": {
+   "shap_mean_abs": 0.12349898368120193,
+   "rf_impurity": 0.1101071420119564
+  },
+  "vehicle_asset_value": {
+   "shap_mean_abs": 0.021679092198610306,
+   "rf_impurity": 0.07567675797467963
+  },
+  "ltv_pct": {
+   "shap_mean_abs": 0.24863076210021973,
+   "rf_impurity": 0.13237472212117332
+  },
+  "lt__branch_id": {
+   "shap_mean_abs": 0.22279708087444305,
+   "rf_impurity": 0.0545857450413495
+  },
+  "lt__State_ID": {
+   "shap_mean_abs": 0.01676500402390957,
+   "rf_impurity": 0.04947643157830607
+  },
+  "lt__manufacturer_id": {
+   "shap_mean_abs": 0.08452502638101578,
+   "rf_impurity": 0.026959636546127406
+  },
+  "fe_age_years": {
+   "shap_mean_abs": 0.07898344844579697,
+   "rf_impurity": 0.0713097285798242
+  },
+  "fe_pri_utilization": {
+   "shap_mean_abs": 0.032194290310144424,
+   "rf_impurity": 0.0278226127353895
+  },
+  "fe_overdue_share": {
+   "shap_mean_abs": 0.036626096814870834,
+   "rf_impurity": 0.023108333838362388
+  },
+  "fe_active_share": {
+   "shap_mean_abs": 0.023859595879912376,
+   "rf_impurity": 0.016982368016227555
+  },
+  "fe_instalment_to_loan": {
+   "shap_mean_abs": 0.023638635873794556,
+   "rf_impurity": 0.026557914986578255
+  }
+ }
+}

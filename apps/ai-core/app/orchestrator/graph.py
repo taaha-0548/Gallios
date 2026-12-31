@@ -89,7 +89,7 @@ async def explainability_node(state: GraphState):
     # Run it in a thread-pool executor so it does not block the event loop
     # while waiting on the network — other concurrent requests can proceed.
     started = time.perf_counter()
-    explanation = await asyncio.get_event_loop().run_in_executor(
+    explanation = await asyncio.get_running_loop().run_in_executor(
         None,
         lambda: generate_explanation(
             hybrid_score=score,

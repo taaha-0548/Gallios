@@ -1,0 +1,92 @@
+{
+  "registry_version": 1,
+  "models": [
+    {
+      "task": "bnpl",
+      "use_case": "bnpl",
+      "algorithm": "federated_hist_gbdt",
+      "secure_aggregation": true,
+      "clients": 3,
+      "client_names": [
+        "region_rating_1",
+        "region_rating_2",
+        "region_rating_3"
+      ],
+      "partition": "Home Credit region rating (1-3)",
+      "rounds": 47,
+      "rounds_merkle_root": "f2762041500b7dfa9ce799c991944aafc0f47fab54a4da8402468298a0222b5c",
+      "round_chain_verified": true,
+      "test_roc_auc": 0.7314,
+      "centralised_gbdt_roc_auc": 0.7314,
+      "artifact_sha256": "8bb046f52438ae3272c6bd02fbb2ff9892f822215157dbfa133b7f53066367bb",
+      "training_data_sha256": "0adb5ddf55b2702782f8a59e5af691a9c4b96fc3fb28b2115073a4e7bc2e8a46"
+    },
+    {
+      "task": "car_loan",
+      "use_case": "car_loan",
+      "algorithm": "federated_hist_gbdt",
+      "secure_aggregation": true,
+      "clients": 8,
+      "client_names": [
+        "c13",
+        "c3",
+        "c4",
+        "c5",
+        "c6",
+        "c8",
+        "c9",
+        "other"
+      ],
+      "partition": "L&T state of the branch (top 7 + other)",
+      "rounds": 125,
+      "rounds_merkle_root": "ecc601eee5d34934c1b6dfb1c22c8818aae61f7c99378b4a62fa623bc7620a41",
+      "round_chain_verified": true,
+      "test_roc_auc": 0.6206,
+      "centralised_gbdt_roc_auc": 0.6206,
+      "artifact_sha256": "05e0b121a12275fbec26eb39615a318075c79fbf11650503504f2ee3817eae53",
+      "training_data_sha256": "e7a46dc7afcc610171f2dc0fe419563eafbd6bc9eed0b5ef4b512bcf83919fd2"
+    },
+    {
+      "task": "home_loan",
+      "use_case": "home_loan",
+      "algorithm": "federated_hist_gbdt",
+      "secure_aggregation": true,
+      "clients": 4,
+      "client_names": [
+        "Midwest",
+        "Northeast",
+        "South",
+        "West"
+      ],
+      "partition": "US census region of the borrower",
+      "rounds": 53,
+      "rounds_merkle_root": "b8a76d67b625793f8c641e02c93c4df72184f314626368fc8388f7bfed353211",
+      "round_chain_verified": true,
+      "test_roc_auc": 0.6412,
+      "centralised_gbdt_roc_auc": 0.6412,
+      "artifact_sha256": "056e880b28c80f3c88691f96648b5b67ae0b51f496655a323fa442684f04eb51",
+      "training_data_sha256": "841179cdfe1afb003c5f8b77907689c1b052f4eb10bdfebc43b75f85a811b9a6"
+    },
+    {
+      "task": "sme_lending",
+      "use_case": "sme_lending",
+      "algorithm": "federated_hist_gbdt",
+      "secure_aggregation": true,
+      "clients": 4,
+      "client_names": [
+        "Midwest",
+        "Northeast",
+        "South",
+        "West"
+      ],
+      "partition": "US census region of the project",
+      "rounds": 70,
+      "rounds_merkle_root": "a0c0ad7594e19bdbd43b9668fa92e412a275d72b4101e8cef4c30c0ff131489e",
+      "round_chain_verified": true,
+      "test_roc_auc": 0.5958,
+      "centralised_gbdt_roc_auc": 0.5958,
+      "artifact_sha256": "b319adc60e73949424bc7d43c6882a36ae8806bb576abf0e55f9b0e1e0ce523e",
+      "training_data_sha256": "1312b840b0016a6ef86441b124c7ccff96738d2f4ae30aaddd250b77bd37f921"
+    }
+  ]
+}

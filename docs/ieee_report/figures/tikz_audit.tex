@@ -1,0 +1,31 @@
+% Audit trail (column width, 8.6 cm): hash chain -> Merkle batch -> blockchain anchor.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  ev/.style={blk=cOran, minimum width=1.25cm, fill=cOranL!60},
+  cv/.style={chip=cOran, minimum width=0.62cm, minimum height=0.36cm, font=\fs},
+  hn/.style={circle, draw=cOran, fill=white, line width=0.55pt, inner sep=0pt, minimum size=0.3cm}]
+\canvas{0}{0.35}{8.6}{-5.15}
+% ---------------- 1 hash chain
+\stage{0.15}{0}{8.45}{-2.0}{cOran}{1 \ Hash chain: each record seals the one before}
+\foreach \i/\x/\t in {1/1.35/consent ok,2/3.25/data fetched,3/5.15/checks passed,4/7.05/scored} {
+  \node[ev] (e\i) at (\x,-0.62) {event \i\\{\ft \t}};
+  \node[cv] (c\i) at (\x,-1.42) {$c_\i$};
+  \draw[flow] (e\i) -- (c\i);}
+\foreach \a/\b in {1/2,2/3,3/4} {\draw[flow] (c\a) -- (c\b);}
+\node[note, text=cRed] at (4.2,-1.8) {edit event 2 \,$\Rightarrow$\, $c_2$, $c_3$, $c_4$ all change};
+% ---------------- 2 Merkle batch
+\stage{0.15}{-2.45}{4.75}{-5.0}{cOran}{2 \ Batch: one Merkle root}
+\foreach \i/\x in {1/0.95,2/1.9,3/2.95,4/3.9} {\node[cv] (l\i) at (\x,-4.55) {$c_\i$};}
+\node[hn] (m1) at (1.42,-3.85) {}; \node[hn] (m2) at (3.42,-3.85) {};
+\node[chip=cOran, font=\fs, minimum height=0.38cm] (rt) at (2.42,-3.12) {root};
+\foreach \a/\b in {l1/m1,l2/m1,l3/m2,l4/m2,m1/rt,m2/rt} {\draw[cOran, line width=0.6pt] (\a.north) -- (\b);}
+% ---------------- 3 anchor
+\stage{5.1}{-2.45}{8.45}{-5.0}{cOran}{3 \ Anchor}
+\pic[scale=1.5] at (5.9,-3.25) {chain=cOran};
+\pic[scale=1.45] at (7.65,-3.25) {shield=cOran};
+\node[lbl] at (6.78,-4.0) {\texttt{AuditLedger}\\{\ft smart contract on a blockchain}};
+\node[note] at (6.78,-4.62) {anyone can check a record;\\a mismatch raises a tamper alert};
+% ---------------- links
+\draw[flow] (c4.south) -- (7.05,-2.22) -| (0.5,-4.55) -- (l1.west);
+\node[note, anchor=west, align=left] at (0.55,-2.95) {every few\\minutes};
+\draw[flow] (rt.east) -- (5.45,-3.12);
+\end{tikzpicture}

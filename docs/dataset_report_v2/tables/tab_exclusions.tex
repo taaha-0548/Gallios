@@ -1,0 +1,29 @@
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Record flow per source and use case. ``Raw rows'' and exclusions are for the whole source file (a source feeding several use cases is split by product). ``Other'': malformed rows, duplicates, rows superseded by a newer official file.}
+\label{tab:exclusions}
+\begin{tabular}{@{}lllrrrrr@{}}
+\toprule
+Use case & Source & Fit & Raw rows & Other product & No terminal outcome & Other & Included \\
+\midrule
+BNPL & Home Credit & proxy & 307,511 & 0 & 0 & 0 & 307,511 \\
+BNPL & South German & proxy & 1,000 & 390 & 0 & 0 & 314 \\
+\midrule
+Car loan & South German & proxy & 1,000 & 390 & 0 & 0 & 284 \\
+Car loan & L\&T vehicle & direct & 233,154 & 0 & 0 & 0 & 233,154 \\
+Car loan & LendingClub & proxy & 2,260,701 & 2,047,373 & 88,047 & 33 & 14,652 \\
+Car loan & Prosper & proxy & 113,937 & 96,743 & 8,075 & 81 & 1,539 \\
+\midrule
+Home loan & LendingClub & proxy & 2,260,701 & 2,047,373 & 88,047 & 33 & 95,019 \\
+Home loan & Prosper & proxy & 113,937 & 96,743 & 8,075 & 81 & 3,243 \\
+\midrule
+SME lending & South German & proxy & 1,000 & 390 & 0 & 0 & 12 \\
+SME lending & LendingClub & proxy & 2,260,701 & 2,047,373 & 88,047 & 33 & 15,577 \\
+SME lending & Prosper & proxy & 113,937 & 96,743 & 8,075 & 81 & 4,256 \\
+SME lending & SBAnational & direct & 899,164 & 0 & 1,954 & 38,179 & 859,031 \\
+SME lending & SBA 7(a) FOIA & direct & 949,395 & 0 & 434,318 & 0 & 515,077 \\
+SME lending & SBA 504 FOIA & direct & 230,665 & 0 & 102,945 & 0 & 127,720 \\
+\bottomrule
+\end{tabular}
+\end{table*}

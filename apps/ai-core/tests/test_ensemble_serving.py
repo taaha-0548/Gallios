@@ -52,7 +52,7 @@ def test_unconsented_bureau_is_not_used():
     agg = golden("bnpl")
     agg["bureau"]["institutions"][0]["holderStatus"]["sharingAllowed"] = False
     row = payload_to_row(agg, "bnpl")
-    for f in ("fe__ext_score_mean", "bureau__active_utilization", "bureau__tradelines_active"):
+    for f in ("d_bureau_score_norm", "d_inquiries_3m"):
         assert math.isnan(row[f].iloc[0])
 
 

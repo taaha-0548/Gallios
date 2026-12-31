@@ -1,0 +1,19 @@
+\begin{table*}[!htbp]
+\centering
+\footnotesize
+\caption{Source-specific (native) field groups. Each group keeps the origination-time fields of one source unchanged under a prefix; it is filled only for rows of that source. Leakage, identifier and free-text fields were removed during consolidation.}
+\label{tab:native}
+\begin{tabular}{@{}llrrrrp{8.4cm}l@{}}
+\toprule
+Prefix & Source & B & C & H & S & Example fields & Ref. \\
+\midrule
+\texttt{hc\_\_} & Home Credit & 116 & -- & -- & -- & \texttt{CODE\_\allowbreak{}GENDER}, \texttt{FLAG\_\allowbreak{}OWN\_\allowbreak{}CAR}, \texttt{FLAG\_\allowbreak{}OWN\_\allowbreak{}REALTY}, \texttt{CNT\_\allowbreak{}CHILDREN}, \texttt{AMT\_\allowbreak{}ANNUITY}, \texttt{NAME\_\allowbreak{}TYPE\_\allowbreak{}SUITE}, \dots & \cite{homecredit} \\
+\texttt{lt\_\_} & L\&T vehicle & -- & 35 & -- & -- & \texttt{branch\_\allowbreak{}id}, \texttt{supplier\_\allowbreak{}id}, \texttt{manufacturer\_\allowbreak{}id}, \texttt{Current\_\allowbreak{}pincode\_\allowbreak{}ID}, \texttt{Date.\allowbreak{}of.\allowbreak{}Birth}, \texttt{Employment.\allowbreak{}Type}, \dots & \cite{lt2019} \\
+\texttt{lc\_\_} & LendingClub & -- & 98 & 98 & 98 & \texttt{funded\_\allowbreak{}amnt}, \texttt{funded\_\allowbreak{}amnt\_\allowbreak{}inv}, \texttt{installment}, \texttt{grade}, \texttt{sub\_\allowbreak{}grade}, \texttt{emp\_\allowbreak{}length}, \dots & \cite{lendingclub} \\
+\texttt{prosper\_\_} & Prosper & -- & 55 & 55 & 55 & \texttt{ListingCreationDate}, \texttt{CreditGrade}, \texttt{BorrowerAPR}, \texttt{LenderYield}, \texttt{EstimatedEffectiveYield}, \texttt{EstimatedLoss}, \dots & \cite{prosper} \\
+\texttt{sbanat\_\_} & SBAnational & -- & -- & -- & 13 & \texttt{Bank}, \texttt{BankState}, \texttt{ApprovalFY}, \texttt{NoEmp}, \texttt{NewExist}, \texttt{CreateJob}, \dots & \cite{li2018sba,sbanational} \\
+\texttt{sbafoia\_\_} & SBA 7(a) and 504 FOIA & -- & -- & -- & 34 & \texttt{Program}, \texttt{LocationID}, \texttt{BankName}, \texttt{BankFDICNumber}, \texttt{BankNCUANumber}, \texttt{BankStreet}, \dots & \cite{sbafoia} \\
+\texttt{sgc\_\_} & South German & 17 & 17 & -- & 17 & \texttt{laufkont}, \texttt{moral}, \texttt{sparkont}, \texttt{beszeit}, \texttt{rate}, \texttt{famges}, \dots & \cite{uci573,groemping2019} \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,108 @@
+% Logical entity-relationship diagram of release v2.0.0 (cleaned). Counts come from macros.tex and dict_macros.tex.
+% Needs: tikz with libraries shapes.multipart, positioning, fit, arrows.meta, calc.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  ent/.style={rectangle split, rectangle split parts=2, draw=black!65, line width=0.5pt, rounded corners=1.5pt,
+              text width=#1, align=left, inner sep=2.4pt, rectangle split part fill={black!10,white}},
+  rel/.style={draw=black!65, line width=0.55pt},
+  card/.style={font=\scriptsize\bfseries, fill=white, inner sep=0.6pt},
+  lab/.style={font=\tiny\itshape, text=black!70, fill=white, inner sep=0.8pt, align=center},
+]
+% ---------------------------------------------------------------- left column
+\node[ent=3.55cm] (src) at (0,0) {%
+  \textbf{SOURCE}\hfill\texttt{dataset\_inventory.csv}
+  \nodepart{two}
+  \underline{\texttt{source\_id}} \textsf{PK}\\
+  \texttt{source\_name}, \texttt{publisher}\\
+  \texttt{country}, \texttt{is\_pakistan}, \texttt{currency}\\
+  \texttt{period}, \texttt{data\_nature}, \texttt{target\_label}\\
+  \texttt{status}, \texttt{status\_reason}, \texttt{licence}\\
+  \texttt{original\_url}, \texttt{download\_url\_or\_mirror}\\
+  \texttt{records\_consolidated}, \texttt{mapped\_use\_cases}\\
+  \textit{\invSources{} sources}};
+\node[ent=3.55cm, below=0.9cm of src] (prov) {%
+  \textbf{PROVENANCE}\hfill\texttt{provenance/<id>.json}
+  \nodepart{two}
+  \underline{\textit{\texttt{source\_id}}} \textsf{PK, FK}\\
+  per file: \texttt{url}, \texttt{retrieved\_at\_utc}\\
+  \texttt{http\_status}, \texttt{bytes}, \texttt{sha256}\\
+  \textit{one file per downloaded source}};
+% ---------------------------------------------------------------- loan row (centre)
+\node[ent=4.05cm, right=1.35cm of src.north east, anchor=north west] (loan) {%
+  \textbf{LOAN RECORD}\hfill core schema
+  \nodepart{two}
+  \underline{\texttt{record\_uid}} \textsf{PK}\\
+  \textit{\texttt{use\_case}} \textsf{FK}\\
+  \textit{\texttt{source\_id}} \textsf{FK}\\
+  \texttt{source\_record\_id}\\
+  \texttt{country\_iso3}, \texttt{market\_group}\\
+  \texttt{is\_pakistan} (false for all rows)\\
+  \texttt{product\_type\_original}, \texttt{product\_fit}\\
+  \texttt{currency\_iso4217}\\
+  \texttt{loan\_amount}, \texttt{loan\_term\_months}\\
+  \texttt{interest\_rate\_pct}\\
+  \texttt{borrower\_income}(\texttt{\_period})\\
+  \texttt{origination\_date}(\texttt{\_precision})\\
+  \texttt{target\_default} \{0,1\}\\
+  \texttt{target\_definition}\\
+  \texttt{outcome\_status\_original}\\
+  \texttt{outcome\_observed\_asof}\\
+  \textit{\nCore{} core fields}};
+\node[ent=4.0cm, right=0.75cm of loan.north east, anchor=north west] (prod) {%
+  \textbf{PRODUCT FIELDS}\hfill 1\,:\,1
+  \nodepart{two}
+  BNPL: \texttt{goods\_price}\\
+  Car: \texttt{vehicle\_asset\_value}, \texttt{ltv\_pct}\\
+  SME: \texttt{guaranteed\_amount}, \texttt{naics\_code}};
+\node[ent=4.0cm, below=0.32cm of prod] (nat) {%
+  \textbf{NATIVE FIELDS}\hfill by \texttt{source\_id}
+  \nodepart{two}
+  \texttt{hc\_\_} Home Credit (\nNativeHc)\\
+  \texttt{lt\_\_} L\&T vehicle (\nNativeLt)\\
+  \texttt{lc\_\_} LendingClub (\nNativeLc)\\
+  \texttt{prosper\_\_} Prosper (\nNativeProsper)\\
+  \texttt{sbanat\_\_} SBAnational (\nNativeSbanat)\\
+  \texttt{sbafoia\_\_} SBA 7(a)/504 (\nNativeSbafoia)\\
+  \texttt{sgc\_\_} South German (\nNativeSgc)};
+\node[ent=4.15cm, below=0.32cm of nat] (dq) {%
+  \textbf{DQ FLAGS}\hfill 1\,:\,1
+  \nodepart{two}
+  \texttt{dq\_income\_nonpositive}\\
+  \texttt{dq\_term\_nonpositive}, \texttt{dq\_rate\_nonpositive}\\
+  \texttt{dq\_hc\_days\_employed\_sentinel}\\
+  \texttt{dq\_lt\_no\_bureau\_score}\\
+  \texttt{dq\_possible\_duplicate}};
+% ---------------------------------------------------------------- right column
+\node[ent=4.25cm, right=1.35cm of prod.north east, anchor=north west] (meta) {%
+  \textbf{DATASET}\hfill\texttt{metadata/<uc>.json}
+  \nodepart{two}
+  \underline{\texttt{use\_case}} \textsf{PK}\\
+  \texttt{version}, \texttt{record\_count}\\
+  \texttt{target.definitions\_by\_source}\\
+  \texttt{sources[ ]}, \texttt{columns[ ]}\\
+  \texttt{transformations}, \texttt{limitations}\\
+  \textit{4 use cases}};
+\node[ent=4.25cm, anchor=north west] (rule) at (meta.west |- dq.north) {%
+  \textbf{CLEANING RULE}\hfill\texttt{cleaning\_log.json}
+  \nodepart{two}
+  \underline{\texttt{rule\_id}} \textsf{PK} (R01--R16)\\
+  \texttt{description}\\
+  \texttt{count} by (\textit{\texttt{use\_case}}, \textit{\texttt{source\_id}})\\
+  \textit{\nRules{} rules}};
+% ---------------------------------------------------------------- one physical row
+\node[draw=black!45, dashed, rounded corners=3pt, inner sep=5pt, fit=(loan)(prod)(nat)(dq)] (row) {};
+\node[anchor=north, font=\scriptsize\itshape, text=black!70] at (row.south) {one row of \texttt{<use\_case>\_clean.csv}: \rowsTotal{} rows in 4 files (\nColsBnpl--\nColsSme{} fields)};
+% ---------------------------------------------------------------- relationships
+\draw[rel] (src.east |- loan.text) -- node[lab, above]{supplies} (loan.west |- loan.text)
+  node[card, pos=0.08, below]{1} node[card, pos=0.9, below]{N};
+\draw[rel] (src.south) -- node[lab, right]{documented by} (prov.north)
+  node[card, pos=0.15, left]{1} node[card, pos=0.85, left]{0..1};
+\draw[rel] (loan.east |- prod.text) -- node[lab, above]{same row} (prod.west |- prod.text);
+\draw[rel] (loan.east |- nat.text) -- node[lab, above]{if source} (nat.west |- nat.text)
+  node[card, pos=0.1, below]{1} node[card, pos=0.86, below]{0..1};
+\draw[rel] (loan.east |- dq.text) -- node[lab, above]{same row} (dq.west |- dq.text);
+\draw[rel] (meta.north) -- ++(0,0.55) -| node[lab, above, pos=0.25]{describes} (loan.north)
+  node[card, pos=0.03, right]{1} node[card, pos=0.97, right]{N};
+\draw[rel] (rule.west |- dq.text) -- node[lab, above]{sets} (dq.east |- dq.text)
+  node[card, pos=0.1, below]{1} node[card, pos=0.88, below]{N};
+\end{tikzpicture}

@@ -1,0 +1,13 @@
+{
+ "train": "approval_fy < 2016",
+ "test": "approval_fy = 2016",
+ "rows_train": 256977,
+ "rows_test": 52257,
+ "default_rate_test": 0.0786688864649712,
+ "roc_auc": {
+  "logistic": 0.6893342099003313,
+  "random_forest": 0.7033173356807974,
+  "xgboost": 0.7053554863221465,
+  "stacking": 0.7117198773579548
+ }
+}

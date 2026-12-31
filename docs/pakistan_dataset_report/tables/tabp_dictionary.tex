@@ -1,0 +1,108 @@
+{\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{10.2cm}r@{}}
+\caption{Data dictionary of the cleaned Pakistani dataset (all files and fields; also in \texttt{data/pakistan/data\_dictionary.csv}). Fill: share of non-missing values.}\label{tab:pdict}\\
+\toprule
+Field & Type & Description & Fill \% \\
+\midrule
+\endfirsthead
+\toprule
+Field & Type & Description & Fill \% \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\textit{pk\_hies\_household\_finance.csv}}\\[1pt]
+\texttt{hhcode} & text & PBS household code (PSU code + household number). Not a personal identifier. & 100.0 \\
+\texttt{prcode} & text & Primary sampling unit code. & 100.0 \\
+\texttt{province} & text & Province (Stata value label). & 100.0 \\
+\texttt{region} & text & urban or rural (Stata value label). & 100.0 \\
+\texttt{survey\_\allowbreak{}quarter} & number & Survey quarter of the interview (1-4). & 100.0 \\
+\texttt{interview\_\allowbreak{}date} & text & Interview date (enum\_year/month/day). & 100.0 \\
+\texttt{weight} & number & Household sampling weight of the PSU (weight.dta); sums to about 40.1 million households. & 100.0 \\
+\texttt{household\_\allowbreak{}size} & number & Roster members flagged as household members (s1aq10 = 1). & 100.0 \\
+\texttt{head\_\allowbreak{}sex} & text & Sex of the household head (relation to head = 1). & 100.0 \\
+\texttt{head\_\allowbreak{}age} & number & Age of the household head in years. & 100.0 \\
+\texttt{cash\_\allowbreak{}earnings\_\allowbreak{}annual\_\allowbreak{}pkr} & number & Sum of the three earnings fields below over all members of Section 1-M Part B (PKR per year). Excludes agricultural and non-agricultural enterprise profits, rent, transfers and remittances. & 100.0 \\
+\texttt{earnings\_\allowbreak{}main\_\allowbreak{}job\_\allowbreak{}annual\_\allowbreak{}pkr} & number & Main job: last month x months worked (Q6 x Q7) for monthly reporters (Q5 = 1), last-year cash earnings (Q8) for annual reporters (Q5 = 2), else 0. & 100.0 \\
+\texttt{earnings\_\allowbreak{}other\_\allowbreak{}work\_\allowbreak{}annual\_\allowbreak{}pkr} & number & Second occupation (Q10) + other jobs (Q11) + in-kind wages sold (Q12), PKR per year. & 100.0 \\
+\texttt{pension\_\allowbreak{}benefits\_\allowbreak{}annual\_\allowbreak{}pkr} & number & Pension and other benefits (Q13), PKR per year. & 100.0 \\
+\texttt{section\_\allowbreak{}9b\_\allowbreak{}reported} & boolean & True if the household has rows in Section 9-M Part B (30,108 of 30,123 households; zeros are recorded explicitly). Amounts are blank for the others. & 100.0 \\
+\texttt{savings\_\allowbreak{}net\_\allowbreak{}present\_\allowbreak{}pkr} & number & Section 9-M Part B, code 951: total net savings of the household at present (PKR). & 100.0 \\
+\texttt{savings\_\allowbreak{}net\_\allowbreak{}last\_\allowbreak{}year\_\allowbreak{}pkr} & number & Section 9-M Part B, code 952: net savings during the last year (PKR). & 100.0 \\
+\texttt{profit\_\allowbreak{}on\_\allowbreak{}savings\_\allowbreak{}last\_\allowbreak{}year\_\allowbreak{}pkr} & number & Section 9-M Part B, code 953: profit received from savings/deposits during the last year (PKR). & 100.0 \\
+\texttt{savings\_\allowbreak{}withdrawn\_\allowbreak{}for\_\allowbreak{}consumption\_\allowbreak{}pkr} & number & Section 9-M Part B, code 954: savings withdrawn for consumption during the last year (PKR). & 100.0 \\
+\texttt{gold\_\allowbreak{}jewellery\_\allowbreak{}value\_\allowbreak{}pkr} & number & Section 9-M Part B, code 955: value of gold, silver, precious metals and jewellery (PKR). & 100.0 \\
+\texttt{gold\_\allowbreak{}jewellery\_\allowbreak{}sold\_\allowbreak{}pkr} & number & Section 9-M Part B, code 956: value of gold etc. sold during the last year (PKR). & 99.9 \\
+\texttt{gold\_\allowbreak{}jewellery\_\allowbreak{}purchased\_\allowbreak{}pkr} & number & Section 9-M Part B, code 957: value of gold etc. purchased during the last year (PKR). & 99.9 \\
+\texttt{securities\_\allowbreak{}value\_\allowbreak{}pkr} & number & Section 9-M Part B, code 958: present value of stocks, shares, bonds and other securities (PKR). & 99.9 \\
+\texttt{securities\_\allowbreak{}sold\_\allowbreak{}pkr} & number & Section 9-M Part B, code 959: amount received by selling securities during the last year (PKR). & 99.9 \\
+\texttt{securities\_\allowbreak{}dividends\_\allowbreak{}pkr} & number & Section 9-M Part B, code 960: dividends/profit from securities during the last year (PKR). & 99.9 \\
+\texttt{securities\_\allowbreak{}purchased\_\allowbreak{}pkr} & number & Section 9-M Part B, code 961: value of securities purchased during the last year (PKR). & 99.9 \\
+\texttt{provident\_\allowbreak{}fund\_\allowbreak{}received\_\allowbreak{}pkr} & number & Section 9-M Part B, code 962: money received from a provident fund during the last year (PKR). & 99.9 \\
+\texttt{loans\_\allowbreak{}outstanding\_\allowbreak{}pkr} & number & Section 9-M Part B, code 963: loans currently owed by the household (PKR). & 99.9 \\
+\texttt{loans\_\allowbreak{}borrowed\_\allowbreak{}last\_\allowbreak{}year\_\allowbreak{}pkr} & number & Section 9-M Part B, code 964: loan borrowed during the last year (PKR). & 99.9 \\
+\texttt{loans\_\allowbreak{}repaid\_\allowbreak{}last\_\allowbreak{}year\_\allowbreak{}pkr} & number & Section 9-M Part B, code 965: amount repaid during the last year (PKR). & 99.9 \\
+\texttt{loan\_\allowbreak{}profit\_\allowbreak{}paid\_\allowbreak{}last\_\allowbreak{}year\_\allowbreak{}pkr} & number & Section 9-M Part B, code 966: profit (interest) paid on loans during the last year (PKR). & 99.9 \\
+\texttt{money\_\allowbreak{}lent\_\allowbreak{}last\_\allowbreak{}year\_\allowbreak{}pkr} & number & Section 9-M Part B, code 968: amount loaned out during the last year (PKR). & 99.9 \\
+\texttt{lending\_\allowbreak{}received\_\allowbreak{}back\_\allowbreak{}pkr} & number & Section 9-M Part B, code 969: amount received back (including profit) during the last year (PKR). & 99.9 \\
+\texttt{profit\_\allowbreak{}received\_\allowbreak{}on\_\allowbreak{}lending\_\allowbreak{}pkr} & number & Section 9-M Part B, code 970: profit received on money lent during the last year (PKR). & 99.9 \\
+\texttt{group\_\allowbreak{}insurance\_\allowbreak{}received\_\allowbreak{}pkr} & number & Section 9-M Part B, code 971: money received from group insurance/benevolent fund during the last year (PKR). & 99.9 \\
+\texttt{loan\_\allowbreak{}purpose} & text & Q967: purpose of the loan, household\_expenditure (1) or other (2). & 21.4 \\
+\texttt{has\_\allowbreak{}outstanding\_\allowbreak{}loan} & boolean & Derived: loans\_outstanding\_pkr \textgreater{} 0 (blank, i.e. section not reported, counted as no loan). & 100.0 \\
+\texttt{borrowed\_\allowbreak{}last\_\allowbreak{}year} & boolean & Derived: loans\_borrowed\_last\_year\_pkr \textgreater{} 0 (blank treated as no borrowing). & 100.0 \\
+\texttt{debt\_\allowbreak{}to\_\allowbreak{}annual\_\allowbreak{}earnings} & number & Derived: loans\_outstanding\_pkr / cash\_earnings\_annual\_pkr for indebted households with positive earnings. & 15.4 \\
+\multicolumn{4}{@{}l}{\textit{pk\_sbp\_segment\_npl\_quarterly.csv}}\\[1pt]
+\texttt{institutions} & text & banks (scheduled banks) or microfinance banks. & 100.0 \\
+\texttt{table} & text & Source table. & 100.0 \\
+\texttt{segment} & text & Segment or sector as labelled by SBP. & 100.0 \\
+\texttt{subsegment} & text & Sub-segment (blank for the segment row). & 100.0 \\
+\texttt{period\_\allowbreak{}end} & text & End of quarter (ISO date). & 100.0 \\
+\texttt{advances\_\allowbreak{}pkr\_\allowbreak{}mn} & number & Gross advances outstanding, PKR million. & 100.0 \\
+\texttt{npl\_\allowbreak{}pkr\_\allowbreak{}mn} & number & Non-performing loans outstanding, PKR million. & 100.0 \\
+\texttt{infection\_\allowbreak{}ratio\_\allowbreak{}pct} & number & NPLs / gross advances x 100, as published. & 100.0 \\
+\texttt{infection\_\allowbreak{}ratio\_\allowbreak{}recomputed\_\allowbreak{}pct} & number & 100 x npl\_pkr\_mn / advances\_pkr\_mn, recomputed from the published amounts. & 100.0 \\
+\texttt{ratio\_\allowbreak{}consistent} & boolean & True if the published and recomputed ratios agree within 0.1 percentage points. & 100.0 \\
+\texttt{gallios\_\allowbreak{}use\_\allowbreak{}case} & text & Gallios product the segment corresponds to (blank if none). & 100.0 \\
+\multicolumn{4}{@{}l}{\textit{pk\_sbp\_sme\_finance.csv}}\\[1pt]
+\texttt{table} & text & Table of the review. & 100.0 \\
+\texttt{item} & text & Item as labelled by SBP. & 100.0 \\
+\texttt{period\_\allowbreak{}end} & text & End of quarter (ISO date). & 100.0 \\
+\texttt{value} & number & Value as published. & 100.0 \\
+\texttt{unit} & text & PKR billion, percent or number of borrowers. & 100.0 \\
+\multicolumn{4}{@{}l}{\textit{pk\_sbp\_credit\_by\_borrower\_monthly.csv}}\\[1pt]
+\texttt{month} & text & Month (YYYY-MM), end-of-month position. & 100.0 \\
+\texttt{category} & text & Borrower category. & 100.0 \\
+\texttt{subcategory} & text & ISIC 4 section (business); Bank employees / Consumer financing / Other personal and their purposes or types (personal); blank for the category total. & 100.0 \\
+\texttt{outstanding\_\allowbreak{}pkr\_\allowbreak{}mn} & number & Outstanding loans, PKR million. & 100.0 \\
+\texttt{revision\_\allowbreak{}flag} & text & provisional or revised as marked by SBP; blank otherwise. & 100.0 \\
+\multicolumn{4}{@{}l}{\textit{pk\_ecommerce\_orders\_clean.csv}}\\[1pt]
+\texttt{item\_\allowbreak{}id} & text & Order-line ID. & 100.0 \\
+\texttt{order\_\allowbreak{}id} & text & Order number (increment\_id); one order can have several lines. & 100.0 \\
+\texttt{customer\_\allowbreak{}id} & text & Pseudonymous customer number as published. & 100.0 \\
+\texttt{order\_\allowbreak{}date} & text & Order date (ISO), from created\_at. & 100.0 \\
+\texttt{status\_\allowbreak{}original} & text & Order status as published. & 100.0 \\
+\texttt{status\_\allowbreak{}group} & text & completed (complete, received, closed), cancelled (canceled), refunded (order\_refunded, refund), other\_or\_pending. & 100.0 \\
+\texttt{payment\_\allowbreak{}method} & text & Payment method as published. & 100.0 \\
+\texttt{payment\_\allowbreak{}group} & text & cash\_on\_delivery, mobile\_wallet (JazzCash wallet, Easypaisa mobile account, MCB Lite), over\_the\_counter\_voucher, card\_or\_online\_gateway, store\_credit, other. & 100.0 \\
+\texttt{category} & text & Top-level product category. & 98.7 \\
+\texttt{price\_\allowbreak{}pkr} & number & Unit price, PKR. & 100.0 \\
+\texttt{qty\_\allowbreak{}ordered} & number & Quantity. & 100.0 \\
+\texttt{grand\_\allowbreak{}total\_\allowbreak{}pkr} & number & Line total, PKR. & 100.0 \\
+\texttt{discount\_\allowbreak{}amount\_\allowbreak{}pkr} & number & Discount, PKR. & 100.0 \\
+\texttt{customer\_\allowbreak{}since} & text & Month of the customer's first order (YYYY-M) as published. & 100.0 \\
+\texttt{fiscal\_\allowbreak{}year} & text & Pakistani fiscal year (FY17-FY19). & 100.0 \\
+\texttt{dq\_\allowbreak{}possible\_\allowbreak{}duplicate} & boolean & True if identical to an earlier line in every field except item\_id (kept). & 100.0 \\
+\multicolumn{4}{@{}l}{\textit{pk\_ecommerce\_customers.csv}}\\[1pt]
+\texttt{customer\_\allowbreak{}id} & text & Pseudonymous customer number. & 100.0 \\
+\texttt{first\_\allowbreak{}order\_\allowbreak{}date} & text & Earliest order date. & 100.0 \\
+\texttt{last\_\allowbreak{}order\_\allowbreak{}date} & text & Latest order date. & 100.0 \\
+\texttt{n\_\allowbreak{}orders} & number & Distinct orders. & 100.0 \\
+\texttt{n\_\allowbreak{}lines} & number & Order lines. & 100.0 \\
+\texttt{gross\_\allowbreak{}value\_\allowbreak{}pkr} & number & Sum of line totals, PKR (all statuses). & 100.0 \\
+\texttt{completed\_\allowbreak{}share} & number & Share of lines completed. & 100.0 \\
+\texttt{cancelled\_\allowbreak{}share} & number & Share of lines cancelled. & 100.0 \\
+\texttt{refunded\_\allowbreak{}share} & number & Share of lines refunded. & 100.0 \\
+\texttt{cod\_\allowbreak{}share} & number & Share of lines paid cash on delivery. & 100.0 \\
+\texttt{wallet\_\allowbreak{}or\_\allowbreak{}voucher\_\allowbreak{}share} & number & Share of lines paid by mobile wallet or over-the-counter voucher. & 100.0 \\
+\texttt{n\_\allowbreak{}categories} & number & Distinct product categories bought. & 100.0 \\
+\end{longtable}}

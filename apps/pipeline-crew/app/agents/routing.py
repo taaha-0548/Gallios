@@ -96,6 +96,8 @@ class RoutingAgent(PlatformAgent[RoutingInput, RoutingOutput]):
             },
             metadata={
                 "model_version": output.model_variant,
+                "model_build": ra.get("modelVersion"),       # the trained bundle actually used (e.g. 3.0.0)
+                "scoring_engine": ra.get("scoringEngine"),   # ml | rules | rules_fallback
                 "score": score_value,
                 "pd": ra.get("defaultProbability"),
                 "risk_segment": ra.get("riskSegment"),

@@ -1,6 +1,6 @@
 # SBP regulatory limits vs. the scoring implementation, and feature gaps
 
-Research date: 2026-12-06. This document records what State Bank of Pakistan (SBP) rules say about the four
+Research date: 2026-12-06, extended 2026-12-31 (consumer clean limits, microfinance, IFRS 9, SECP digital lending). This document records what State Bank of Pakistan (SBP) rules say about the four
 products, compares them with what `apps/ai-core` enforces today, and lists the feature changes the research supports.
 Nothing here is legal advice; confirm limits with the partner bank's compliance team before relying on them.
 
@@ -21,9 +21,21 @@ Each row was read in an SBP primary document unless marked otherwise.
 | Housing: DBR (HF-6) | Housing plus all other consumer-financing amortisation at most **65%** of net disposable income; PBA proxy models for informal income | same | Primary, read |
 | SME: clean exposure (R-9) | Cash-flow based facilities secured only by personal guarantee: at most **PKR 50 million** per SME, excluding the sponsor's consumer limits | SBP Prudential Regulations for SME Financing, 16 Jul 2026 | Primary, read |
 | SME: per-party exposure (R-5) | Micro/small up to PKR 100M, medium up to PKR 500M | same | Primary, read |
-| BNPL | No BNPL-specific SBP limit found | | Not found |
+| Consumer clean limits (R-8) | Credit cards + personal loans: **Rs 3M** clean, **Rs 7M** clean + secured, in aggregate from all banks/DFIs; prime customers Rs 7M clean, of which personal loans at most Rs 4M | SBP BPRD Circular Letter 26/2020 (29 Jun 2020) | Primary (SBP circular page, via search index) |
+| Housing (re-checked) | Tenor 30 years, LTV 90:10, DBR 65% incl. other consumer financing; the 2017 rules were 25 years, 85:15, 50% | SBP PRs for Housing Finance, SHSFD Circular 4/2026 annex; 2017 annex (superseded) | Primary |
+| Housing: Apna Ghar | HF-3 and HF-7 relaxed for that programme only | SBP SHSFD Circular 2/2026 (28 Apr 2026) | Primary; programme-specific, not applied |
+| Microfinance banks | General loan up to **Rs 500,000**; microenterprise and housing up to **Rs 5M** (housing only for annual income up to Rs 1.5M); credit report needed from Rs 25,000 and no older than one month | SBP PRs for Microfinance Banks, 16 May 2025 (ACFID Circular 1/2025) | Primary; applies only if the lender is an MFB |
+| IFRS 9 (banks, from 1 Jan 2024) | Default presumed at **90 days past due**, significant increase in credit risk at **30 DPD**; PD/LGD/EAD models must be forward-looking (macro overlay); no direct stage 3 to stage 1 upgrade | SBP IFRS 9 Application Instructions (BPRD Circular 3/2022, annex II); BPRD CL 7/2023 | Primary |
+| Credit information | Lenders report all borrowers to eCIB monthly; credit reports may also come from SBP-licensed private bureaus (Credit Bureau Act 2015) | SBP eCIB FAQs; FTC framework (BPRD Circular 4/2025) | Primary |
+| BNPL (banks) | No BNPL-specific SBP regulation found; bank BNPL is treated as consumer financing (DBR 40%, Rs 3M clean limit, 4-year tenor) | | Not found; treatment is our reading |
+| BNPL / nano loans (non-banks) | SECP, not SBP, regulates NBFC lenders: digital nano loans capped at Rs 25,000 per app and Rs 75,000 across apps, tenor at most 90 days; Circular 12/2024 added BNPL and embedded lending; NBFC lending amendments notified 14 Nov 2025 | SECP Circular 10/2023, Circular 12/2024, SECP press release 14 Nov 2025 | Primary (SECP); APR caps in Circular 15/2023 and Circular 26/2026 **not read**, not used |
 
 ### What I could not confirm
+- **The MFB debt-burden ratio.** A secondary site says 50%; I did not find it in the regulation text, so it is not used.
+- **SECP APR caps.** Reports cite 90% (new) and 70% (repeat borrowers) for nano loans; the SECP primary text with those
+  numbers was not read, so they are not in the config.
+- **sbp.org.pk blocks automated page fetches (HTTP 403).** The December 2026 extension was verified from SBP's own
+  pages as indexed by search (titles, dates and quoted text), not by downloading the PDFs. Re-read the PDFs before go-live.
 - **Later changes to the auto and consumer limits.** I found no amendment after May 2022, but an absence in search
   is not proof. Treat the 2021-22 figures as "last confirmed", and re-check before go-live.
 - **How SBP defines "net disposable income"** for the 40% test, and whether the 2021 exemptions for locally
@@ -74,7 +86,22 @@ not shift; only the decline boundary and the flags change.
   0.80 is used only when either value is missing. Effective DBR and LTV stops are unchanged (0.50 / 0.85, the platform
   policy is stricter than SBP). New flag `tenure_exceeds_sbp_max` (over 360 months). Side effect: `asset_coverage` now uses
   the real requested amount instead of 80% of the property value, which can move home scores.
-- **Not done:** SME clean cap and the ML feature additions in section 4 (see decisions below).
+- **Not done (step 1):** SME clean cap and the ML feature additions in section 4 (see decisions below).
+
+### Implemented (step 3, 2026-12-31)
+
+- `sbp_limits.json` gains `consumer.clean_limit_pkr` and the related R-8 limits, `consumer.personal_loan_max_tenor_months`,
+  the SME per-party limits, and new sections `microfinance`, `ifrs9`, `secp_digital_lending` and `bnpl`, each with its source.
+- **BNPL:** flags `amount_exceeds_sbp_clean_consumer_limit` (over Rs 3M) and `tenure_exceeds_sbp_max` (over 48 months).
+- **SME:** flags `amount_exceeds_sbp_sme_clean_cap` (over PKR 50M), `amount_exceeds_sbp_small_enterprise_limit` (over 100M) and
+  `amount_exceeds_sbp_sme_per_party_limit` (over 500M). They are flags, not declines: the payload carries neither the
+  security nor the enterprise size, and the clean limits are aggregates across all lenders.
+- **ML outputs:** `pakistanCalibration` re-expresses the model PD at the SBP June 2026 infection ratio for the product
+  (`packages/use-case-config/pk_calibration.json`), and `ficoStyleScore` shows the platform score on a 300-850 scale.
+  Neither changes the score or the decision.
+- **Labels:** the training targets map onto the IFRS 9 presumptions as follows: LendingClub "charged off" and SBA
+  "charged off" are later than 90 DPD; Home Credit "payment difficulties" (late on at least one of the first instalments) and
+  L&T first-EMI default are earlier, closer to the 30 DPD stage-2 trigger. The research report states this.
 - Existing unit tests and golden fixtures were **not** re-run for these changes; any that exercise car DBR between 0.40
   and 0.55, car LTV between 0.70 and 0.90, home LTV, or an exact EMI/DBR value will need updated expectations.
 
@@ -120,6 +147,22 @@ default signal, so adding more of them will not help until real repayment outcom
 4. Whether the Rs 3M and tenor flags should become manual-review routes in pipeline-crew.
 
 ## 6. Sources
+
+Added 2026-12-31:
+- SBP BPRD Circular Letter 26 of 2020 (clean limits): https://www.sbp.org.pk/circulars/bprd-circular-letter-no-26-of-2020
+- SBP Prudential Regulations for Consumer Financing (2016 consolidation, superseded in part): https://www.sbp.org.pk/publications/prudential/PRs-Consumer.pdf
+- SBP Housing Finance PRs, SHSFD Circular 4/2026 annex: https://www.sbp.org.pk/assets/documents/circulars/SHSFD-2026-C4-Annex.pdf
+- SBP SHSFD Circular 2 of 2026 (Apna Ghar): https://www.sbp.org.pk/circulars/shsfd-circular-no-02-of-2026
+- SBP Prudential Regulations for Microfinance Banks (16 May 2025): https://www.sbp.org.pk/publications/prudential/PRs-Microfinance-Banks-2025.pdf
+- SBP ACFID Circular 1 of 2025: https://www.sbp.org.pk/circulars/acfid-circular-no-01-of-2025
+- SBP IFRS 9 Application Instructions (BPRD Circular 3/2022, annex II): https://www.sbp.org.pk/assets/documents/circulars/BPRD-2022-C3-Annex-II.pdf
+- SBP FAQs on eCIB: https://www.sbp.org.pk/faqs/faqs-credit-information-bureau-cib
+- SBP Business Conduct and Fair Treatment of Consumers framework: https://www.sbp.org.pk/assets/documents/circulars/BPRD-2025-C4-BCFRF.pdf
+- SECP press release, NBFC lending amendments (14 Nov 2025): https://www.secp.gov.pk/wp-content/uploads/2025/11/Press-Release-SECP-Notifies-Comprehensive-Amendments-in-Lending-Framework-under-NBFC-Regulations-2008.pdf
+- SECP press release on digital nano lending (Aug 2023): https://www.secp.gov.pk/wp-content/uploads/2023/08/Press-Release-Aug-7-SECP-strengthens-measures-to-prevent-predatory-lending-in-Digital-Nano-Lending.pdf
+- SECP circulars index: https://www.secp.gov.pk/laws/circulars/
+
+Earlier:
 
 - SBP BPRD Circular Letter 29 of 2021: https://www.sbp.org.pk/circulars/bprd-circular-letter-no-29-of-2021
 - SBP BPRD Circular Letter 19 of 2022: https://www.sbp.org.pk/circulars/bprd-circular-letter-no-19-of-2022

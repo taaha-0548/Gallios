@@ -128,6 +128,14 @@ def models():
     return registry_view()
 
 
+@app.get("/federated")
+def federated():
+    """Federated models (docs/FEDERATED_LEARNING_IMPLEMENTATION.md): round-log Merkle roots + live on-disk check."""
+    from app.federated.registry import federated_view
+
+    return federated_view()
+
+
 @app.get("/metrics", include_in_schema=False)
 def metrics():
     return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)

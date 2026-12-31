@@ -9,20 +9,24 @@ what it can and cannot claim. The full method and results are in `docs/dataset_r
 
 **One stacked-ensemble model per use case, trained on real loan outcomes, but not on Pakistani ones.**
 
-- **Data:** the finalized datasets in `data/final/` (version 1.0.0, `DATASET_VERSION.json`). Each use case has a
-  real anchor loan book with real repayment labels: Home Credit (BNPL), L&T vehicle loans, India (car), Lending
-  Club home-purpose loans, US (home) and SBA 7(a), US (SME). Pakistani domains (wallet, utility, FBR, e-commerce) are
-  matched in from PBS HIES 2024-25 and Pakistani e-commerce data, and amounts are converted to PKR.
-- **Model:** XGBoost + HistGBM + logistic regression, combined by a logistic meta-learner (stacking). Class
-  imbalance is handled by cost weighting; the unweighted meta-learner returns a calibrated probability of default.
-- **Features:** only fields a connector payload supplies (`app/ml/feature_mapper.py`, `SERVING_FEATURES`): 20 for
-  BNPL, 12 car, 13 home, 5 SME. Absolute loan amounts are excluded for car and home; only unit-free ratios enter.
+- **Data:** the model-ready loan books in `data/model_ready/` (built by `scripts/model_v2/build_model_datasets.py`;
+  one real book per product, never pooled): Home Credit (BNPL, 307,511 loans, 8.1% default), L&T vehicle loans,
+  India (car, 233,154; 21.7%), LendingClub home-purpose loans, US (home, 74,467; 17.9%) and SBA 7(a), US (SME,
+  309,234; 7.3%). Split 80/20, stratified, seed 42.
+- **Model (v3, `app/ml/stack.py`):** logistic regression + monotone random forest + monotone XGBoost, trained with
+  5-fold out-of-fold predictions and combined by a logistic meta-learner with non-negative weights (a learner that
+  would get a negative weight is dropped; the car stack keeps RF and XGBoost only). The unweighted meta-learner
+  returns a calibrated probability of default; the decision threshold is the Youden point on the out-of-fold PDs.
+- **Features (deployable set):** only fields a connector payload supplies (`app/ml/feature_mapper.py`): 9 for BNPL,
+  8 car, 9 home, 4 SME, all unit-free (ratios, counts, normalised scores).
 - **Safety constraints:** risk features (loan-to-value, debt burden, days past due, utilisation, inquiries) are
-  monotone, so a riskier value can never lower the PD, and stacking keeps only non-negative learner weights.
-- **Held-out test ROC-AUC on real outcomes:** BNPL **0.76**, car 0.62, home **0.68**, SME **0.70** (the original
-  per-use-case models scored 0.64, 0.62, 0.52 and 0.52 on the same kind of split; the two-feature demo model's 0.65
-  was measured on a synthetic label and is not comparable). Metrics per model are in
-  `app/models/<use_case>_model_metrics.json`.
+  monotone in all three learners (RF and XGBoost by monotone constraints, LR by sign-constrained coefficients: a
+  constrained feature whose LR coefficient comes out with the wrong sign is dropped from the LR and the LR refitted),
+  and stacking keeps only non-negative learner weights, so the stacked PD can never fall as a risk feature rises.
+- **Held-out test ROC-AUC of the live (deployable) stacks:** BNPL **0.732**, car 0.617, home 0.643, SME 0.593. With
+  every origination-time field (research set, not servable) the stacks reach 0.790, 0.664, 0.733 and 0.696. Metrics
+  per model are in `app/models/<use_case>_model_metrics.json`; the full evaluation is in
+  `docs/ieee_report/main.pdf`.
 
 The default behaviour learned is that of Home Credit's markets, India and the US. Present it as "ML-assisted scoring
 trained on international loan books"; it needs recalibration on Pakistani repayment outcomes (see Known limits)
@@ -95,15 +99,18 @@ The result also carries:
 ## Operating it
 
 - **Config:** `SCORING_ENGINE` in `.env` / `infra/docker/docker-compose.yml` (default `ml`).
-- **Retrain:** the service serves the v2 stacked-ensemble models. Rebuild the datasets
-  (`apps/ai-core/scripts/build_dataset`, see `docs/dataset_report/README.md`), then run
-  `python apps/ai-core/scripts/train_real/train_gallios_ensembles.py serving data/final apps/ai-core/app/models`
-  and `python apps/ai-core/scripts/register_models.py`. The bundles are pickled with specific library versions;
-  `requirements.txt` pins them, so change the pins and retrain together.
+- **Retrain (v3):** the service serves the v3 stacks (LR + random forest + XGBoost, `app/ml/stack.py`). From the
+  repository root:
+  `python -I apps/ai-core/scripts/model_v2/build_model_datasets.py data/consolidated/cleaned/by_source data/model_ready`,
+  then `bash apps/ai-core/models_v3/run_all.sh` (resumable; trains both feature sets per use case, writes the live
+  bundles to `app/models/` and runs the class-imbalance study), then
+  `python -I apps/ai-core/scripts/register_models.py`. The bundles are pickled with specific library versions;
+  `requirements.txt` pins them, so change the pins and retrain together. The v2 bundles are kept in
+  `apps/ai-core/models_archive_v2/` for rollback.
 - **Legacy model:** `scripts/train_models.py` (the two-feature logistic demo) refuses to write into `app/models`
   while v2 models are registered; use `--out DIR` to train it elsewhere.
-- **Datasets:** the finalized datasets are committed in `data/final/` (car and home as CSV, BNPL and SME as
-  `.csv.zip`). Rebuilding them from the public sources is described in `docs/dataset_report/README.md`.
+- **Datasets:** the v3 models train on `data/model_ready/` (see its README). The v1 PKR-fused datasets in
+  `data/final/` are kept for the v2 models and are no longer used for training.
 - **Registry:** after retraining, `scripts/register_models.py` rewrites `app/models/model_registry.json`; AI Core
   refuses to load a model whose hash does not match. Bump `model_variant` in `packages/use-case-config` so cached
   scores from the previous models are not served.
@@ -113,12 +120,19 @@ The result also carries:
 - **No Pakistani outcomes yet.** Run `SCORING_ENGINE=shadow` to collect model scores next to the rules' decisions,
   then recalibrate (and later retrain) on real Pakistani repayment outcomes.
 - **Cut-offs are statistical, not policy.** The 560 anchor is each model's Youden threshold, and the PDs carry the
-  anchor books' default rates (BNPL 8%, car 22%, home 19%, SME 18%). Credit policy should set the approve/decline
+  anchor books' default rates (BNPL 8.1%, car 21.7%, home 17.9%, SME 7.3%). Credit policy should set the approve/decline
   cut-offs from Gallios's risk appetite.
-- **SME live model is weak** (5 features, AUC 0.70 against 0.83 with all research columns): the payload lacks
+- **SME live model is weak** (4 features, AUC 0.593 against 0.696 with all research columns): the payload lacks
   business revenue, age, employees and guarantee share. The SME connector should supply them.
 - **Car is capped near 0.62 AUC**: the L&T book records no income, so the car model has no affordability input.
 - **Pakistani domains barely reach the model.** Wallet, utility, telco and FBR features are matched from survey data
   and carry no default signal of their own; they feed the rules, not the model.
-- **Explanations are partial**: the factors come from the XGBoost learner, while the PD blends XGBoost and HistGBM.
+- **Explanations are partial**: the factors come from the XGBoost learner, while the PD blends LR, RF and XGBoost.
+- **LR monotonicity (fixed 2026-12-31)**: the BNPL LR learner used to lower the PD as recent inquiries rose; the LR
+  is now sign-constrained (`SignedLogistic` in `app/ml/stack.py`), which drops `d_inquiries_3m` from the BNPL LR only.
+  Test AUCs are unchanged to three decimals; the previous models are kept in `models_v3/pre_signed_lr/` locally.
+- **Golden applicants fall back to rules for BNPL and car**: the reference applicants get PD 0.108 (BNPL, threshold
+  0.082) and 0.267 (car, threshold 0.220), i.e. high risk, while the rules say low risk; the two-band disagreement
+  sends them to the rules. Because the 560 anchor is the Youden threshold, which lies near the base default rate,
+  any applicant somewhat above average risk is labelled high risk: policy cut-offs (see above) should replace it.
 - **Monitoring:** track the input-monitor flag rate, the rules-fallback rate and input drift in production.

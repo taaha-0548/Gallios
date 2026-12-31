@@ -1,0 +1,13 @@
+{
+ "train": "issue_year < 2016",
+ "test": "issue_year = 2016",
+ "rows_train": 52083,
+ "rows_test": 22384,
+ "default_rate_test": 0.20389563974267333,
+ "roc_auc": {
+  "logistic": 0.7057749812862287,
+  "random_forest": 0.7094341752317213,
+  "xgboost": 0.7177126705756562,
+  "stacking": 0.7210827847075292
+ }
+}

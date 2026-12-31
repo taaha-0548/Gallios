@@ -196,6 +196,7 @@ export const EVENT_LABEL: Record<string, string> = {
   PIPELINE_HALTED: 'Pipeline halted',
   PIPELINE_FAILED: 'Pipeline failed',
   MODEL_REGISTERED: 'Model registered',
+  FL_MODEL_PUBLISHED: 'Federated model published',
 };
 
 export function shortHash(hash: string | null | undefined, n = 10): string {

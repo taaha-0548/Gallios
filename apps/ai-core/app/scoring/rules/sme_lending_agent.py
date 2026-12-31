@@ -45,6 +45,7 @@ Segment thresholds (based on combined score):
 
 from typing import Dict, Any
 from app.config.emi import estimate_emi
+from app.config.sbp_limits import SBP_LIMITS
 
 W_DBR        = 0.30
 W_BUREAU     = 0.20
@@ -96,7 +97,7 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
 
     banking_rollup = aggregated_data.get("banking", {}).get("rollup", {})
     monthly_inflow = banking_rollup.get("monthlyDebtService", 0)   # re-used as debt proxy
-    banking_insts  = aggregated_data.get("banking", {}).get("institutions", [])
+    banking_insts  = [i for i in aggregated_data.get("banking", {}).get("institutions", []) if i.get("holderStatus", {}).get("sharingAllowed")]  # consented only
     bank_f         = banking_insts[0].get("features", {}) if banking_insts else {}
     accounts       = bank_f.get("accounts", [{}])
     avg_monthly_inflow  = accounts[0].get("avgMonthlyInflow", 0) if accounts else 0
@@ -274,6 +275,15 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
         flags.append("high_director_bureau_utilization")
     if banking_months < 24:
         flags.append("short_business_banking_history")
+    # SBP SME Prudential Regulations: clean (personal-guarantee only) exposure is capped at PKR 50M, and per-party
+    # exposure at PKR 100M (micro/small) or 500M (medium). Security and enterprise size are not in the payload,
+    # so these are review flags for the lender, not declines.
+    if requested_amount > SBP_LIMITS["sme"]["clean_exposure_cap_pkr"]:
+        flags.append("amount_exceeds_sbp_sme_clean_cap")
+    if requested_amount > SBP_LIMITS["sme"]["per_party_limit_medium_pkr"]:
+        flags.append("amount_exceeds_sbp_sme_per_party_limit")
+    elif requested_amount > SBP_LIMITS["sme"]["per_party_limit_small_pkr"]:
+        flags.append("amount_exceeds_sbp_small_enterprise_limit")
 
     # -----------------------------------------------------------------------
     # 6. Combined segment — driven by the weaker of the two scores
@@ -291,6 +301,7 @@ def run_sme_lending_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
 
     return {
         "hybrid_score": {
+            "creditScore":          sme_credit_score,   # same key as every other agent, so audit logs never record null
             "smeCreditScore":       sme_credit_score,
             "businessHealthScore":  business_health_score,
             "debtBurdenRatio":      round(dbr, 3),

@@ -1,0 +1,11 @@
+\begin{table}[t]\centering\caption{Losslessness and per-institution gain from federation (federated GBDT AUC minus the institution's own model AUC, on that institution's test rows).}\label{tab:flgain}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}\toprule Task & max$|\Delta$PD$|$ & Better off & Mean & Best & Worst & Trees\\\midrule
+BNPL & 1.4e-07 & 2/3 & +0.002 & +0.004 & -0.000 & 47 \\
+Car & 5.0e-03 & 7/8 & +0.006 & +0.022 & -0.002 & 125 \\
+Home & 3.5e-07 & 3/4 & +0.003 & +0.009 & -0.002 & 53 \\
+SME & 2.6e-03 & 2/4 & -0.000 & +0.004 & -0.005 & 70 \\
+PK credit access & 1.4e-07 & 2/4 & -0.002 & +0.006 & -0.010 & 90 \\
+PK COD non-payment & 1.9e-02 & 6/6 & +0.017 & +0.044 & +0.010 & 397 \\
+PK order failure & 1.2e-02 & 5/6 & +0.005 & +0.015 & -0.007 & 400 \\
+\bottomrule\end{tabular}\end{table}

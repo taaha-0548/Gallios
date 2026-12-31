@@ -146,7 +146,7 @@ def run_home_loan_scoring(aggregated_data: Dict[str, Any]) -> Dict[str, Any]:
     # -----------------------------------------------------------------------
     # 2. Feature extraction
     # -----------------------------------------------------------------------
-    banking_insts  = aggregated_data.get("banking", {}).get("institutions", [])
+    banking_insts  = [i for i in aggregated_data.get("banking", {}).get("institutions", []) if i.get("holderStatus", {}).get("sharingAllowed")]  # consented only
     bank_f         = banking_insts[0].get("features", {}) if banking_insts else {}
     accounts       = bank_f.get("accounts", [{}])
     months_history = accounts[0].get("monthsOfHistory", 0) if accounts else 0

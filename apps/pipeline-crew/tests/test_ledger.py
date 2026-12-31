@@ -235,6 +235,24 @@ async def test_model_versions_are_registered_once_and_anchored(ledger_app):
     assert len(again) == 1
 
 
+async def test_federated_models_are_published_once_and_anchored(ledger_app):
+    client, container, chain = await ledger_app()
+    first = client.post("/internal/federated/sync", headers=AUTH).json()["published"]
+    assert len(first) == 1
+    assert client.post("/internal/federated/sync", headers=AUTH).json()["published"] == []  # idempotent
+    client.post("/internal/audit/ledger/anchor-now", headers=AUTH)
+    v = client.get(f"/internal/audit/verify/{first[0]}", headers=AUTH).json()
+    assert v["event_type"] == "FL_MODEL_PUBLISHED" and v["status"] == "verified"
+    view = client.get("/internal/federated", headers=AUTH).json()["models"]
+    assert view[0]["registration"]["event_id"] == first[0]
+
+    # a new federated run (new round-log root) is a new publication; an unverified round chain is refused
+    container.test_upstreams.federated["models"][0]["rounds_merkle_root"] = "e" * 64
+    container.test_upstreams.federated["models"].append({**container.test_upstreams.federated["models"][0], "task": "bnpl", "round_chain_verified": False})
+    again = client.post("/internal/federated/sync", headers=AUTH).json()["published"]
+    assert len(again) == 1
+
+
 # ---------------------------------------------------------------- automatic tamper alerts
 
 

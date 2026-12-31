@@ -1,0 +1,636 @@
+{
+ "use_case": "home_loan",
+ "feature_set": "research",
+ "features": [
+  "lc__funded_amnt",
+  "lc__installment",
+  "lc__home_ownership",
+  "lc__verification_status",
+  "lc__dti",
+  "lc__delinq_2yrs",
+  "lc__fico_range_low",
+  "lc__fico_range_high",
+  "lc__inq_last_6mths",
+  "lc__mths_since_last_delinq",
+  "lc__mths_since_last_record",
+  "lc__open_acc",
+  "lc__pub_rec",
+  "lc__revol_bal",
+  "lc__revol_util",
+  "lc__total_acc",
+  "lc__initial_list_status",
+  "lc__collections_12_mths_ex_med",
+  "lc__mths_since_last_major_derog",
+  "lc__application_type",
+  "lc__acc_now_delinq",
+  "lc__tot_coll_amt",
+  "lc__tot_cur_bal",
+  "lc__open_acc_6m",
+  "lc__open_act_il",
+  "lc__open_il_12m",
+  "lc__open_il_24m",
+  "lc__mths_since_rcnt_il",
+  "lc__total_bal_il",
+  "lc__il_util",
+  "lc__open_rv_12m",
+  "lc__open_rv_24m",
+  "lc__max_bal_bc",
+  "lc__all_util",
+  "lc__total_rev_hi_lim",
+  "lc__inq_fi",
+  "lc__total_cu_tl",
+  "lc__inq_last_12m",
+  "lc__acc_open_past_24mths",
+  "lc__avg_cur_bal",
+  "lc__bc_open_to_buy",
+  "lc__bc_util",
+  "lc__chargeoff_within_12_mths",
+  "lc__delinq_amnt",
+  "lc__mo_sin_old_il_acct",
+  "lc__mo_sin_old_rev_tl_op",
+  "lc__mo_sin_rcnt_rev_tl_op",
+  "lc__mo_sin_rcnt_tl",
+  "lc__mort_acc",
+  "lc__mths_since_recent_bc",
+  "lc__mths_since_recent_bc_dlq",
+  "lc__mths_since_recent_inq",
+  "lc__mths_since_recent_revol_delinq",
+  "lc__num_accts_ever_120_pd",
+  "lc__num_actv_bc_tl",
+  "lc__num_actv_rev_tl",
+  "lc__num_bc_sats",
+  "lc__num_bc_tl",
+  "lc__num_il_tl",
+  "lc__num_op_rev_tl",
+  "lc__num_rev_accts",
+  "lc__num_rev_tl_bal_gt_0",
+  "lc__num_sats",
+  "lc__num_tl_120dpd_2m",
+  "lc__num_tl_30dpd",
+  "lc__num_tl_90g_dpd_24m",
+  "lc__num_tl_op_past_12m",
+  "lc__pct_tl_nvr_dlq",
+  "lc__percent_bc_gt_75",
+  "lc__pub_rec_bankruptcies",
+  "lc__tax_liens",
+  "lc__tot_hi_cred_lim",
+  "lc__total_bal_ex_mort",
+  "lc__total_bc_limit",
+  "lc__total_il_high_credit_limit",
+  "loan_amount",
+  "loan_term_months",
+  "borrower_income",
+  "addr_state",
+  "fe_emp_length_years",
+  "fe_credit_history_years",
+  "fe_instalment_to_income",
+  "fe_loan_to_income",
+  "fe_revol_bal_to_income",
+  "fe_bal_ex_mort_to_income",
+  "fe_fico_mid"
+ ],
+ "n_features": 86,
+ "monotone_constraints": {},
+ "rows_train": 59573,
+ "rows_test": 14894,
+ "default_rate_train": 0.1790576267772313,
+ "default_rate_test": 0.17906539546125957,
+ "majority_baseline_accuracy": 0.8209346045387405,
+ "tuned": {
+  "xgboost": {
+   "max_depth": 8,
+   "min_child_weight": 30,
+   "learning_rate": 0.03,
+   "subsample": 0.7
+  },
+  "random_forest": {
+   "min_samples_leaf": 25
+  },
+  "logistic": {
+   "C": 0.05
+  }
+ },
+ "xgb_trees_final": 287,
+ "meta_coefficients": {
+  "logistic": 0.341988671962985,
+  "random_forest": 0.22222464541300294,
+  "xgboost": 0.5467225060155015
+ },
+ "meta_intercept": 0.16825693683326076,
+ "meta_kept": [
+  "logistic",
+  "random_forest",
+  "xgboost"
+ ],
+ "cv": {
+  "logistic": {
+   "roc_auc_mean": 0.7196491872208346,
+   "roc_auc_std": 0.007131451813488434
+  },
+  "random_forest": {
+   "roc_auc_mean": 0.7161431191219677,
+   "roc_auc_std": 0.0076718608309529635
+  },
+  "xgboost": {
+   "roc_auc_mean": 0.7262280256754245,
+   "roc_auc_std": 0.005785430894723799
+  },
+  "stacking": {
+   "roc_auc_mean": 0.7283366405637326,
+   "roc_auc_std": 0.006203387285509965
+  }
+ },
+ "test": {
+  "logistic": {
+   "roc_auc": 0.7237442420376279,
+   "auc_ci_low": 0.7134129042274292,
+   "auc_ci_high": 0.7340755798478266,
+   "gini": 0.44748848407525577,
+   "ks": 0.33596625440221867,
+   "pr_auc": 0.37299620016440416,
+   "brier": 0.13211577341869826,
+   "log_loss": 0.42100596998276285,
+   "ece": 0.008187603532120084,
+   "threshold": 0.16398909327042815,
+   "accuracy": 0.6326037330468645,
+   "balanced_accuracy": 0.6638034133031973,
+   "precision": 0.28766086298258897,
+   "recall": 0.7124109486314211,
+   "specificity": 0.6151958779749734,
+   "f1": 0.40983606557377056,
+   "tp": 1900,
+   "fp": 4705,
+   "fn": 767,
+   "tn": 7522,
+   "accuracy_max_threshold": 0.4993763542091526,
+   "accuracy_at_max": 0.8251644957701088
+  },
+  "random_forest": {
+   "roc_auc": 0.7187398888461916,
+   "auc_ci_low": 0.7084299455125921,
+   "auc_ci_high": 0.729049832179791,
+   "gini": 0.4374797776923831,
+   "ks": 0.31657798520666225,
+   "pr_auc": 0.36259119624037733,
+   "brier": 0.13396877567450752,
+   "log_loss": 0.42618647713032076,
+   "ece": 0.02204028793724274,
+   "threshold": 0.1891481645861535,
+   "accuracy": 0.6421377736001074,
+   "balanced_accuracy": 0.653779220592437,
+   "precision": 0.28685769169201214,
+   "recall": 0.6719160104986877,
+   "specificity": 0.6356424306861863,
+   "f1": 0.4020641687233565,
+   "tp": 1792,
+   "fp": 4455,
+   "fn": 875,
+   "tn": 7772,
+   "accuracy_max_threshold": 0.4103051387824826,
+   "accuracy_at_max": 0.8241573788102592
+  },
+  "xgboost": {
+   "roc_auc": 0.7324675065408269,
+   "auc_ci_low": 0.7223868107673734,
+   "auc_ci_high": 0.7425482023142804,
+   "gini": 0.46493501308165386,
+   "ks": 0.3379631013858607,
+   "pr_auc": 0.38175572426933835,
+   "brier": 0.13100375459033356,
+   "log_loss": 0.4167322360543801,
+   "ece": 0.007313345169566744,
+   "threshold": 0.1584683507680893,
+   "accuracy": 0.6264938901571102,
+   "balanced_accuracy": 0.6647728114299771,
+   "precision": 0.28579881656804734,
+   "recall": 0.7244094488188977,
+   "specificity": 0.6051361740410567,
+   "f1": 0.40988649623422085,
+   "tp": 1932,
+   "fp": 4828,
+   "fn": 735,
+   "tn": 7399,
+   "accuracy_max_threshold": 0.5668759942054749,
+   "accuracy_at_max": 0.8247616489861689
+  },
+  "stacking": {
+   "roc_auc": 0.7330595595890744,
+   "auc_ci_low": 0.7229629392059431,
+   "auc_ci_high": 0.7431561799722057,
+   "gini": 0.46611911917814886,
+   "ks": 0.33627821957766846,
+   "pr_auc": 0.3855942182861715,
+   "brier": 0.13080464399492783,
+   "log_loss": 0.4162589321511933,
+   "ece": 0.00491829836781763,
+   "threshold": 0.16565584350888896,
+   "accuracy": 0.6335437088760575,
+   "balanced_accuracy": 0.666134918299194,
+   "precision": 0.2890400604686319,
+   "recall": 0.7169103862017248,
+   "specificity": 0.6153594503966632,
+   "f1": 0.4119801766860591,
+   "tp": 1912,
+   "fp": 4703,
+   "fn": 755,
+   "tn": 7524,
+   "accuracy_max_threshold": 0.5434846203753089,
+   "accuracy_at_max": 0.8261044715993018
+  },
+  "soft_voting": {
+   "roc_auc": 0.7318789494161025,
+   "auc_ci_low": 0.7217585332170837,
+   "auc_ci_high": 0.7419993656151214,
+   "gini": 0.4637578988322051,
+   "ks": 0.337919402341821,
+   "pr_auc": 0.38461137665809064,
+   "brier": 0.13124977544308844,
+   "log_loss": 0.41797621801605844,
+   "ece": 0.013840031210692966,
+   "threshold": 0.16189894048557785,
+   "accuracy": 0.6120585470659325,
+   "balanced_accuracy": 0.6659484690446245,
+   "precision": 0.28125439459991564,
+   "recall": 0.7499062617172854,
+   "specificity": 0.5819906763719637,
+   "f1": 0.40908161178155045,
+   "tp": 2000,
+   "fp": 5111,
+   "fn": 667,
+   "tn": 7116
+  }
+ },
+ "delong_stack_vs_base": {
+  "logistic": {
+   "auc_diff": 0.009315317551446545,
+   "p_value": 4.524683926046714e-09
+  },
+  "random_forest": {
+   "auc_diff": 0.014319670742882873,
+   "p_value": 2.7787997309948094e-15
+  },
+  "xgboost": {
+   "auc_diff": 0.0005920530482474984,
+   "p_value": 0.531517286377216
+  }
+ },
+ "importance": {
+  "lc__funded_amnt": {
+   "shap_mean_abs": 0.016858601942658424,
+   "rf_impurity": 0.023331287820361542
+  },
+  "lc__installment": {
+   "shap_mean_abs": 0.04715258628129959,
+   "rf_impurity": 0.023819959777063252
+  },
+  "lc__home_ownership": {
+   "shap_mean_abs": 0.017448434606194496,
+   "rf_impurity": 0.003184333987690712
+  },
+  "lc__verification_status": {
+   "shap_mean_abs": 0.015054931864142418,
+   "rf_impurity": 0.006695024773268616
+  },
+  "lc__dti": {
+   "shap_mean_abs": 0.10874208807945251,
+   "rf_impurity": 0.03033232314268081
+  },
+  "lc__delinq_2yrs": {
+   "shap_mean_abs": 0.013490269891917706,
+   "rf_impurity": 0.002805460649986762
+  },
+  "lc__fico_range_low": {
+   "shap_mean_abs": 0.14782020449638367,
+   "rf_impurity": 0.02601129572047601
+  },
+  "lc__fico_range_high": {
+   "shap_mean_abs": 0.04741482436656952,
+   "rf_impurity": 0.02681084994265257
+  },
+  "lc__inq_last_6mths": {
+   "shap_mean_abs": 0.04899193346500397,
+   "rf_impurity": 0.007216560672026841
+  },
+  "lc__mths_since_last_delinq": {
+   "shap_mean_abs": 0.056151073426008224,
+   "rf_impurity": 0.008984124528351515
+  },
+  "lc__mths_since_last_record": {
+   "shap_mean_abs": 0.018581265583634377,
+   "rf_impurity": 0.0027757149729692194
+  },
+  "lc__open_acc": {
+   "shap_mean_abs": 0.009232097305357456,
+   "rf_impurity": 0.008378506693358722
+  },
+  "lc__pub_rec": {
+   "shap_mean_abs": 0.0007118293433450162,
+   "rf_impurity": 0.0014321684021773686
+  },
+  "lc__revol_bal": {
+   "shap_mean_abs": 0.014431513845920563,
+   "rf_impurity": 0.015712299656393227
+  },
+  "lc__revol_util": {
+   "shap_mean_abs": 0.04740741848945618,
+   "rf_impurity": 0.019756056829135903
+  },
+  "lc__total_acc": {
+   "shap_mean_abs": 0.04778618365526199,
+   "rf_impurity": 0.012019549942318311
+  },
+  "lc__initial_list_status": {
+   "shap_mean_abs": 0.0061430917121469975,
+   "rf_impurity": 0.0020969083082359214
+  },
+  "lc__collections_12_mths_ex_med": {
+   "shap_mean_abs": 0.002381496597081423,
+   "rf_impurity": 4.892545481955287e-05
+  },
+  "lc__mths_since_last_major_derog": {
+   "shap_mean_abs": 0.019868740811944008,
+   "rf_impurity": 0.005016353013697302
+  },
+  "lc__application_type": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "lc__acc_now_delinq": {
+   "shap_mean_abs": 0.00014263743651099503,
+   "rf_impurity": 0.0
+  },
+  "lc__tot_coll_amt": {
+   "shap_mean_abs": 0.007314273621886969,
+   "rf_impurity": 0.0025524993010233483
+  },
+  "lc__tot_cur_bal": {
+   "shap_mean_abs": 0.010107176378369331,
+   "rf_impurity": 0.018121306087928737
+  },
+  "lc__open_acc_6m": {
+   "shap_mean_abs": 0.004177064169198275,
+   "rf_impurity": 0.0018832267525010233
+  },
+  "lc__open_act_il": {
+   "shap_mean_abs": 0.005155083257704973,
+   "rf_impurity": 0.001792964086521603
+  },
+  "lc__open_il_12m": {
+   "shap_mean_abs": 0.0015476258704438806,
+   "rf_impurity": 0.0012487927076004616
+  },
+  "lc__open_il_24m": {
+   "shap_mean_abs": 0.0034842549357563257,
+   "rf_impurity": 0.0020709080256896754
+  },
+  "lc__mths_since_rcnt_il": {
+   "shap_mean_abs": 0.007593104150146246,
+   "rf_impurity": 0.003767890424112488
+  },
+  "lc__total_bal_il": {
+   "shap_mean_abs": 0.009930627420544624,
+   "rf_impurity": 0.004805728202823221
+  },
+  "lc__il_util": {
+   "shap_mean_abs": 0.00618768623098731,
+   "rf_impurity": 0.004389706231095145
+  },
+  "lc__open_rv_12m": {
+   "shap_mean_abs": 0.002025165595114231,
+   "rf_impurity": 0.0026140039733196976
+  },
+  "lc__open_rv_24m": {
+   "shap_mean_abs": 0.012879636138677597,
+   "rf_impurity": 0.005048238467588954
+  },
+  "lc__max_bal_bc": {
+   "shap_mean_abs": 0.025104869157075882,
+   "rf_impurity": 0.005691169864222049
+  },
+  "lc__all_util": {
+   "shap_mean_abs": 0.02705349773168564,
+   "rf_impurity": 0.006801213522208115
+  },
+  "lc__total_rev_hi_lim": {
+   "shap_mean_abs": 0.053497400134801865,
+   "rf_impurity": 0.019468648599699136
+  },
+  "lc__inq_fi": {
+   "shap_mean_abs": 0.009022924117743969,
+   "rf_impurity": 0.0024115570654520877
+  },
+  "lc__total_cu_tl": {
+   "shap_mean_abs": 0.012206400744616985,
+   "rf_impurity": 0.0011345009495115203
+  },
+  "lc__inq_last_12m": {
+   "shap_mean_abs": 0.017743252217769623,
+   "rf_impurity": 0.004093773160020002
+  },
+  "lc__acc_open_past_24mths": {
+   "shap_mean_abs": 0.10478716343641281,
+   "rf_impurity": 0.018601502787916804
+  },
+  "lc__avg_cur_bal": {
+   "shap_mean_abs": 0.04265744611620903,
+   "rf_impurity": 0.022349024699370893
+  },
+  "lc__bc_open_to_buy": {
+   "shap_mean_abs": 0.0560000017285347,
+   "rf_impurity": 0.024411005310324033
+  },
+  "lc__bc_util": {
+   "shap_mean_abs": 0.018555600196123123,
+   "rf_impurity": 0.016587100077857235
+  },
+  "lc__chargeoff_within_12_mths": {
+   "shap_mean_abs": 0.00017545267473906279,
+   "rf_impurity": 0.0
+  },
+  "lc__delinq_amnt": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "lc__mo_sin_old_il_acct": {
+   "shap_mean_abs": 0.01521558128297329,
+   "rf_impurity": 0.013664924963548476
+  },
+  "lc__mo_sin_old_rev_tl_op": {
+   "shap_mean_abs": 0.07610397785902023,
+   "rf_impurity": 0.026490395792683398
+  },
+  "lc__mo_sin_rcnt_rev_tl_op": {
+   "shap_mean_abs": 0.031997356563806534,
+   "rf_impurity": 0.009709452720085998
+  },
+  "lc__mo_sin_rcnt_tl": {
+   "shap_mean_abs": 0.03857944905757904,
+   "rf_impurity": 0.01033681730822448
+  },
+  "lc__mort_acc": {
+   "shap_mean_abs": 0.07425043731927872,
+   "rf_impurity": 0.014054063509071688
+  },
+  "lc__mths_since_recent_bc": {
+   "shap_mean_abs": 0.05149397626519203,
+   "rf_impurity": 0.013568356894376594
+  },
+  "lc__mths_since_recent_bc_dlq": {
+   "shap_mean_abs": 0.007783140987157822,
+   "rf_impurity": 0.003336917871248806
+  },
+  "lc__mths_since_recent_inq": {
+   "shap_mean_abs": 0.06048574671149254,
+   "rf_impurity": 0.011254961854007612
+  },
+  "lc__mths_since_recent_revol_delinq": {
+   "shap_mean_abs": 0.01068305317312479,
+   "rf_impurity": 0.004843076742890831
+  },
+  "lc__num_accts_ever_120_pd": {
+   "shap_mean_abs": 0.0031412059906870127,
+   "rf_impurity": 0.002002495861965434
+  },
+  "lc__num_actv_bc_tl": {
+   "shap_mean_abs": 0.027484195306897163,
+   "rf_impurity": 0.006452060543452268
+  },
+  "lc__num_actv_rev_tl": {
+   "shap_mean_abs": 0.03203124552965164,
+   "rf_impurity": 0.009946841075802052
+  },
+  "lc__num_bc_sats": {
+   "shap_mean_abs": 0.02527702786028385,
+   "rf_impurity": 0.005705606158123236
+  },
+  "lc__num_bc_tl": {
+   "shap_mean_abs": 0.011099398136138916,
+   "rf_impurity": 0.00758936559666716
+  },
+  "lc__num_il_tl": {
+   "shap_mean_abs": 0.02259434200823307,
+   "rf_impurity": 0.008831413462683879
+  },
+  "lc__num_op_rev_tl": {
+   "shap_mean_abs": 0.010552487336099148,
+   "rf_impurity": 0.007595930337327751
+  },
+  "lc__num_rev_accts": {
+   "shap_mean_abs": 0.023115791380405426,
+   "rf_impurity": 0.009378130252806817
+  },
+  "lc__num_rev_tl_bal_gt_0": {
+   "shap_mean_abs": 0.031739242374897,
+   "rf_impurity": 0.009703779026513584
+  },
+  "lc__num_sats": {
+   "shap_mean_abs": 0.012145021930336952,
+   "rf_impurity": 0.008438706814364955
+  },
+  "lc__num_tl_120dpd_2m": {
+   "shap_mean_abs": 0.00018589867977425456,
+   "rf_impurity": 0.0
+  },
+  "lc__num_tl_30dpd": {
+   "shap_mean_abs": 0.0,
+   "rf_impurity": 0.0
+  },
+  "lc__num_tl_90g_dpd_24m": {
+   "shap_mean_abs": 0.00032288854708895087,
+   "rf_impurity": 0.000473733751480165
+  },
+  "lc__num_tl_op_past_12m": {
+   "shap_mean_abs": 0.04091017320752144,
+   "rf_impurity": 0.011505831333483667
+  },
+  "lc__pct_tl_nvr_dlq": {
+   "shap_mean_abs": 0.035812925547361374,
+   "rf_impurity": 0.009391594405337328
+  },
+  "lc__percent_bc_gt_75": {
+   "shap_mean_abs": 0.04629480093717575,
+   "rf_impurity": 0.011061497192830935
+  },
+  "lc__pub_rec_bankruptcies": {
+   "shap_mean_abs": 0.008527370169758797,
+   "rf_impurity": 0.0011144895936291673
+  },
+  "lc__tax_liens": {
+   "shap_mean_abs": 0.00010384325287304819,
+   "rf_impurity": 0.00014145947729509687
+  },
+  "lc__tot_hi_cred_lim": {
+   "shap_mean_abs": 0.04467933624982834,
+   "rf_impurity": 0.021370573044663603
+  },
+  "lc__total_bal_ex_mort": {
+   "shap_mean_abs": 0.018268747255206108,
+   "rf_impurity": 0.01494673143601378
+  },
+  "lc__total_bc_limit": {
+   "shap_mean_abs": 0.049920033663511276,
+   "rf_impurity": 0.018895040005208547
+  },
+  "lc__total_il_high_credit_limit": {
+   "shap_mean_abs": 0.018706651404500008,
+   "rf_impurity": 0.014684823141358865
+  },
+  "loan_amount": {
+   "shap_mean_abs": 0.011713653802871704,
+   "rf_impurity": 0.02134021533629328
+  },
+  "loan_term_months": {
+   "shap_mean_abs": 0.3193010985851288,
+   "rf_impurity": 0.059525044085615146
+  },
+  "borrower_income": {
+   "shap_mean_abs": 0.02331012301146984,
+   "rf_impurity": 0.018121686227488158
+  },
+  "addr_state": {
+   "shap_mean_abs": 0.11664051562547684,
+   "rf_impurity": 0.011904009408211189
+  },
+  "fe_emp_length_years": {
+   "shap_mean_abs": 0.04659495875239372,
+   "rf_impurity": 0.007716179681783151
+  },
+  "fe_credit_history_years": {
+   "shap_mean_abs": 0.029299261048436165,
+   "rf_impurity": 0.019434212833666722
+  },
+  "fe_instalment_to_income": {
+   "shap_mean_abs": 0.13185538351535797,
+   "rf_impurity": 0.04590462537902104
+  },
+  "fe_loan_to_income": {
+   "shap_mean_abs": 0.09376399964094162,
+   "rf_impurity": 0.04843471556107223
+  },
+  "fe_revol_bal_to_income": {
+   "shap_mean_abs": 0.0338313989341259,
+   "rf_impurity": 0.016405672699235832
+  },
+  "fe_bal_ex_mort_to_income": {
+   "shap_mean_abs": 0.018950050696730614,
+   "rf_impurity": 0.019049104992393626
+  },
+  "fe_fico_mid": {
+   "shap_mean_abs": 0.009883302263915539,
+   "rf_impurity": 0.027069973395293805
+  }
+ },
+ "out_of_time": {
+  "train": "issue_year < 2016",
+  "test": "issue_year = 2016",
+  "rows_train": 52083,
+  "rows_test": 22384,
+  "default_rate_test": 0.20389563974267333,
+  "roc_auc": {
+   "logistic": 0.7057749812862287,
+   "random_forest": 0.7094341752317213,
+   "xgboost": 0.7177126705756562,
+   "stacking": 0.7210827847075292
+  }
+ }
+}

@@ -1,0 +1,58 @@
+% Stacking classifier in five stages (full width, 18.2 cm). Weights shown are the fitted BNPL weights
+% (Table "Stack versus each base learner"): LR 0.09, RF 0.16, XGBoost 0.80.
+\definecolor{foldA}{RGB}{190,208,238}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\canvas{0}{0.38}{18.2}{-3.85}
+\stage{0.15}{0}{2.95}{-3.7}{cBlue}{1 \ Split}
+\stage{3.25}{0}{6.65}{-3.7}{cPurp}{2 \ Train on 4, predict 1}
+\stage{6.95}{0}{9.75}{-3.7}{cGold}{3 \ New table}
+\stage{10.05}{0}{13.75}{-3.7}{cTeal}{4 \ Learn weights}
+\stage{14.05}{0}{18.05}{-3.7}{cOran}{5 \ Score a new applicant}
+
+% 1 split
+\foreach \f in {1,...,5} {\ifnum\f=3 \def\fc{cOran!55}\else\def\fc{foldA}\fi
+   \filldraw[fill=\fc, draw=white, line width=1pt] (0.85,{-0.55-0.42*(\f-1)}) rectangle (2.25,{-0.97-0.42*(\f-1)});
+   \node[font=\ft, text=inkc] at (1.55,{-0.76-0.42*(\f-1)}) {part \f};}
+\node[note] at (1.55,-2.85) {training data cut into};
+\node[note] at (1.55,-3.1) {5 equal parts};
+
+% 2 train on 4 parts, predict the held-out part
+\foreach \m/\y in {LR/-0.85,RF/-1.5,XGBoost/-2.15} {\node[chip=cPurp, minimum width=1.35cm, minimum height=0.42cm] (m\m) at (4.95,\y) {\m};}
+\begin{scope}[on background layer]\fill[cPurpL, rounded corners=3pt] (4.05,-0.5) rectangle (5.85,-2.5);\end{scope}
+\draw[flow] (2.3,-0.95) -- node[note, above]{learn on 4} (4.05,-0.95);
+\draw[flow, draw=cOran] (2.3,-1.4) -- node[note, below, text=cOran]{predict 1} (4.05,-1.4);
+\node[note] at (4.95,-2.8) {repeat 5 times, so every row};
+\node[note] at (4.95,-3.05) {is predicted by models};
+\node[note] at (4.95,-3.3) {that never saw it};
+
+% 3 out-of-fold table
+\foreach \r in {0,...,4} {\foreach \c in {0,1,2} {\ifnum\r=2 \def\fc{cOran!45}\else\def\fc{white}\fi
+   \filldraw[fill=\fc, draw=cGold, line width=0.5pt] ({7.5+0.58*\c},{-0.8-0.36*\r}) rectangle ++(0.58,-0.36);}}
+\foreach \m/\c in {LR/0,RF/1,XGB/2} {\node[font=\ft, text=inkc] at ({7.79+0.58*\c},-0.62) {\m};}
+\draw[flow] (5.85,-1.5) -- (7.45,-1.5);
+\node[note] at (8.35,-2.85) {one column per model:};
+\node[note] at (8.35,-3.1) {its honest prediction};
+
+% 4 learn weights (fitted BNPL weights)
+\node[blk=cTeal, minimum width=3.2cm] (comb) at (11.9,-0.75) {Combiner\\{\ft logistic regression on the table}};
+\foreach \m/\w/\x in {LR/0.09/10.95,RF/0.16/11.9,XGB/0.80/12.85} {
+  \fill[cTeal] ({\x-0.25},-2.55) rectangle ({\x+0.25},{-2.55+1.15*\w});
+  \node[font=\ft, text=inkc, anchor=south] at (\x,{-2.55+1.15*\w}) {\w};
+  \node[font=\ft, text=inkc] at (\x,-2.72) {\m};}
+\draw[muted, line width=0.4pt] (10.55,-2.55) -- (13.25,-2.55);
+\node[note] at (11.9,-3.05) {weights learned for BNPL;};
+\node[note] at (11.9,-3.3) {a negative weight drops the model};
+\draw[flow] (9.3,-0.75) -- (comb.west);
+
+% 5 score a new applicant
+\pic at (14.55,-1.5) {person=cOran};
+\foreach \m/\y in {LR/-0.85,RF/-1.5,XGB/-2.15} {\node[chip=cPurp, minimum width=0.95cm, minimum height=0.4cm] (n\m) at (15.65,\y) {\m};
+  \draw[flow] (14.8,-1.5) -- (n\m.west);}
+\node[circle, draw=cTeal, fill=white, line width=0.8pt, minimum size=0.6cm, font=\fs] (sum) at (16.75,-1.5) {$\Sigma$};
+\foreach \m in {LR,RF,XGB} {\draw[flow] (n\m.east) -- (sum);}
+\pic[scale=1.6] at (17.55,-1.55) {gauge};
+\draw[flow] (sum) -- (17.2,-1.5);
+\node[note] at (16.05,-2.85) {weighted vote of the three models};
+\node[note] at (16.05,-3.1) {gives the chance of default};
+\draw[flow] (comb.east) -| node[note, pos=0.25, above]{weights} (sum.north);
+\end{tikzpicture}

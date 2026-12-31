@@ -1,0 +1,130 @@
+% Logical entity-relationship diagram of the cleaned Pakistani dataset (data/pakistan).
+% Keys were verified on the cleaned files (unique primary keys, every foreign key resolves).
+% Needs: tikz with libraries shapes.multipart, positioning, fit, arrows.meta, calc; pk_macros.tex and pr_macros.tex.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  ent/.style={rectangle split, rectangle split parts=2, draw=black!65, line width=0.5pt, rounded corners=1.5pt,
+              text width=#1, align=left, inner sep=2.4pt, rectangle split part fill={black!10,white}},
+  rel/.style={draw=black!65, line width=0.55pt},
+  card/.style={font=\scriptsize\bfseries, fill=white, inner sep=0.6pt},
+  lab/.style={font=\tiny\itshape, text=black!70, fill=white, inner sep=0.8pt, align=center},
+  grp/.style={draw=black!45, dashed, rounded corners=3pt, inner sep=5pt},
+  glab/.style={font=\scriptsize\bfseries, text=black!75, fill=white, inner sep=1.5pt},
+]
+% ================================================================ household survey (top row)
+\node[ent=3.8cm] (psu) at (0,0) {%
+  \textbf{PSU}\hfill sampling unit
+  \nodepart{two}
+  \underline{\texttt{prcode}} \textsf{PK}\\
+  \texttt{weight} (one per PSU)\\
+  \textit{2,153 PSUs}};
+\node[ent=7.4cm, right=1.3cm of psu.north east, anchor=north west] (hh) {%
+  \textbf{HOUSEHOLD}\hfill\texttt{pk\_hies\_household\_finance.csv}
+  \nodepart{two}
+  \underline{\texttt{hhcode}} \textsf{PK}\quad \textit{\texttt{prcode}} \textsf{FK}\\
+  \textbf{Survey design:} \texttt{province}, \texttt{region}, \texttt{survey\_quarter}, \texttt{interview\_date}, \texttt{weight}, \texttt{section\_9b\_reported}\\
+  \textbf{Demographics:} \texttt{household\_size}, \texttt{head\_sex}, \texttt{head\_age}\\
+  \textbf{Earnings (PKR/yr):} \texttt{cash\_earnings\_annual\_pkr} and 3 components\\
+  \textbf{Savings and assets (PKR):} savings, gold, securities, provident fund (13 fields)\\
+  \textbf{Debt (PKR):} \texttt{loans\_outstanding\_pkr}, \texttt{loans\_borrowed\_}/\texttt{repaid\_last\_year\_pkr}, \texttt{loan\_profit\_paid\_last\_year\_pkr}, \texttt{loan\_purpose}, money lent (3 fields)\\
+  \textbf{Derived:} \texttt{has\_outstanding\_loan}, \texttt{borrowed\_last\_year}, \texttt{debt\_to\_annual\_earnings}\\
+  \textit{\pkHiesHh{} households, 39 fields}};
+\draw[rel] (psu.east |- hh.north west) ++(0,-0.45) coordinate (a1) -- (a1 -| hh.west)
+  node[card, pos=0.1, above] {1} node[card, pos=0.9, above] {N} node[lab, midway, below] {contains};
+\node[grp, fit=(psu)(hh)] (gH) {};
+\node[glab, anchor=west] at ($(gH.north west)+(0.25,0)$) {PBS HIES 2024--25 \cite{pbshies2025}};
+
+% ================================================================ e-commerce (middle row)
+\node[ent=3.8cm, below=0.75cm of gH.south west, anchor=north west, xshift=5pt] (cust) {%
+  \textbf{CUSTOMER}\hfill derived
+  \nodepart{two}
+  \underline{\texttt{customer\_id}} \textsf{PK}\\
+  \texttt{first\_}/\texttt{last\_order\_date}\\
+  \texttt{n\_orders}, \texttt{n\_lines}, \texttt{n\_categories}\\
+  \texttt{gross\_value\_pkr}\\
+  \texttt{completed\_}, \texttt{cancelled\_}, \texttt{refunded\_share}\\
+  \texttt{cod\_share}, \texttt{wallet\_or\_voucher\_share}\\
+  \textit{\pkEcomCustomers{} customers, 12 fields}};
+\node[ent=7.4cm, right=1.3cm of cust.north east, anchor=north west] (line) {%
+  \textbf{ORDER LINE}\hfill\texttt{pk\_ecommerce\_orders\_clean.csv}
+  \nodepart{two}
+  \underline{\texttt{item\_id}} \textsf{PK}\quad \texttt{order\_id}\quad \textit{\texttt{customer\_id}} \textsf{FK}\\
+  \texttt{order\_date}, \texttt{customer\_since}, \texttt{fiscal\_year}\\
+  \texttt{status\_original} $\rightarrow$ \texttt{status\_group}\\
+  \texttt{payment\_method} $\rightarrow$ \texttt{payment\_group}\\
+  \texttt{category}, \texttt{price\_pkr}, \texttt{qty\_ordered}, \texttt{grand\_total\_pkr}, \texttt{discount\_amount\_pkr}\\
+  \texttt{dq\_possible\_duplicate}\\
+  \textit{\pkEcomRows{} lines in 408,776 orders, 16 fields}};
+\draw[rel] (cust.east |- line.north west) ++(0,-0.45) coordinate (b1) -- (b1 -| line.west)
+  node[card, pos=0.1, above] {1} node[card, pos=0.9, above] {N} node[lab, midway, below] {places};
+\node[grp, fit=(cust)(line)] (gE) {};
+\node[glab, anchor=west] at ($(gE.north west)+(0.25,0)$) {PK e-commerce 2016--18 \cite{pkecommerce}};
+
+% ================================================================ SBP aggregates (bottom row)
+\node[ent=3.8cm, below=0.75cm of gE.south west, anchor=north west, xshift=5pt] (sme) {%
+  \textbf{SME FINANCE}\hfill quarterly
+  \nodepart{two}
+  \textsf{PK}: \underline{\texttt{table}}, \underline{\texttt{item}}, \underline{\texttt{period\_end}}\\
+  \texttt{value}, \texttt{unit}\\
+  \textit{66 rows}};
+\node[ent=7.4cm, right=1.3cm of sme.north east, anchor=north west] (seg) {%
+  \textbf{SEGMENT NPL}\hfill\texttt{pk\_sbp\_segment\_npl\_quarterly.csv}
+  \nodepart{two}
+  \textsf{PK}: \underline{\texttt{institutions}}, \underline{\texttt{table}}, \underline{\texttt{segment}}, \underline{\texttt{subsegment}}, \underline{\texttt{period\_end}}\\
+  \texttt{advances\_pkr\_mn}, \texttt{npl\_pkr\_mn}\\
+  \texttt{infection\_ratio\_pct}, \texttt{infection\_ratio\_recomputed\_pct}, \texttt{ratio\_consistent}\\
+  \textit{\texttt{gallios\_use\_case}} \textsf{FK} (blank if no Gallios product)\\
+  \textit{251 rows, banks and MFBs, Jun-25 to Jun-26}};
+\node[ent=3.8cm, below=0.5cm of sme.south west, anchor=north west] (cred) {%
+  \textbf{CREDIT BY BORROWER}\hfill mon.
+  \nodepart{two}
+  \textsf{PK}: \underline{\texttt{month}}, \underline{\texttt{category}},\\ \underline{\texttt{subcategory}}\\
+  \texttt{outstanding\_pkr\_mn}, \texttt{revision\_flag}\\
+  \textit{2,848 rows, Jun-19 to Oct-26}};
+\node[grp, fit=(sme)(seg)(cred)] (gS) {};
+\node[glab, anchor=west] at ($(gS.north west)+(0.25,0)$) {SBP statistics \cite{sbpqc2026,sbpsme2026,sbpcredit}};
+
+% ================================================================ right column
+\node[ent=3.9cm, right=1.9cm of gH.north east, anchor=north west] (src) {%
+  \textbf{SOURCE}\hfill\texttt{pakistan\_inventory.csv}
+  \nodepart{two}
+  \underline{\texttt{source\_id}} \textsf{PK}\\
+  \texttt{source\_name}, \texttt{publisher}\\
+  \texttt{original\_url}, \texttt{licence}, \texttt{period}\\
+  \texttt{status}, \texttt{status\_reason}\\
+  \texttt{pakistan\_package\_files}\\
+  \textit{\pkSources{} sources, \prSourcesCollected{} collected}};
+\node[ent=3.9cm, below=0.75cm of src] (prov) {%
+  \textbf{PROVENANCE}\hfill\texttt{<id>.json}
+  \nodepart{two}
+  \underline{\textit{\texttt{source\_id}}} \textsf{PK, FK}\\
+  per raw file: \texttt{url}, \texttt{retrieved\_at\_utc}, \texttt{bytes}, \texttt{sha256}\\
+  \textit{\prProvFiles{} raw files}};
+\node[ent=3.9cm, anchor=west] (uc) at ($(seg.east -| prov.west)+(0,0.6)$) {%
+  \textbf{GALLIOS USE CASE}
+  \nodepart{two}
+  \underline{\texttt{use\_case}} \textsf{PK}\\
+  \texttt{bnpl}, \texttt{car\_loan}, \texttt{home\_loan}, \texttt{sme\_lending}\\
+  \textit{loan datasets in \texttt{data/consolidated/}}};
+\node[ent=3.9cm, below=0.5cm of uc, rectangle split part fill={black!4,white}] (dict) {%
+  \textbf{DATA DICTIONARY}
+  \nodepart{two}
+  \textsf{PK}: \underline{\texttt{file}}, \underline{\texttt{field}}\\
+  \texttt{description}, \texttt{type}, \texttt{fill\_pct}, \texttt{min}, \texttt{max}\\
+  \textit{\prFields{} fields in \prFiles{} files}};
+
+% ---------------------------------------------------------------- relationships
+\draw[rel] (src.south) -- (prov.north) node[card, pos=0.15, right] {1} node[card, pos=0.85, right] {1..*} node[lab, midway, left] {documented by};
+\coordinate (bus) at ($(gH.east)!0.5!(src.west -| prov.west)$);
+\draw[rel] (src.west) -- (src.west -| bus) node[card, pos=0.3, above] {1};
+\coordinate (sIn) at ($(gS.north east)!0.1!(gS.south east)$);
+\draw[rel] (bus |- src.west) -- (bus |- sIn);
+\foreach \g in {gH, gE} { \draw[rel, -{Latex[length=1.6mm]}] (bus |- \g.east) -- (\g.east); }
+\draw[rel, -{Latex[length=1.6mm]}] (bus |- sIn) -- (sIn);
+\node[lab, rotate=90, anchor=south] at ($(bus |- gE.east)+(0.0,0.9)$) {supplies (1 : N files)};
+\draw[rel] (uc.west -| gS.east) -- (uc.west) node[card, pos=0.12, above] {N} node[card, pos=0.85, above] {0..1} node[lab, pos=0.5, below] {benchmarks};
+
+% ---------------------------------------------------------------- note on linkage
+\node[font=\scriptsize\itshape, text=black!70, align=left, text width=7.6cm, anchor=north west]
+  at ($(cred.south west)+(0,-0.25)$) {No key links the three groups: they describe different units (households, online customers, bank portfolios), periods and populations, so no record linkage between them is possible. No entity holds a loan repayment outcome.};
+\end{tikzpicture}

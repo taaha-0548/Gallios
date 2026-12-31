@@ -212,7 +212,7 @@ See `.env.example` for `HTTP_LOG_MAX_BODY_CHARS` and `HTTP_LOG_SKIP_PATHS`.
 apps/
   platform-core/       # NestJS — Public Gateway, Auth JWT, Aggregation, Redis Cache, AI Core Client
   connector-stubs/     # NestJS — Adapter: /v1/fetch → provider POST /api/export
-  ai-core/             # FastAPI + LangGraph — AI risk engine + Groq explainability
+  ai-core/             # FastAPI + LangGraph — AI risk engine (stacked models, federated learning) + Groq explainability
   pipeline-crew/       # FastAPI + CrewAI Flow — platform-core agent pipeline (consent … audit) + ledger anchoring
 contracts/             # Foundry project — AuditLedger.sol (blockchain audit ledger), tests, deploy script
   gallio-web/          # Next.js — Commercial Credit Portal & Underwriting Dashboard (:3030)
@@ -234,6 +234,70 @@ mock/                  # Synthetic population generators + Postgres loader
 
 ---
 
+## 🧠 Credit Models, Datasets & Federated Learning
+
+### Datasets
+No public Pakistani source has borrower-level loan outcomes, so each product is trained on **one real published loan
+book** (never pooled); the Pakistani data sets are used for Pakistani-only models and calibration. Datasets live under
+`data/` (git-ignored; Git LFS) and are rebuilt by the scripts below.
+
+| Product / task | Source | Rows | Default (label) rate |
+|---|---|---|---|
+| BNPL | Home Credit (consumer loans + bureau/instalment history) | 307,511 | 8.1% |
+| Car loan | L&T vehicle loans (India) | 233,154 | 21.7% |
+| Home loan | LendingClub home-purpose loans 2007–2016 (US) | 74,467 | 17.9% |
+| SME | SBA 7(a) loans FY2010–2016 (US) | 309,234 | 7.3% |
+| PK credit access | PBS HIES 2024-25 households (label: owes a loan) | 30,108 | 17.5% |
+| PK COD non-payment | Pakistani e-commerce COD orders (cancelled/refunded) | 182,187 | 31.6% |
+| PK order failure | Pakistani e-commerce, all orders | 407,460 | 49.5% |
+
+Model-ready files: `data/model_ready/` (loan books, `scripts/model_v2/build_model_datasets.py`) and
+`data/model_ready_pk/` (Pakistani tasks, `scripts/model_pk/`). Each product has a **research** feature set (every
+origination-time field) and a **deployable** set (unit-free fields the consented connector payload can supply).
+
+### Final (live) models: `apps/ai-core/app/models/`
+One **GalliosStack** per product (`app/ml/stack.py`): logistic regression + random forest + XGBoost, trained on 5-fold
+out-of-fold predictions and combined by a logistic meta-learner with non-negative weights. Risk features are monotone in
+every learner (monotone RF/XGBoost, sign-constrained LR), so a riskier value can never lower the PD. Decisions use the
+hybrid rule: the rules scorecard (SBP limits) has the final say on declines, out-of-range inputs and strong rules/model
+disagreement. Every model file and its training data are hashed in `model_registry.json` and anchored on-chain.
+
+| Product | Live (deployable) test AUC | Research-set stack AUC |
+|---|---|---|
+| BNPL | 0.732 | 0.790 |
+| Car loan | 0.617 | 0.664 |
+| Home loan | 0.643 | 0.733 |
+| SME | 0.593 | 0.696 |
+
+Pakistani-only stacks (research features): credit access **0.813**, COD non-payment **0.687**, order failure **0.762**
+(test AUC). Accuracy is always reported next to the predict-nobody-defaults baseline, because defaults are rare.
+
+### Federated learning
+Lenders train one shared model without sharing customer rows: pairwise-mask secure aggregation, FedAvg/FedProx and
+DP-FedAvg logistic regression, and a **lossless federated histogram GBDT** that matches the pooled model's test AUC on
+all seven tasks. Every round is hash-chained and its Merkle root is published as an `FL_MODEL_PUBLISHED` audit event;
+the federated model runs in shadow mode on live requests. Code: `apps/ai-core/app/federated/`; details:
+[docs/FEDERATED_LEARNING_IMPLEMENTATION.md](docs/FEDERATED_LEARNING_IMPLEMENTATION.md).
+
+### Reproduce
+```bash
+bash apps/ai-core/models_v3/run_all.sh          # loan-book stacks (both feature sets) -> live models in app/models
+bash apps/ai-core/models_pk/run_pk.sh           # Pakistani-only models (raw + PCA)
+bash apps/ai-core/models_fl/run_fl.sh           # federated experiments (7 tasks)
+python -I apps/ai-core/scripts/register_models.py   # refresh model_registry.json
+bash docs/ieee_report/build.sh                  # regenerate every table/figure and compile the IEEE report
+```
+All runs are resumable and seeded (42). Prediction caches and intermediate models are not committed; the result JSONs
+(`models_v3/`, `models_pk/`, `models_fl/`) and federated round logs are.
+
+### Reports
+- **IEEE paper**: [docs/ieee_report/main.pdf](docs/ieee_report/main.pdf) (system design, agents, models, federated
+  learning, SBP alignment, glossary). Diagram style guide: `docs/ieee_report/skills/ieee-diagrams/SKILL.md`.
+- Engine overview and limitations: [docs/ML_CREDIT_SCORING_ENGINE.md](docs/ML_CREDIT_SCORING_ENGINE.md);
+  SBP rules: [docs/SBP_REGULATORY_ALIGNMENT.md](docs/SBP_REGULATORY_ALIGNMENT.md).
+
+---
+
 ## 📑 Core Documentation
 
 | Document | Purpose |
@@ -248,3 +312,7 @@ mock/                  # Synthetic population generators + Postgres loader
 | **[Agent Pipeline](docs/PIPELINE_AGENTS.md)** | CrewAI Flow agents, outcomes, idempotency, audit hash chain |
 | **[Observability](docs/OBSERVABILITY.md)** | One trace per application, JSON logs, metrics, dashboards, alerts |
 | **[Blockchain Ledger](docs/BLOCKCHAIN_LEDGER.md)** | On-chain Merkle anchoring of the audit trail, verify API, model registry |
+| **[ML Credit Scoring Engine](docs/ML_CREDIT_SCORING_ENGINE.md)** | Live models, datasets, hybrid decision rule, limitations |
+| **[Federated Learning](docs/FEDERATED_LEARNING_IMPLEMENTATION.md)** | How FL is implemented: secure aggregation, federated GBDT, round log, on-chain registration |
+| **[SBP Regulatory Alignment](docs/SBP_REGULATORY_ALIGNMENT.md)** | SBP/SECP limits enforced by the rules layer and their sources |
+| **[IEEE Report](docs/ieee_report/main.pdf)** | Full paper: system, agents, models, results, federated learning |

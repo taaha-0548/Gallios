@@ -1,0 +1,535 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% Based on the IEEE conference template (version as of 6/27/2024).
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{placeins}
+% let floats share pages with text (the defaults leave many float-only pages)
+\renewcommand{\topfraction}{0.92}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.85}\renewcommand{\dbltopfraction}{0.92}\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{topnumber}{4}\setcounter{dbltopnumber}{3}\setcounter{totalnumber}{6}
+\makeatletter\g@addto@macro{\UrlBreaks}{\do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j\do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t\do\u\do\v\do\w\do\x\do\y\do\z\do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J\do\K\do\L\do\M\do\N\do\O\do\P\do\Q\do\R\do\S\do\T\do\U\do\V\do\W\do\X\do\Y\do\Z\do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9}\makeatother % long URLs may break anywhere
+\usepackage[scaled=0.92]{helvet}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\graphicspath{{figures/}}
+\makeatletter\newcommand{\tabin}[1]{\@@input #1 }\makeatother % primitive input: expandable inside tabular
+\emergencystretch=2em
+
+% ---- experiment results (generated; see Reproducibility) -------------------------------------
+\input{tables/res_macros.tex}
+\input{tables/imb_macros.tex}
+\input{tables/pk_res_macros.tex}
+\input{tables/fl_macros.tex}
+\input{tables/pk_macros.tex}
+\input{tables/fallback_macros.tex}
+
+% ---- TikZ styles (shared by all diagrams) ---------------------------------------------------
+\input{figures/tikz_style.tex}
+
+\begin{document}
+
+\title{Agentic, Federated and Auditable Credit Scoring for Pakistani Open Finance: Machine-Learning Models, a Multi-Agent Pipeline and Regulator-Aligned Decisions}
+
+\author{\IEEEauthorblockN{Gallios Project Team}
+\IEEEauthorblockA{\textit{Final Year Project} \\
+\textit{Gallios open-finance credit platform}\\
+Pakistan \\
+}}
+
+\maketitle
+
+\begin{abstract}
+We present Gallios, an open-finance credit-scoring system for Pakistan that scores buy-now-pay-later (BNPL), car, home and SME loans from consented bank, bureau, telecom, wallet, utility and tax data. A pipeline of eight deterministic agents checks consent, data quality and compliance before any model runs; a LangGraph graph then combines a rules scorecard with a machine-learning model, and a language model only writes the explanation. Every step is recorded in a hash-chained audit trail anchored on a blockchain. We train logistic regression, random forest, XGBoost and a stacked ensemble, together with six further learners, on four real loan books with observed outcomes (924,366 loans). The stacked models reach test AUCs of \aucResBnplStacking{} (BNPL), \aucResCarStacking{} (car), \aucResHomeStacking{} (home) and \aucResSmeStacking{} (SME). Models trained only on data collected in Pakistan reach \pkAccessRawStacking{} AUC for household credit access and \pkCodRawStacking{} for cash-on-delivery non-payment, the closest observable analogue of BNPL default. With federated learning and secure aggregation, lenders train one shared model without sharing customer data; it reaches the same test AUC as a model trained on the pooled data. Decisions follow State Bank of Pakistan (SBP) prudential regulations, PDs are re-expressed at SBP portfolio risk levels, and the score is also shown on a FICO-style 300--850 scale.
+\end{abstract}
+
+\begin{IEEEkeywords}
+credit scoring, federated learning, secure aggregation, differential privacy, multi-agent systems, LangGraph, stacking, XGBoost, open finance, blockchain audit, State Bank of Pakistan
+\end{IEEEkeywords}
+
+% =============================================================================================
+\section{Introduction}
+Most adults in Pakistan have a thin or no credit file, while their bank, wallet, telecom and tax records hold strong signals of repayment capacity. Open finance lets a customer consent to share those records with a lender. Gallios turns consented records into a probability of default (PD), a score and an explained decision for four products, under the State Bank of Pakistan (SBP) prudential regulations.
+
+Three requirements shape the design. \emph{Accountability}: each decision must be reproducible and tamper-evident, and no model may see data without consent. \emph{Accuracy with honesty}: the models must be evaluated on real outcomes with uncertainty, and reported metrics must not be inflated by class imbalance. \emph{Privacy across institutions}: banks cannot pool their customers' data, yet a model trained on one bank's book generalises poorly to another's. Our contributions are:
+\begin{enumerate}
+\item an agentic credit pipeline of eight agents, $\mathcal{A}=\{a_1,\dots,a_8\}$, that checks consent, data quality and compliance before any model runs, followed by a LangGraph scoring graph that combines rules with machine learning (Sections~\ref{sec:system}--\ref{sec:agents});
+\item a comparison of ten learners, including a stacked ensemble, on four real loan books and on data collected in Pakistan, reported with confidence intervals and calibration (Sections~\ref{sec:data}--\ref{sec:results});
+\item federated training in which lenders build one shared model without sharing customer data, and which matches the accuracy of a model trained on pooled data (Sections~\ref{sec:fl}, \ref{sec:flres});
+\item decision rules aligned with SBP regulations, with PDs re-expressed at Pakistani risk levels (Section~\ref{sec:sbp}).
+\end{enumerate}
+
+% =============================================================================================
+\section{Related Work}
+Benchmarks of credit-scoring classifiers~\cite{lessmann2015} find that tree ensembles usually beat logistic regression (LR) in AUC, though often by small margins; LR and the weight-of-evidence (WoE) scorecard remain the interpretable industry baselines~\cite{siddiqi2006,hosmer2013}. Random forests~\cite{breiman2001}, gradient boosting~\cite{friedman2001,chen2016,ke2017lightgbm,prokhorenkova2018} and stacking~\cite{wolpert1992,breiman1996} are the standard ensembles; TreeSHAP~\cite{lundberg2017,lundberg2020} gives per-applicant reason codes. Federated learning (FL)~\cite{mcmahan2017,yang2019fl,kairouz2021} trains a shared model across data silos; FedProx~\cite{li2020fedprox} addresses heterogeneous clients, secure aggregation~\cite{bonawitz2017} hides individual updates, and DP-FedAvg~\cite{mcmahan2018dp} with R\'enyi accounting~\cite{mironov2017} bounds what a model reveals about a participant. SecureBoost~\cite{cheng2021secureboost} showed that gradient boosting can be federated losslessly. LLM-based agent frameworks~\cite{yao2023react} and graph orchestrators such as LangGraph~\cite{langgraph} and CrewAI~\cite{crewai} structure multi-step workflows; we use them with deterministic agents where regulation demands reproducibility, and confine the language model to explanations.
+
+% =============================================================================================
+\section{System Design}
+\label{sec:system}
+Fig.~\ref{fig:arch} follows one loan application through the system. \textbf{(1)~Apply.} The applicant applies on the web application and gives consent: which kinds of data the lender may read and for how long. \textbf{(2)~Agent pipeline.} An orchestrator runs a fixed sequence of agents that check the consent, collect the data, check its quality and compliance, and build the model inputs. \textbf{(3)~Scoring.} A LangGraph graph sends the case to the model for its product (BNPL, car, home or SME), combines the model with a rules scorecard and asks a language model to explain the result in plain words. \textbf{(4)~Decision.} The applicant receives a score, a probability of default (PD), the main reasons and an outcome. A glossary of all terms is given in Appendix~\ref{app:glossary}.
+
+Three services support this path (middle row of Fig.~\ref{fig:arch}). Eight \emph{data sources} (bank, credit bureau, telecom, wallet, utility, FBR tax, e-commerce, investment) answer only requests that carry a valid consent. The \emph{audit trail} stores a tamper-evident record of every step. \emph{Federated training} lets several lenders build a shared model without pooling their customers (Section~\ref{sec:fl}). The services are a Next.js web app, a NestJS platform service, a Python pipeline service (CrewAI Flow) and a FastAPI scoring service.
+
+\textbf{Observability.} Every service is instrumented with OpenTelemetry (bottom strip of Fig.~\ref{fig:arch}). An OpenTelemetry Collector receives traces and metrics and forwards traces to Grafana Tempo and metrics to Prometheus, which also scrapes the services directly; Grafana Alloy ships the containers' structured logs to Grafana Loki. One trace id follows each application through all services, so a slow or failed case can be followed from the web request to the agent step and the model call. Grafana shows four dashboards (pipeline health, model health, LLM use and audit), and Prometheus evaluates eight alert rules, among them high pipeline failure rate or latency, data-source errors, audit write failures, failed explanations, a low share of good-quality data, a ledger verification mismatch and a backlog of batches waiting to be anchored. Calls to the language model are additionally traced in Langfuse (prompt, cost and latency).
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/tikz_arch.tex}}
+\caption[System overview]{System overview. Top: the path of one application, from (1)~application and consent, through (2)~the agent pipeline and (3)~scoring, to (4)~the decision. Agents $a_1$ and $a_4$ (red) can stop a case before any model runs. Middle: the services that support the path. Bottom: the observability stack shared by all services.}
+\label{fig:arch}
+\end{figure*}
+
+% =============================================================================================
+\section{Agentic Pipeline}
+\label{sec:agents}
+\subsection{Agents}
+The pipeline is a set of eight agents,
+\begin{equation}
+\mathcal{A}=\{a_1,\dots,a_8\},
+\end{equation}
+with the roles: $a_1$ consent check, $a_2$ data collection, $a_3$ quality check, $a_4$ compliance check, $a_5$ feature building, $a_6$ routing to scoring, $a_7$ audit recording and $a_8$ applicant notification. Each agent receives the result of the previous one and returns its own result together with a status: \textsc{ok}, \textsc{halt} (stop the case) or \textsc{fail} (a technical error). The orchestrator runs the first six agents in order,
+\begin{equation}
+\text{pipeline}=a_6\circ a_5\circ a_4\circ a_3\circ a_2\circ a_1 ,
+\end{equation}
+where $\circ$ means ``then'' read from right to left: $a_1$ runs first. If any agent returns \textsc{halt} the remaining agents are skipped and the applicant is told why. A \textsc{fail}, such as a data source timing out, is retried a few times with growing waits before the case is marked as failed. After every step $a_7$ writes an audit record and $a_8$ updates the applicant's screen. The agents are deterministic programs registered with CrewAI~\cite{crewai}; no language model takes part in the decision.
+
+\textbf{What each agent checks.} $a_1$ allows a data source only if the consent is active, covers that kind of data and has not expired; every read uses up a one-time consent receipt. $a_2$ collects the allowed data; a source that is refused or unavailable is treated as missing, never as good. $a_3$ removes duplicates and measures how complete and plausible the data are; poor data send the case to manual review. $a_4$ checks sanctions lists, SBP and lender limits and repeated applications; a breach stops the case. $a_5$ turns the data into the model inputs (income estimates, debt payments, bureau summaries) and records a fingerprint of them, so that the exact inputs of any decision can be verified later.
+
+\subsection{LangGraph scoring graph}
+The scoring service is a LangGraph graph~\cite{langgraph}: a small set of steps (nodes) connected by arrows (edges), with a router that picks the next step. We write it as
+\begin{align}
+G&=(V,E,\rho),\nonumber\\
+V&=\{\textsc{start},v_{\text{bnpl}},v_{\text{car}},v_{\text{home}},v_{\text{sme}},v_{\text{xai}},\textsc{end}\}.
+\end{align}
+The router $\rho$ sends each case from \textsc{start} to the node of its product; every product node then passes to the explanation node $v_{\text{xai}}$ and on to \textsc{end}. The explanation node asks a language model to describe the score and its reasons in plain language; it cannot change the decision, and if it fails the decision is returned without the text.
+
+\subsection{Hybrid decision rule}
+Each product node has two scorers: a \emph{rules scorecard} written from lending policy, which contains the SBP hard limits, and the trained \emph{model}. Both place the applicant in a risk band (declined, high, medium, low). Fig.~\ref{fig:agents} shows how the node chooses: the rules decide whenever they decline, whenever the input looks unlike the training data (or the model fails), and whenever the two disagree by two bands or more; otherwise the model score is used. A model therefore never overrides a regulatory decline and never decides alone when it disagrees strongly with policy.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/tikz_agents.tex}}
+\caption{Hybrid decision rule inside each product node: the rules scorecard has the final say in the three cases on the right; otherwise the model score is used.}
+\label{fig:agents}
+\end{figure}
+
+\subsection{Audit trail}
+Every agent step produces a short event (identifiers, fingerprints and outcomes, never personal data). Events form a hash chain:
+\begin{equation}
+c_i=H\big(c_{i-1}\,\Vert\,H(e_i)\big),
+\end{equation}
+where $e_i$ is the $i$-th event, $H$ the SHA-256 hash function, $\Vert$ joins two values, and $c_i$ is the chain value after event $i$. Because each $c_i$ depends on all earlier events, changing any past event changes every later value (Fig.~\ref{fig:audit}). Periodically a batch of chain values is summarised by one Merkle-tree root~\cite{merkle1987} and written to the \texttt{AuditLedger} smart contract on an EVM blockchain~\cite{wood2014}. Anyone can then prove that a given event belongs to an anchored batch, and any mismatch raises an on-chain tamper alert. Registered models, including federated ones (Section~\ref{sec:fl}), are recorded in the same chain.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/tikz_audit.tex}}
+\caption{Audit trail. (1)~Each event's record includes the previous chain value, so editing one event changes all later values. (2)~Periodically the chain values are combined into one Merkle root. (3)~The root is stored by a smart contract, against which anyone can check a record.}
+\label{fig:audit}
+\end{figure}
+
+% =============================================================================================
+\section{Data}
+\label{sec:data}
+\subsection{Loan books with observed outcomes}
+No public Pakistani source contains borrower-level repayment outcomes, so each product is modelled on one real published loan book (sources are never pooled): \textbf{BNPL}, Home Credit~\cite{homecredit} (307,511 consumer loans, 8.1\% with payment difficulties), joined with 55 credit-history aggregates from its bureau, previous-application, instalment, POS and card tables; \textbf{car}, L\&T vehicle loans~\cite{lt2019} (233,154; 21.7\% first-EMI default); \textbf{home}, LendingClub home-purpose loans issued 2007--2016~\cite{lendingclub} (74,467; 17.9\% charged off); \textbf{SME}, SBA 7(a) loans approved in fiscal years 2010--2016~\cite{sbafoia,li2018sba} (309,234; 7.3\% charged off). Each product has a \emph{research} feature set (every origination-time field) and a \emph{deployable} set (unit-free fields that the consented Pakistani payload can supply, with monotone constraints). Identifiers, protected attributes, lender grades and post-origination fields are excluded. Rows are split 80/20, stratified, seed 42 (Fig.~\ref{fig:balance}).
+
+\subsection{Pakistani-only data}
+To train on data collected in Pakistan, we use three tasks with real Pakistani labels: \textbf{credit access}, the Household Integrated Economic Survey 2024--25~\cite{pbshies2025} (30,108 households; label: currently owes a loan; 17.5\%), with survey weights for population-representative evaluation; \textbf{COD non-payment}, cash-on-delivery orders of Pakistan's largest public e-commerce data set~\cite{pkecommerce} (182,187 orders; cancelled or refunded; 31.6\%), the observable analogue of BNPL default because goods are delivered before payment; and \textbf{order failure}, all 407,460 orders (49.5\%). Customer-history features use only strictly earlier orders, and the e-commerce test sets are out-of-time (latest 20\% of dates). None of these labels is a loan default; they measure credit participation and post-delivery non-payment. SBP's segment-wise infection ratios~\cite{sbpqc2026} supply Pakistani portfolio risk levels (Section~\ref{sec:sbp}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_class_balance}
+\caption{Class balance of the four loan-book training splits.}
+\label{fig:balance}
+\end{figure}
+
+% =============================================================================================
+\section{Methodology}
+\label{sec:method}
+Every model predicts the probability of default, $\hat p$, of an applicant from a vector of features $\mathbf{x}$; the label is $y=1$ for a default and $y=0$ otherwise.
+
+\subsection{Base learners}
+\textbf{Logistic regression (LR)} is the classical scorecard model,
+\begin{equation}
+\hat p=\sigma\big(\beta_0+\boldsymbol\beta^\top\mathbf{x}\big),\qquad \sigma(t)=\frac{1}{1+e^{-t}},
+\end{equation}
+where the weights $\boldsymbol\beta$ say how much each feature raises or lowers the risk and $\sigma$ turns the sum into a probability. Missing values are filled with the median (plus a flag), skewed features are normalised and categories are one-hot encoded; the weights are fitted by penalised maximum likelihood.
+
+\textbf{Random forest (RF)}~\cite{breiman2001} averages many decision trees, each grown on a random resample of the data, which makes it robust to noise.
+
+\textbf{XGBoost}~\cite{chen2016} adds small trees one at a time, each correcting the errors of the trees before it. For every row it uses the current error $g_i=\hat p_i-y_i$ and its curvature $h_i=\hat p_i(1-\hat p_i)$. A candidate split of a tree node into a left part $L$ and a right part $R$ is scored by
+\begin{equation}
+\mathrm{Gain}=\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda},
+\label{eq:gain}
+\end{equation}
+where $G$ and $H$ are the sums of $g_i$ and $h_i$ over the rows on each side and $\lambda$ is a small penalty that prevents over-fitting. Only these \emph{sums} are needed, which is what makes the federated version in Section~\ref{sec:fl} possible.
+
+\textbf{Further learners.} We also report a weight-of-evidence (WoE) scorecard~\cite{siddiqi2006}, the banking-standard LR on binned features, plus LightGBM~\cite{ke2017lightgbm}, CatBoost~\cite{prokhorenkova2018}, histogram gradient boosting, extra trees and a small neural network.
+
+\subsection{Stacking classifier}
+\label{sec:stack}
+Stacking~\cite{wolpert1992,breiman1996} combines LR, RF and XGBoost and learns how much to trust each one (Fig.~\ref{fig:stack}).
+
+\textbf{Honest predictions.} If the combiner learned from predictions on rows the models were trained on, it would trust the model that memorises best rather than the one that generalises best. We therefore split the training data into five parts. Each model is trained on four parts and predicts the fifth, and this is repeated so that every row is predicted once by models that never saw it (stages 1--3 in Fig.~\ref{fig:stack}). The result is a new table with one column per model.
+
+\textbf{The combiner (meta-learner)} is a logistic regression fitted on that table:
+\begin{equation}
+\hat p(\mathbf{x})=\sigma\Big(\alpha_0+\alpha_{\text{LR}}\,\ell_{\text{LR}}+\alpha_{\text{RF}}\,\ell_{\text{RF}}+\alpha_{\text{XGB}}\,\ell_{\text{XGB}}\Big),
+\label{eq:stack}
+\end{equation}
+where $\ell_m=\ln\frac{\hat p_m}{1-\hat p_m}$ is model $m$'s prediction on the log-odds scale and $\alpha_m$ is the weight it receives. We require every weight to be zero or positive: a negative weight would mean ``the riskier this model thinks you are, the safer we think you are'', which is unreasonable and would break the risk directions we enforce on the features. In the deployed models these directions are enforced in every learner: by monotone constraints in RF and XGBoost, and in LR by dropping a constrained feature whose coefficient takes the wrong sign. If a weight comes out negative, that model is removed and the combiner is refitted. The decision threshold is chosen on the honest predictions, and finally the three models are retrained on all the training data. Table~\ref{tab:delong} reports the learned weights; XGBoost receives most of the weight for every product.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/tikz_stack.tex}}
+\caption{Stacking classifier. (1)--(3)~Each model is trained on four of five parts and predicts the fifth, giving an honest prediction for every row. (4)~A logistic-regression combiner learns one non-negative weight per model (the bars are the weights fitted for BNPL). (5)~A new applicant is scored by all three models and their predictions are combined with these weights.}
+\label{fig:stack}
+\end{figure*}
+
+\subsection{Evaluation}
+\label{sec:protocol}
+Settings of each model are tuned by cross-validation on the training data; the 20\% test split is used once. The main metric is \textbf{AUC}: the probability that a randomly chosen defaulter receives a higher PD than a randomly chosen non-defaulter (0.5 is guessing, 1 is perfect). We also report the Gini coefficient ($2\,\mathrm{AUC}-1$) and the KS statistic (the largest gap between the PD distributions of defaulters and non-defaulters). 95\% confidence intervals and comparisons between two models use DeLong's test~\cite{delong1988,sun2014}. \textbf{Calibration}, whether a PD of 10\% really means one default in ten, is measured by the Brier score~\cite{brier1950} and the expected calibration error (ECE)~\cite{naeini2015}. The approve/decline threshold maximises true-positive rate minus false-positive rate (Youden's index~\cite{youden1950}).
+
+\textbf{Accuracy.} When only 8\% of customers default, predicting ``nobody defaults'' is already 92\% accurate while catching no defaulter. Accuracy is therefore always reported next to that baseline (91.9\%, 78.3\%, 82.1\% and 92.7\% for BNPL, car, home and SME); AUC and calibration are the headline metrics.
+
+\subsection{Class imbalance and PCA}
+We compare five ways to handle the rarity of defaults: none, moving the decision threshold, weighting defaulters more, discarding some non-defaulters, and synthesising extra defaulters (SMOTE~\cite{chawla2002}). For the Pakistani tasks we also test principal component analysis (PCA)~\cite{jolliffe2016}, which replaces the numeric features with the fewest uncorrelated combinations that keep 95\% of their variance.
+
+% =============================================================================================
+\section{Federated Learning}
+\label{sec:fl}
+\subsection{Idea}
+Each lender only has its own customers, and banks cannot share customer records. In federated learning (FL)~\cite{mcmahan2017,yang2019fl} the $K$ participating lenders train one shared model while every customer row stays inside its own lender. Only summaries are exchanged, and even those are hidden from the coordinator by secure aggregation.
+
+\textbf{Secure aggregation}~\cite{bonawitz2017}. Every pair of lenders agrees on a secret random mask. One lender adds the mask to its upload and the other subtracts it. Each upload on its own therefore looks random, but when the coordinator adds all uploads the masks cancel:
+\begin{equation}
+\sum_{k=1}^{K}\mathbf{y}_k=\sum_{k=1}^{K}\mathbf{v}_k ,
+\end{equation}
+where $\mathbf{v}_k$ is the real summary of lender $k$ and $\mathbf{y}_k$ its masked upload. The coordinator learns the total and nothing about any single lender.
+
+\subsection{Federated gradient boosting}
+The split score~(\ref{eq:gain}) needs only the sums $G$ and $H$, and a sum over all customers is the sum of each lender's sums. Each lender groups its rows into 32 value bins per feature (plus one for missing values) and adds up the errors $g_i$ and curvatures $h_i$ in each bin. The coordinator receives the total of these histograms through secure aggregation, picks the best split and sends it back; each lender then moves its own rows to the new branches, and the next tree level starts (Fig.~\ref{fig:flproto}). Because the totals are exactly the histograms of the pooled data, the federated model is the same as the model trained on pooled data, as SecureBoost~\cite{cheng2021secureboost} first showed; the only difference is the rounding of the masked values, which can occasionally change a split whose scores are almost tied. One secure sum is needed per tree level, and early stopping uses a securely summed validation loss.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/tikz_fl.tex}}
+\caption{Federated gradient boosting, one tree level. (1)~Each lender summarises its own rows as error histograms. (2)~It adds random masks before uploading. (3)~The coordinator adds the uploads; the masks cancel, so it sees only the total and picks the best split. (4)~The split is sent back and every lender moves its own rows. (5)~Each round is fingerprinted into the audit trail and anchored on the blockchain.}
+\label{fig:flproto}
+\end{figure*}
+
+\subsection{Federated logistic regression and privacy}
+For logistic regression we use FedAvg~\cite{mcmahan2017}: in each round every lender improves the current shared model on its own data for a few passes, and the coordinator replaces the model by the average of the lenders' versions, weighted by their number of customers. FedProx~\cite{li2020fedprox} adds a term that keeps each lender's version close to the shared one, which helps when lenders' customers differ. Secure aggregation hides each lender's update but not what the final model may reveal. \emph{Differential privacy} (DP-FedAvg~\cite{mcmahan2018dp}) limits this as well: each update is capped in size and random noise is added before averaging, with a noise multiplier $z$ setting its strength. The guarantee is summarised by $\varepsilon$: the smaller $\varepsilon$, the less the model can depend on any single lender; we compute it with the R\'enyi accountant~\cite{mironov2017} ($\delta=10^{-5}$). More noise gives more privacy and lower accuracy (Section~\ref{sec:flres}).
+
+\subsection{Auditable rounds}
+Every training round produces a record holding the round number, a fingerprint (hash) of the shared model, fingerprints of the masked uploads, the validation loss and the fingerprint of the previous record, so the records form their own hash chain. When training ends, a single Merkle root over all records is written into the audit trail (Section~\ref{sec:agents}) and anchored on the blockchain. No round can then be removed, reordered or edited unnoticed, and each lender can prove which update it sent without revealing it. The finished federated model also scores every live application in \emph{shadow mode}: its PD is reported next to the decision but does not affect it.
+
+% =============================================================================================
+\section{Results: Centralised Models}
+\label{sec:results}
+\subsection{Loan-book models}
+Table~\ref{tab:test} reports the research-set test metrics of all base learners and the stack; Fig.~\ref{fig:roc} shows the ROC and precision--recall curves. Table~\ref{tab:allmodels} adds the six further learners and Table~\ref{tab:delong} tests the stack against each base learner. Tree ensembles beat LR in every product; the stack equals or exceeds the best single learner but its gain over XGBoost is small and not always significant (DeLong), consistent with~\cite{lessmann2015}. The credit-history aggregates raise the BNPL research AUC to \aucResBnplStacking. The deployable stacks (fewer, payload-mappable features) reach \aucDepBnplStacking, \aucDepCarStacking, \aucDepHomeStacking{} and \aucDepSmeStacking{} for BNPL, car, home and SME. Out of time, the home stack scores \ootHomeStacking{} on 2016 loans and the SME stack \ootSmeStacking{} on FY2016 loans, close to their random-split values.
+
+\begin{table*}[t]
+\centering
+\caption{Research feature sets: 5-fold CV AUC, test ROC-AUC with DeLong 95\% interval, Gini, KS, PR-AUC, Brier score and ECE. Bold: best test AUC per product.}
+\label{tab:test}
+\footnotesize
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+Product & Model & CV AUC & Test AUC & 95\% CI & Gini & KS & PR-AUC & Brier & ECE\\
+\midrule
+\tabin{tables/tab_test_research.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_roc_pr_research}
+\caption{ROC (top) and precision--recall (bottom) curves of the research models on the test splits.}
+\label{fig:roc}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{All learners, research sets: test AUC, KS, Brier, and AUC difference to the stack (DeLong $p$).}
+\label{tab:allmodels}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Product & Model & AUC & KS & Brier & $\Delta$ vs stack ($p$)\\
+\midrule
+\tabin{tables/tab_all_models_research.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Stack versus each base learner (research sets): test AUC difference (DeLong $p$) and the learned meta-learner weights $\alpha_m$ (\ref{eq:stack}); a learner absent from the weights was pruned for a negative weight.}
+\label{tab:delong}
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{$\Delta$AUC of stack vs ($p$)} & \multicolumn{3}{c}{Weight $\alpha_m$}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Product & LR & RF & XGB & LR & RF & XGB\\
+\midrule
+\tabin{tables/tab_delong_research.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Class imbalance}
+Fig.~\ref{fig:imb} compares the imbalance strategies (XGBoost). Re-weighting, undersampling and SMOTE do not raise AUC (SMOTE lowers it) but inflate the calibration error (class-weight ECE \imbCwEceBnpl{} for BNPL versus \imbThrEceBnpl{} with threshold moving), while threshold moving reaches the same recall (\imbThrRecBnpl\% versus \imbCwRecBnpl\%) with calibrated PDs. The deployed models therefore keep unweighted training and a tuned threshold.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_imbalance}
+\caption{Imbalance strategies (XGBoost, research sets): test AUC, balanced accuracy and ECE.}
+\label{fig:imb}
+\end{figure*}
+
+\subsection{Pakistani-only models}
+Table~\ref{tab:pk} and Fig.~\ref{fig:pkroc} report the models trained only on Pakistani data. Household credit access is the most predictable task (stack AUC \pkAccessRawStacking; survey-weighted \pkAccessWeightedAuc), followed by COD non-payment (\pkCodRawStacking, out of time) and order failure (\pkOrderRawStacking). The PCA feature sets compress \pkAccessPcaInputs{} numeric HIES inputs into \pkAccessPcaComp{} components (Fig.~\ref{fig:pca}). PCA lowers the AUC on credit access (\pkAccessPcaStacking{} versus \pkAccessRawStacking) and COD non-payment (\pkCodPcaStacking{} versus \pkCodRawStacking): tree learners already handle correlated inputs, and rotating them removes the axis-aligned splits that trees exploit. On order failure it is slightly higher (\pkOrderPcaStacking{} versus \pkOrderRawStacking), with overlapping confidence intervals (Table~\ref{tab:pk}). PCA therefore gives no consistent gain; it remains useful as a decorrelated input for LR and as an out-of-distribution monitor.
+
+\begin{table*}[t]
+\centering
+\caption{Pakistani-only tasks: raw vs PCA feature sets. Test ROC-AUC of the base learners and the stack (DeLong 95\% CI), KS, Brier score and the best additional learner. E-commerce test sets are out-of-time.}
+\label{tab:pk}
+\footnotesize
+\begin{tabular}{@{}llrccccccccc@{}}
+\toprule
+Task & Features & $p$ & LR & RF & XGBoost & Stack & Stack 95\% CI & KS & Brier & Best other\\
+\midrule
+\tabin{tables/tab_pk_test.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_pk_roc}
+\caption{ROC curves of the Pakistani-only models (raw features; dash-dot: stack on PCA features).}
+\label{fig:pkroc}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics{fig_pk_pca}
+\caption{PCA on the Pakistani tasks (fitted on training data): explained variance per component (bars) and cumulative (line, 95\% cut-off).}
+\label{fig:pca}
+\end{figure*}
+
+% =============================================================================================
+\section{Results: Federated Learning}
+\label{sec:flres}
+Each data set is split into clients along a real institution boundary, never at random: Home Credit region rating (BNPL, \flClientsBnpl{} clients), L\&T branch state (car, \flClientsCar), U.S. census region (home \flClientsHome, SME \flClientsSme), HIES province (\flClientsPkAccess) and merchant category (COD and order failure, \flClientsPkCod). Clients are therefore non-IID in size, default rate and population. All methods are evaluated on the same held-out test split as the centralised models (Table~\ref{tab:fl}, Fig.~\ref{fig:flroc}).
+
+\IfFileExists{tables/tab_fl.tex}{\input{tables/tab_fl.tex}}{}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{figures/fig_fl_roc.pdf}{\includegraphics[width=\textwidth]{fig_fl_roc}}{\fbox{fig\_fl\_roc not generated yet}}
+\caption{ROC comparison: centralised GBDT, federated GBDT under secure aggregation (dashed; it coincides with the centralised curve), each institution alone, FedAvg logistic regression and DP-FedAvg ($z=1$).}
+\label{fig:flroc}
+\end{figure*}
+
+\textbf{Federated equals pooled.} On BNPL, home loans and HIES credit access the federated GBDT reproduces the pooled model to within $4\times10^{-7}$ in PD, the expected rounding of the fixed-point masks (Table~\ref{tab:flgain}). On car loans, SME loans, COD non-payment and order failure a few splits whose scores are almost tied are resolved differently after rounding, so individual PDs differ by up to 0.005, 0.003, 0.019 and 0.012; the number of trees and the test AUC are still the same to four decimals on all seven tasks (e.g., BNPL \flFedBnpl{} federated vs \flCenBnpl{} pooled). Federation therefore costs no accuracy compared with pooling the data, while no lender reveals its rows or even its own histograms. For the loan books the federated models use the deployable feature set and are compared with the deployable stack; for the Pakistani tasks they use the full feature set, and the federated GBDT is close to or above the centralised stack (COD 0.686 vs 0.687; order failure 0.768 vs 0.761; Table~\ref{tab:fl}).
+
+\textbf{Benefit to each lender.} Table~\ref{tab:flgain} compares, on each lender's own test customers, the federated model with a model that lender trained alone. On car loans 7 of 8 lenders gain (up to +0.022 AUC), on COD non-payment all 6 merchant categories gain (up to +0.044) and on order failure 5 of 6; on BNPL and home loans most lenders gain, while on SME loans and HIES the gains and losses are small and balanced. Lenders with few customers gain most. In Table~\ref{tab:fl} the ``Local'' column, which scores every customer with its own lender's model, is higher than the federated model for car and SME loans (and marginally for HIES) even though most lenders are better off with federation: each local model has learned its own lender's default rate, which helps when customers of different lenders are ranked together, whereas the shared model does not see which lender a customer belongs to. Adding the lender as a feature, or personalised FL, is left for future work.
+
+\IfFileExists{tables/tab_fl_gain.tex}{\input{tables/tab_fl_gain.tex}}{}
+
+\textbf{FedAvg and FedProx.} Federated logistic regression matches the pooled one on the loan books (within 0.001 AUC) and is slightly below it on the Pakistani tasks after 40 rounds (HIES 0.780 vs 0.787, COD 0.648 vs 0.657, order failure 0.730 vs 0.733). FedProx gives no further gain on these partitions, whose lenders differ mainly in default rate rather than in the kind of customers they have.
+
+\textbf{Differential privacy.} Table~\ref{tab:fldp} and Fig.~\ref{fig:fldp} show the trade-off between privacy and accuracy. With only 3--8 lenders or merchant groups, protecting each lender needs a lot of noise compared with the averaged update: little noise ($z=0.5$, $\varepsilon\approx141$) costs almost nothing but gives a weak guarantee, while a meaningful guarantee ($z=5$, $\varepsilon\approx7$) lowers the BNPL AUC from 0.726 to 0.612. In a real deployment with few lenders, secure aggregation (which hides individual updates without degrading the model) is the practical protection, and record-level DP inside each institution is the more promising direction.
+
+\IfFileExists{tables/tab_fl_dp.tex}{\input{tables/tab_fl_dp.tex}}{}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/fig_fl_dp.pdf}{\includegraphics[width=0.9\columnwidth]{fig_fl_dp}}{\fbox{fig\_fl\_dp not generated yet}}
+\caption{Privacy--utility trade-off of client-level DP-FedAvg (logistic regression).}
+\label{fig:fldp}
+\end{figure}
+
+% =============================================================================================
+\section{Regulatory Alignment and Pakistani Calibration}
+\label{sec:sbp}
+\subsection{SBP prudential regulations}
+Table~\ref{tab:sbp} lists the limits enforced by the rules layer (hard stops) or raised as review flags. Each value is read from an SBP (or, for non-bank lenders, SECP) instrument and stored with its source in a configuration file, so that a new circular changes one value. The effective hard stop is $\min(\text{lender policy},\text{SBP limit})$. Under IFRS~9 as applied by SBP~\cite{sbpifrs9}, default is presumed at 90 days past due and a significant increase in credit risk at 30; our charge-off labels (LendingClub, SBA) lie beyond 90 days, while the Home Credit and L\&T labels are early-arrears events closer to the 30-day trigger.
+
+\begin{table}[t]
+\centering
+\caption{SBP limits used by the decision layer.}
+\label{tab:sbp}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.2cm}p{3.6cm}p{1.8cm}@{}}
+\toprule
+Rule & Limit & Source\\
+\midrule
+Consumer DBR & instalments $\le40\%$ of net disposable income & BPRD CL 29/2021~\cite{sbpcl29}\\
+Clean consumer limit & cards + personal loans Rs 3M (Rs 7M with secured) & BPRD CL 26/2020~\cite{sbpcl26}\\
+Personal loan tenor & $\le4$ years & \cite{sbpcl29}\\
+Auto finance & down payment $\ge30\%$; tenor 3 y ($>$1000cc) / 5 y; Rs 3M per borrower; imports ineligible & \cite{sbpcl29,sbpcl19}\\
+Housing finance & tenor $\le30$ y; LTV 90:10; DBR $\le65\%$ & SHSFD C4/2026~\cite{sbphf2026}\\
+SME & clean exposure PKR 50M; per party 100M (small) / 500M (medium) & SME PRs 2026~\cite{sbpsmepr2026}\\
+Microfinance banks & general loan Rs 0.5M; enterprise/housing Rs 5M & MFB PRs 2025~\cite{sbpmfb2025}\\
+Digital nano loans (SECP) & Rs 25k per app, Rs 75k total, $\le90$ days & SECP~\cite{secpnano}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Calibration to SBP portfolio risk}
+The training books have default rates $\pi_{\text{train}}$ that differ from Pakistani portfolios. Assuming the class-conditional feature distributions transfer, a PD is re-expressed at a Pakistani prior $\pi_{\text{PK}}$ by the prior-shift correction~\cite{saerens2002}
+\begin{equation}
+\mathrm{logit}\,\hat p_{\text{PK}}=\mathrm{logit}\,\hat p+\mathrm{logit}\,\pi_{\text{PK}}-\mathrm{logit}\,\pi_{\text{train}},
+\end{equation}
+with $\pi_{\text{PK}}$ the June 2026 SBP infection ratio of the matching segment~\cite{sbpqc2026}: \pkIrAuto\% (auto), \pkIrMortgage\% (mortgage), \pkIrSme\% (SME) and a pooled 5.0\% for credit cards, consumer durables and personal loans (BNPL proxy). Infection ratios are stock measures (NPLs over gross advances), not lifetime default rates, so $\hat p_{\text{PK}}$ is an approximate level, returned alongside the model PD; the score and decision are unchanged because the shift cancels against the threshold.
+
+\subsection{Score scales}
+The PD is mapped to a 300--900 platform score anchored at the decision threshold $t^\ast$ with 50 points to double the odds~\cite{siddiqi2006},
+\begin{equation}
+s=560+\frac{50}{\ln2}\Big[\ln\frac{1-\hat p}{\hat p}-\ln\frac{1-t^\ast}{t^\ast}\Big],
+\end{equation}
+with segments high ($s<560$), medium ($560\le s<700$) and low risk ($s\ge700$). For familiarity the score is also presented on a FICO-style 300--850 scale~\cite{fico} by the piecewise-linear map through the knots $(300,300)$, $(560,580)$, $(700,670)$ and $(900,850)$, which places the platform's cut-offs on the published band edges (poor $<580$, fair $580$--$669$, good $\ge670$). This is a presentation scale only, not a FICO score. Fig.~\ref{fig:score} summarises both scales and the Pakistani-level PD.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/tikz_score.tex}}
+\caption{From PD to score. (1)~The model PD gives the platform score and, combined with the SBP risk level of the segment, an approximate Pakistani-level PD that is shown but does not change the decision. (2)~The risk bands of the platform score and the matching bands of the FICO-style display scale.}
+\label{fig:score}
+\end{figure}
+
+% =============================================================================================
+\FloatBarrier
+\raggedbottom
+\section{Limitations}
+\begin{itemize}
+\item \textbf{Transfer.} Loan-book models are trained on Indian, U.S. and multinational books and applied in Pakistan through unit-free, monotone-constrained features; effect sizes are not validated locally.
+\item \textbf{Pakistani labels.} The Pakistani-only tasks predict credit participation and post-delivery non-payment, not loan default.
+\item \textbf{Simulated federation.} Clients are natural partitions simulated in one process, without dropouts; the pairwise seeds are derived rather than agreed by key exchange, and the category vocabulary is shared in the clear.
+\item \textbf{Calibration.} SBP infection ratios are portfolio stock measures; proper recalibration needs partner outcome data, for which the platform collects shadow-mode predictions.
+\item \textbf{Regulatory text.} SBP values were verified from SBP's published circulars as indexed online; a compliance review must confirm them before go-live.
+\end{itemize}
+
+% =============================================================================================
+\section{Conclusion}
+Gallios shows that a credit-scoring system for Pakistani open finance can be accurate, auditable and privacy-preserving at the same time. Deterministic agents enforce consent and compliance before any model runs; a LangGraph graph combines rules and stacked models so that a model never overrides a regulatory decline; every step and every model version, including federated models, is hash-chained and anchored on-chain. Stacking and gradient boosting are the strongest learners on all four loan books and on Pakistani data, threshold moving handles class imbalance better than resampling, and a lossless federated GBDT lets lenders reach the accuracy of pooled data without sharing it. The next step is a pilot with partner lenders under an SBP sandbox to collect Pakistani repayment outcomes, recalibrate the models federatedly and validate them locally.
+
+\section*{Reproducibility}
+All code and scripts are in the project repository (Python 3.11). Data sets: \url{build_model_datasets.py}, \url{build_pk_model_data.py}; centralised models: \url{train_models_v2.py}, \url{extra_models.py}, \url{imbalance_study.py}; federated: \url{scripts/federated/run_fl.py}; report artefacts: \url{report_results.py}, \url{report_pk.py}, \url{report_fl.py}. Seeds are fixed (42) and every model bundle records the SHA-256 of its training file.
+
+% =============================================================================================
+\clearpage
+\appendices
+\section{Glossary}
+\label{app:glossary}
+Plain-language meanings of the terms and abbreviations used in this paper.
+
+\subsection*{Credit and lending}
+{\footnotesize
+\noindent\textbf{PD (probability of default)}: the model's estimate of the chance that an applicant fails to repay; a PD of 0.08 means about 8 in 100 similar applicants default. The 300--900 score is the PD on a friendlier scale.\par
+\noindent\textbf{Default}: failure to repay as agreed; defined per data source (charged off, first-instalment default, payment difficulties).\par
+\noindent\textbf{BNPL}: buy now, pay later: short instalment credit at checkout.\par
+\noindent\textbf{SME}: small and medium-sized enterprise (business loan).\par
+\noindent\textbf{COD}: cash on delivery; a refused or cancelled COD order is the closest Pakistani analogue of BNPL non-payment.\par
+\noindent\textbf{Scorecard}: a points-based rules model used by lenders.\par
+\noindent\textbf{Credit bureau}: an agency that keeps borrowers' repayment histories.\par
+\noindent\textbf{DBR}: debt burden ratio: monthly instalments divided by income (SBP cap 40\% for consumer loans).\par
+\noindent\textbf{LTV}: loan-to-value: loan amount divided by the value of the house or car.\par
+\noindent\textbf{Infection ratio}: SBP's share of non-performing loans in a segment; used as the Pakistani risk level.\par
+\noindent\textbf{NPL}: non-performing loan, generally 90 or more days overdue.\par
+\noindent\textbf{IFRS 9}: accounting standard; default presumed at 90 days past due, significant increase in risk at 30.\par
+\noindent\textbf{SBP / SECP}: State Bank of Pakistan (regulates banks) / Securities and Exchange Commission of Pakistan (regulates non-bank lenders).\par
+\noindent\textbf{FICO-style scale}: the score redrawn on the familiar 300--850 range; display only, not a FICO score.\par
+\noindent\textbf{HIES}: Household Integrated Economic Survey of the Pakistan Bureau of Statistics.\par
+}
+
+\subsection*{Machine learning}
+{\footnotesize
+\noindent\textbf{Feature}: one input to a model (income, age, number of past loans).\par
+\noindent\textbf{Label (target)}: what the model predicts: 1 = default, 0 = repaid.\par
+\noindent\textbf{Train/test split}: the model learns on 80\% of rows and is judged once on the unseen 20\%.\par
+\noindent\textbf{Out-of-time test}: the test rows are the latest dates, mimicking prediction of the future.\par
+\noindent\textbf{LR}: logistic regression: a weighted sum of features turned into a probability.\par
+\noindent\textbf{RF}: random forest: many decision trees averaged.\par
+\noindent\textbf{XGBoost / GBDT}: gradient-boosted decision trees: each new tree corrects the errors of the previous ones.\par
+\noindent\textbf{Stacking / meta-learner}: combines LR, RF and XGBoost; a small combiner model learns how much to trust each.\par
+\noindent\textbf{OOF predictions}: out-of-fold: predictions on rows a model never trained on, used to train the combiner honestly.\par
+\noindent\textbf{WoE}: weight of evidence: banking-style binning of features before LR.\par
+\noindent\textbf{Class imbalance}: few defaulters compared with repayers (e.g.\ 8\% vs 92\%).\par
+\noindent\textbf{SMOTE}: creates synthetic defaulters to balance the classes.\par
+\noindent\textbf{Threshold}: the PD above which an applicant is flagged as risky.\par
+\noindent\textbf{PCA}: principal component analysis: compresses correlated features into fewer combined ones.\par
+\noindent\textbf{Deployable features}: the features the live Pakistani application can actually supply.\par
+\noindent\textbf{Monotone constraint}: forces a direction, e.g.\ more missed payments can never lower the risk.\par
+}
+
+\subsection*{Evaluation}
+{\footnotesize
+\noindent\textbf{AUC (ROC-AUC)}: the chance that a random defaulter receives a higher PD than a random repayer; 0.5 is guessing, 1 is perfect.\par
+\noindent\textbf{Gini}: $2\,\mathrm{AUC}-1$, the banking version of AUC.\par
+\noindent\textbf{KS}: largest gap between the PD distributions of defaulters and repayers.\par
+\noindent\textbf{Accuracy}: share of correct predictions; misleading under imbalance, so always shown next to the predict-nobody-defaults baseline.\par
+\noindent\textbf{Brier score}: average squared gap between PD and outcome; lower is better.\par
+\noindent\textbf{Calibration / ECE}: whether a PD of 10\% really means 1 in 10 default; ECE (expected calibration error) measures the gap.\par
+\noindent\textbf{DeLong test}: tests whether two models' AUCs truly differ ($p<0.05$: a real difference).\par
+\noindent\textbf{95\% CI}: confidence interval: the range the true value likely lies in.\par
+\noindent\textbf{Youden threshold}: the threshold that maximises true-positive rate minus false-positive rate.\par
+\noindent\textbf{Prior-shift calibration}: re-expresses a PD at a different base default rate (here SBP's).\par
+}
+
+\subsection*{Federated learning and privacy}
+{\footnotesize
+\noindent\textbf{Federated learning (FL)}: lenders train one shared model without sharing customer data.\par
+\noindent\textbf{Client}: one participating lender.\par
+\noindent\textbf{Coordinator (server)}: combines the clients' summaries.\par
+\noindent\textbf{Round}: one cycle of local training and combining.\par
+\noindent\textbf{FedAvg / FedProx}: average the clients' models / the same, with each client kept close to the shared model.\par
+\noindent\textbf{Secure aggregation}: clients add random masks that cancel when summed, so the coordinator sees only the total.\par
+\noindent\textbf{Histogram}: per-bin sums of errors; what federated trees share instead of rows.\par
+\noindent\textbf{Lossless}: the federated model equals the model trained on pooled data.\par
+\noindent\textbf{Non-IID}: clients' data differ, as real banks' customers do.\par
+\noindent\textbf{Differential privacy (DP), $\varepsilon$}: noise limits what the model reveals about any participant; smaller $\varepsilon$ means more privacy and less accuracy.\par
+\noindent\textbf{Noise multiplier $z$}: how much noise DP adds; higher $z$ gives a smaller $\varepsilon$.\par
+\noindent\textbf{Shadow mode}: the federated model scores live applications, but its PD does not affect the decision.\par
+}
+
+\subsection*{System, audit and blockchain}
+{\footnotesize
+\noindent\textbf{Agent ($a_1$--$a_8$)}: one program step of the pipeline: consent, fetch data, quality, compliance, features, route, audit, notify.\par
+\noindent\textbf{Orchestrator}: runs the agents in order and stops a case early if needed.\par
+\noindent\textbf{CrewAI Flow}: framework that runs the agent pipeline.\par
+\noindent\textbf{LangGraph}: framework for the scoring graph: router, product node, explanation.\par
+\noindent\textbf{Hybrid rule}: rules scorecard plus ML model; the rules win on declines, unusual input or strong disagreement.\par
+\noindent\textbf{LLM}: large language model; only writes the explanation text, never makes the decision.\par
+\noindent\textbf{Consent}: the applicant's permission stating which data may be read and for how long.\par
+\noindent\textbf{Hash (SHA-256)}: a fixed-length fingerprint of data; any change gives a different hash.\par
+\noindent\textbf{Hash chain}: each record includes the previous record's hash, so editing one breaks all later ones.\par
+\noindent\textbf{Merkle root}: one hash summarising a whole batch of records.\par
+\noindent\textbf{Smart contract}: code on a blockchain (\texttt{AuditLedger}) that stores the Merkle roots permanently.\par
+\noindent\textbf{Anchoring}: writing a root to the blockchain so that records can be proven later.\par
+\noindent\textbf{Tamper alert}: raised when a record no longer matches its anchored root.\par
+}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

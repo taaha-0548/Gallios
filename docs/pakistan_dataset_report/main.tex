@@ -1,0 +1,316 @@
+\documentclass[conference,10pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.multipart,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage{longtable}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{8}
+
+\graphicspath{{figures/}}
+\input{pk_macros.tex}
+\input{pr_macros.tex}
+\renewcommand{\arraystretch}{1.08}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\title{A Cleaned Pakistani Consumer- and SME-Finance Dataset for Credit-Risk Research:\\
+Collection, Data Model, Cleaning and Exploratory Analysis}
+
+\author{\IEEEauthorblockN{Gallios Project Team}
+\IEEEauthorblockA{Final Year Project --- Dataset Report (data/pakistan, release v2.0.0)}}
+
+\maketitle
+
+\begin{abstract}
+We describe the Pakistani dataset used for credit-risk research in the Gallios open-finance scoring project. We collected every publicly accessible Pakistani source relevant to consumer, car, home and SME credit and recorded the provenance of all \prProvFiles{} raw files (URL, retrieval time, size, SHA-256). The cleaned dataset has \prFiles{} files, \prFields{} documented fields and \prRecords{} records: \pkHiesHh{} household balance sheets from the PBS Household Integrated Economic Survey 2024--25 with sampling weights; State Bank of Pakistan (SBP) non-performing-loan statistics by product and sector for banks and microfinance banks; SBP SME-finance indicators; monthly SBP credit by borrower type from June 2019 to October 2026; and \pkEcomRows{} Pakistani e-commerce order lines from \pkEcomCustomers{} customers with payment method and order outcome. Cleaning sets invalid values and placeholders to missing, flags suspected duplicates, never imputes and removes one invalid survey row; every published table we parsed was checked against its own totals. A logical data model (ERD) and a data dictionary define every field. The exploratory analysis shows that \pkDebtShare\% of Pakistani households (95\% CI \pkDebtLo--\pkDebtHi\%) carry debt, \pkRuralDebt\% in rural and \pkUrbanDebt\% in urban areas, mostly to pay for household expenses; that the June 2026 bank infection ratio is \pkIrAuto\% for auto loans, \pkIrMortgage\% for mortgages, \pkIrCards\% for credit cards and \pkIrSme\% for SME loans; and that \pkEcomCod\% of online orders are paid in cash on delivery while online payments fail far more often. No public Pakistani source contains a loan repayment outcome, so the dataset supports benchmarking, population description and alternative-data research, not the direct training of a default model. Borrower-level outcomes require partnership and consent; we list those sources and their access conditions.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Pakistan, credit risk, household finance, HIES, State Bank of Pakistan, non-performing loans, BNPL, SME finance, e-commerce, data collection, data cleaning, exploratory data analysis
+\end{IEEEkeywords}
+
+% =====================================================================================
+\section{Introduction}
+Credit scoring for Pakistani consumers and small firms is constrained by data. Borrower-level repayment records sit with the SBP electronic Credit Information Bureau (eCIB), licensed private credit bureaus and the lenders themselves, and none of them publishes record-level data. A Pakistani scoring project therefore needs a clear account of which Pakistani data \emph{can} be used for research, what each source measures and how it was prepared.
+
+This report documents the final cleaned Pakistani dataset of the Gallios project (\texttt{data/pakistan/}). Gallios scores four products: buy-now-pay-later (BNPL), car loans, home loans and SME lending. The dataset is kept separate from the project's non-Pakistani loan books (\texttt{data/consolidated/}); no foreign record is presented as Pakistani and no record or label is synthetic.
+
+Contributions:
+\begin{enumerate}
+\item a documented search of \pkSources{} Pakistani sources, with the status and access requirement of each (Section~\ref{sec:collection});
+\item a cleaned dataset of \prFiles{} files with full provenance, a logical data model (ERD) and a data dictionary of all \prFields{} fields (Section~\ref{sec:model}, Appendix);
+\item a rule-based, logged cleaning and validation procedure (Section~\ref{sec:cleaning});
+\item an exploratory analysis of household debt, bank credit risk by product and sector, and digital payment behaviour, with weighted estimates and confidence intervals (Section~\ref{sec:eda});
+\item guidance on what research questions the dataset can and cannot answer (Section~\ref{sec:use}).
+\end{enumerate}
+
+% =====================================================================================
+\section{Data Collection}\label{sec:collection}
+\subsection{Scope and eligibility}
+A Pakistani source was in scope if it measures the borrowing, debt, repayment, credit risk or payment behaviour of Pakistani households or firms, or the risk of the Pakistani loan portfolios that correspond to the four Gallios products. It was collected if it could be obtained legally without logging in, accepting a licence on someone else's behalf, or circumventing an access control, and if it carried a stated publisher and origin.
+
+\subsection{Search}
+We searched the State Bank of Pakistan (statistics, publications and data warehouse), the Pakistan Bureau of Statistics (microdata), the World Bank Microdata Library, Kaggle and Hugging Face, the published literature on Pakistani microfinance, and the institutions that hold borrower data (eCIB, private bureaus, banks, BNPL lenders, digital wallets, telecom operators, utilities and the Federal Board of Revenue). Table~\ref{tab:psources} lists every source with its status.
+
+\input{tables/tabp_sources.tex}
+
+\subsection{Outcome of the search}
+Of the \pkSources{} sources, \prSourcesCollected{} were collected:
+\begin{itemize}
+\item \textbf{PBS HIES 2024--25 microdata}~\cite{pbshies2025}: \pkHiesHh{} households in 2,153 primary sampling units, representing \pkHiesWeighted{} million households. Section~9-M Part~B records savings, assets, loans outstanding, borrowing, repayment, profit (interest) paid and the purpose of the loan.
+\item \textbf{SBP Quarterly Compendium, June 2026}~\cite{sbpqc2026}: advances, NPLs and infection ratios of banks by segment (Table~1.9) and sector (Table~1.10), and of microfinance banks (Table~4.6), June 2025 to June 2026.
+\item \textbf{SBP SME Finance Review, June 2026}~\cite{sbpsme2026}: SME borrowers, outstanding SME finance and SME NPL ratio, by facility, sector and bank cluster.
+\item \textbf{SBP credit by borrower}~\cite{sbpcredit}: monthly outstanding bank credit to businesses (by ISIC section), consumers (by financing type), bank employees and others. The SBP bank-group NPL release of September 2026~\cite{sbpnpl2026} was used only to validate the Compendium.
+\item \textbf{Pakistan's largest e-commerce dataset}~\cite{pkecommerce}: order lines from a Pakistani online retailer, 2016--2018, with payment method (including cash on delivery and mobile wallets) and order status.
+\end{itemize}
+The World Bank Enterprise Survey 2022~\cite{wbes2022} requires an account on an external portal and was not downloaded. Global Findex 2021~\cite{findex2021} records whether people borrowed but no loan outcome. The repayment records of a Pakistani MFI analysed by Kurosaki and Khan~\cite{kurosaki2012} were not released. Eight sources hold borrower-level data and are available only through a data-sharing agreement with the institution and borrower consent, consistent with the Credit Bureaus Act 2015 and SBP regulation (Table~\ref{tab:psources}).
+
+\subsection{Acquisition and provenance}
+Every raw file was stored unmodified in \texttt{data/external/raw/<source\_id>/}. For each source a JSON record in \texttt{data/external/provenance/} gives the URL, publisher, licence as stated, retrieval time (UTC), HTTP status, size and SHA-256 of every file (Table~\ref{tab:pprov}). The HIES archive was downloaded before this work began; its record gives the file dates instead of a retrieval time. The project validator re-hashes all raw files and fails if any has changed.
+
+\input{tables/tabp_provenance.tex}
+
+% =====================================================================================
+\section{Data Model and Data Dictionary}\label{sec:model}
+Fig.~\ref{fig:erd} gives the logical data model of the cleaned dataset. It has three independent groups of entities, one per publisher:
+\begin{itemize}
+\item \textbf{Households} (HIES): each household (\texttt{hhcode}) belongs to one primary sampling unit (\texttt{prcode}), which carries the sampling weight.
+\item \textbf{E-commerce}: each order line (\texttt{item\_id}) belongs to one order and one customer (\texttt{customer\_id}); the customer file is derived from the order lines.
+\item \textbf{SBP aggregates}: three tables keyed by period and category. Segment rows that correspond to a Gallios product carry its use case (\texttt{gallios\_use\_case}): auto finance $\rightarrow$ car loan, house building $\rightarrow$ home loan, SME $\rightarrow$ SME lending, and credit cards, consumer durables and other personal loans $\rightarrow$ BNPL (proxy).
+\end{itemize}
+All primary keys were verified to be unique and all foreign keys to resolve. No key links the three groups: they describe different units, periods and populations, so they cannot be joined at record level. The inventory and provenance records document every file; the data dictionary defines every field.
+
+\begin{figure*}[!t]
+\centering
+\resizebox{0.96\textwidth}{!}{\input{figures/figp_erd_body.tex}}
+\caption{Logical entity-relationship diagram of the cleaned Pakistani dataset. PK: primary key; FK: foreign key; cardinalities are shown at the ends of each relationship. Dashed boxes group the entities of one publisher. Also available as \texttt{figures/figp\_erd.pdf}.}
+\label{fig:erd}
+\end{figure*}
+
+Table~\ref{tab:pk_files} and Fig.~\ref{fig:overview} summarise the files. Every field is defined in \texttt{data/pakistan/data\_dictionary.csv} with its type, description, fill rate and range; the Appendix (Table~\ref{tab:pdict}) reproduces it. Fig.~\ref{fig:fill} shows completeness of the two record-level files. Missing values are structural: \texttt{loan\_purpose} and \texttt{debt\_to\_annual\_earnings} apply only to indebted households, \prNoNineB{} households have no Section~9-M Part~B record, and debt-to-earnings is undefined for the \prZeroEarn{} households without cash earnings.
+
+\input{tables/tab_pk_files.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_overview.pdf}
+\caption{Size of the cleaned Pakistani dataset: (a) records per file (log scale); (b) fields per file and mean fill rate.}
+\label{fig:overview}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_fill.pdf}
+\caption{Share of non-missing values per field in the two record-level files. Dark: complete; light: $\geq$50\%; grey: $<$50\%. The incomplete HIES fields apply only to indebted households.}
+\label{fig:fill}
+\end{figure*}
+
+% =====================================================================================
+\section{Data Cleaning and Validation}\label{sec:cleaning}
+Cleaning (\texttt{pakistan\_v2.py}) reads the raw files and writes new files; raw data are never modified. It follows four principles: (1) invalid values and placeholders become missing; (2) nothing is imputed, winsorised or rescaled; (3) a record is removed only if it is invalid in the source; (4) every rule is documented with the number of rows or values it affected. Table~\ref{tab:pclean} lists the rules.
+
+\input{tables/tabp_cleaning.tex}
+
+\subsection{Household survey}
+The household, weight, roster, earnings and Section~9-M Part~B files were joined on the household code. Province and region labels come from the Stata value labels. The weighted province shares of the population (Punjab 53.9\%, Sindh 23.1\%, Khyber Pakhtunkhwa 16.9\%, Balochistan 6.1\%; 240.6 million people) were checked against the survey's published structure. Annual cash earnings follow the questionnaire: monthly reporters give last month's earnings times the months worked, annual reporters give last year's earnings, and second jobs, other work, in-kind wages sold and pensions are added. Enterprise profits, rent and transfers are not included, so debt-to-earnings overstates the burden for self-employed households.
+
+\subsection{SBP statistics}
+Tables were parsed from the PDF text; column order was taken from the printed headers and checked against the rendered page. Every table was validated: segments sum to the published totals, sub-segments to their segment, the June 2026 bank total equals the separate SBP NPL release (PKR 902,065 million), and the microfinance-bank totals equal the gross advances of the asset-quality table. For the workbook, ISIC sections sum to the business total and financing types and purposes to their totals in every month. Published ratios that disagree with the published amounts are kept as published and flagged (\texttt{ratio\_consistent} = false; \prIncons{} rows). Provisional and revised months keep the source flag.
+
+\subsection{E-commerce}
+Whitespace was trimmed (\prEcomWs{} values), the placeholder \texttt{\textbackslash N} (\prEcomN{} values) and the spreadsheet error \texttt{\#REF!} (\prEcomRef{} value) were set to missing, and dates were converted to ISO 8601. Order statuses and payment methods were mapped to groups with a documented mapping; the original values are kept. \pkEcomDupl{} lines identical to another line except the line ID were flagged (\texttt{dq\_possible\_duplicate}) and kept, because identical lines can be genuine repeat purchases.
+
+\subsection{Validation}
+The build script asserts, and stops if any check fails: the SBP totals above; unique household codes and a weight for every household; that every Section~9-M Part~B code is known; that every written column is documented in the data dictionary; and that every written file re-reads with the same rows and columns. For this report we additionally verified on the written files that all primary keys are unique, every foreign key resolves (Section~\ref{sec:model}) and no file contains NUL bytes. Amounts are non-negative except in the e-commerce file, where 76 card/gateway lines have a negative grand total and 3 a negative discount; these are kept as published and should be treated as source errors. The project validator confirms that no raw file has changed since download.
+
+% =====================================================================================
+\section{Exploratory Data Analysis}\label{sec:eda}
+HIES estimates use the sampling weights. Shares are reported with 95\% Wilson intervals~\cite{wilson1927} computed on Kish's effective sample size~\cite{kish1965}; because the clustered design is not modelled, these intervals are somewhat too narrow. Association tests (Pearson $\chi^2$ with Cram\'er's $V$~\cite{cramer1946}, Mann--Whitney $U$~\cite{mann1947} with the rank-biserial correlation~\cite{kerby2014}, Spearman's $\rho$~\cite{spearman1904}) are unweighted and descriptive. With $n\approx 30{,}000$ almost every difference is significant, so effect sizes are the informative quantity.
+
+\subsection{Household finance (HIES 2024--25)}
+Table~\ref{tab:phiesdesc} gives weighted statistics of the household file and Fig.~\ref{fig:hiesdist} the distributions. The median household earns PKR 530,329 in cash per year. \pkDebtShare\% of households owe a loan and \pkBorrowShare\% borrowed in the preceding year. Among indebted households the median debt is PKR \pkMedianDebt{}, or \pkMedianDti{} times annual cash earnings; one in twenty owes more than 2.8 times its annual earnings. Debt amounts are heaped at round numbers (78\% are multiples of PKR 10,000 and 56\% of PKR 50,000), which is typical of recall data. Only 0.5\% of households report paying profit (interest) in the past year; most household loans therefore appear to carry no interest, although the survey does not record the lender.
+
+\input{tables/tabp_hies_desc.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_hies_dist.pdf}
+\caption{Weighted distributions in HIES 2024--25 (log scale; the extreme 0.2\% in each tail are drawn in the end bins): (a) annual cash earnings; (b) loans outstanding of indebted households; (c) debt relative to annual cash earnings.}
+\label{fig:hiesdist}
+\end{figure*}
+
+Indebtedness differs strongly by place and income (Table~\ref{tab:pk_hies}, Fig.~\ref{fig:pk_hies}). It is twice as common in rural (\pkRuralDebt\%) as in urban households (\pkUrbanDebt\%) and falls from \pkQOne\% in the lowest earnings quintile to \pkQFive\% in the highest. By province it ranges from \pkDebtSindh\% in Sindh and \pkDebtPunjab\% in Punjab to \pkDebtBaloch\% in Balochistan and \pkDebtKp\% in Khyber Pakhtunkhwa ($\chi^2=\prChiProv$, $p$~\prPProv, $V=\prCramerProv$; urban vs rural $V=\prCramerRegion$). The Khyber Pakhtunkhwa figure was checked against the household records: the amounts are genuine (median PKR 150,000) and agree with the province's borrowing, repayment and purpose answers, so it is reported as surveyed. Indebted households earn less than others (median PKR \prMedEarnDebt{} vs \prMedEarnNoDebt{}; $r_{rb}=\prRrbEarn$, $p$~\prPEarn).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pk_hies_debt.pdf}
+\caption{Households with an outstanding loan, HIES 2024--25 (weighted): (a) by province and region with 95\% intervals; (b) by annual cash-earnings quintile; (c) purpose of the loan among indebted households.}
+\label{fig:pk_hies}
+\end{figure*}
+
+\input{tables/tab_pk_hies.tex}
+
+Debt is more common in female-headed households (\prDebtFemale\% vs \prDebtMale\%) and rises with household size, from \prDebtSizeSmall\% for one to three members to \prDebtSizeLarge\% for ten or more (Fig.~\ref{fig:hiesprofile}). It varies little with the age of the head until 60 (\prDebtAgeSixtyPlus\%). Household expenditure is the main purpose of borrowing in every province (\pkPurposeHh\% overall; \prPurposeSindh\% in Sindh), which makes these loans consumption smoothing rather than investment.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_hies_profile.pdf}
+\caption{Share of households with an outstanding loan by (a) sex of the household head, (b) age of the head and (c) household size, with 95\% intervals; (d) share of indebted households borrowing for household expenses, by province (HIES 2024--25, weighted).}
+\label{fig:hiesprofile}
+\end{figure*}
+
+Fig.~\ref{fig:hiescorr} shows rank correlations between the financial fields. Debt outstanding correlates with borrowing in the past year ($\rho=\prRhoDebtBorrowed$) and repayment, and weakly negatively with earnings ($\rho=\prRhoDebtEarn$) and savings ($\rho=\prRhoDebtSavings$). Savings and gold move together, separately from debt: households with buffers borrow less.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figp_hies_corr.pdf}
+\caption{Spearman correlations of household financial fields (HIES 2024--25; missing amounts counted as zero).}
+\label{fig:hiescorr}
+\end{figure}
+
+\subsection{Bank credit risk by product and sector (SBP)}
+The infection ratio is NPLs divided by gross advances at quarter end. Table~\ref{tab:pk_segments} and Fig.~\ref{fig:pk_npl} give it by segment. In June 2026 it was \pkIrAuto\% for auto loans (car-loan use case), \pkIrMortgage\% for mortgages (home loans), \pkIrSme\% for SME loans, and \pkIrCards\%, \pkIrDurable\% and \pkIrPersonal\% for credit cards, consumer durables and other personal loans, the closest analogues of BNPL. Microfinance banks reached \pkIrMfb\%. Ratios fell over the year in most segments (all advances \pkIrAllOld\% $\rightarrow$ \pkIrAll\%; SME \pkIrSmeOld\% $\rightarrow$ \pkIrSme\%).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pk_npl_segments.pdf}
+\caption{Infection ratio (NPLs / gross advances) of Pakistani banks by segment, June 2025--June 2026, and of microfinance banks (SBP Quarterly Compendium, Tables 1.9 and 4.6).}
+\label{fig:pk_npl}
+\end{figure*}
+
+\input{tables/tab_pk_segments.tex}
+
+By sector (Fig.~\ref{fig:sectors}), the ratio in June 2026 ranges from \prSectorLowPct\% (\prSectorLow) to \prSectorTopPct\% (\prSectorTop); lending to individuals stands at \prIndividualsPct\%. Several sectors improved sharply over the year, notably automobile/transportation and sugar.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figp_sbp_sectors.pdf}
+\caption{Infection ratio of Pakistani banks by borrower sector, June 2026 (bars) and June 2025 (dots) (SBP Quarterly Compendium, Table 1.10; sector names as published).}
+\label{fig:sectors}
+\end{figure}
+
+The SME Finance Review~\cite{sbpsme2026} reports \pkSmeBorrowers{} SME borrowers in June 2026 (\pkSmeBorrowersOld{} a year earlier), PKR \pkSmeOutstanding{} bn outstanding (\pkSmeShare\% of domestic private-sector credit) and an SME NPL ratio of \pkSmeNpl\% (\pkSmeNplOld\% a year earlier). The ratio differs from the Compendium's because the review uses the SME definition in force before the revision. Growth came mainly from fixed-investment finance and trading SMEs (Fig.~\ref{fig:sme}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_sbp_sme.pdf}
+\caption{Outstanding SME finance of Pakistani banks and DFIs (PKR billion): (a) by facility; (b) by SME sector (SBP SME Finance Review, June 2026).}
+\label{fig:sme}
+\end{figure*}
+
+\subsection{Credit by borrower type (SBP)}
+Bank credit to private businesses grew from PKR \pkBizFirst{} bn to PKR \pkBizLast{} bn between June 2019 and October 2026, and consumer financing from PKR \pkConsFirst{} bn to PKR \pkConsLast{} bn (Fig.~\ref{fig:pk_mix}). Within consumer financing (Fig.~\ref{fig:constypes}), auto finance contracted after 2022 and recovered from 2025, house-building finance more than quadrupled, and credit cards grew steadily; consumer-durables finance stayed small. October 2026 is provisional in the source.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_pk_credit_mix.pdf}
+\caption{Outstanding bank credit in Pakistan by borrower type (SBP, monthly, PKR billion, log scale).}
+\label{fig:pk_mix}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figp_consumer_types.pdf}
+\caption{Consumer financing outstanding by type (SBP, monthly, PKR billion). The shaded month is provisional in the source.}
+\label{fig:constypes}
+\end{figure}
+
+\subsection{Digital payment behaviour (e-commerce)}
+Cash on delivery accounts for \pkEcomCod\% of order lines (Table~\ref{tab:pk_ecom}, Fig.~\ref{fig:pk_ecom}). Orders paid by card or gateway (\pkGatewayCancel\%) or mobile wallet (\pkWalletCancel\%) are cancelled far more often than cash-on-delivery orders (\pkCodCancel\%), which are instead refunded more often (\pkCodRefund\%). The gap persists in every month (Fig.~\ref{fig:ecomtime}), so it is a stable property of the market, not a temporary effect. The likely reason is that unpaid online orders are recorded as cancelled; these rates therefore describe payment completion, not credit risk.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pk_ecommerce.pdf}
+\caption{Pakistani e-commerce order lines (2016--2018): (a) payment method; (b) share cancelled and refunded by payment method, with 95\% Wilson intervals. Cancellation and refund are order outcomes, not credit default.}
+\label{fig:pk_ecom}
+\end{figure*}
+
+\input{tables/tab_pk_ecom.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_ecom_time.pdf}
+\caption{E-commerce order lines by month: (a) volume by payment method (log scale); (b) cancellation rate for cash on delivery (and other offline methods) vs online payment (card/gateway, wallet, voucher).}
+\label{fig:ecomtime}
+\end{figure*}
+
+At customer level (Table~\ref{tab:pcust}, Fig.~\ref{fig:ecomcust}), \prCustOneOrder\% of customers ordered only once and the median customer has \prCustMedianLines{} order lines. Among the \prCustThree{} customers with at least three lines, behaviour is polarised: \prCustNoneCancelled\% never cancelled and \prCustAllCancelled\% cancelled everything. Completion also differs by category, from \prCatWorstPct\% (\prCatWorst) to \prCatBestPct\% (\prCatBest). Such repeated-behaviour features are the kind of alternative data a BNPL provider would observe before granting credit.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figp_ecom_customers.pdf}
+\caption{Customer-level e-commerce behaviour: (a) orders per customer (log scale); (b) share of lines cancelled, customers with at least three lines; (c) share of lines completed by product category (categories with at least 1,000 lines).}
+\label{fig:ecomcust}
+\end{figure*}
+
+\input{tables/tabp_cust_desc.tex}
+
+% =====================================================================================
+\section{Using the Dataset for Research}\label{sec:use}
+\subsection{What the dataset supports}
+\begin{itemize}
+\item \textbf{Pakistani risk benchmarks:} the SBP infection ratios give the current risk ordering and level of each Gallios product in Pakistan (secured auto lowest, SME and microfinance highest). They can be used to check whether scores calibrated elsewhere are plausible for Pakistan, and to set portfolio-level targets.
+\item \textbf{Population description:} the weighted HIES file describes who borrows, how much, why, and with what earnings and buffers, by province, region, income and household type. It supports affordability rules (debt-to-earnings), target-population definitions and fairness analysis by province or sex of the household head.
+\item \textbf{Alternative data for BNPL:} the e-commerce files give Pakistani evidence on cash-on-delivery dependence, digital-payment failure and repeated customer behaviour, which can motivate features and product rules for a Pakistani BNPL product.
+\item \textbf{Market context:} the monthly SBP series give the size and growth of each credit segment over seven years.
+\end{itemize}
+
+\subsection{What it does not support}
+\begin{itemize}
+\item \textbf{Training a default model:} no file contains a loan with a repayment outcome. HIES records debt but not arrears or lender; e-commerce cancellations and refunds are order outcomes, not defaults; SBP data are aggregates.
+\item \textbf{Comparing ratios with default rates:} the infection ratio is a stock at quarter end, not the lifetime default rate of a loan cohort.
+\item \textbf{Record linkage:} the three groups cannot be joined (Section~\ref{sec:model}).
+\end{itemize}
+Training a Pakistani default model requires borrower-level data from one of the partnership sources in Table~\ref{tab:psources}, obtained under a data-sharing agreement with borrower consent.
+
+\subsection{Recommended practice}
+Use the HIES weights for every population estimate; use \texttt{prcode} as the cluster for design-based standard errors. Keep \texttt{dq\_possible\_duplicate} rows unless a sensitivity check shows they matter. Use \texttt{ratio\_consistent} to exclude or flag the inconsistent SBP rows. Report PKR amounts in nominal terms and state the period. The e-commerce data are licensed CC BY-NC 4.0 (non-commercial); check the PBS dissemination policy before redistributing HIES microdata.
+
+% =====================================================================================
+\section{Limitations}
+The HIES confidence intervals ignore clustering and stratification; cash earnings exclude business profits, rent and transfers; debt and its purpose are self-reported. The e-commerce data come from one retailer in 2016--2018 and may not represent current online shoppers; 79 of its amounts are negative in the source. SBP ratios are aggregates and depend on the SBP segment definitions, which changed for SMEs. Two published SBP ratios disagree with the published amounts and are flagged, not corrected.
+
+% =====================================================================================
+\section{Conclusion}
+Every publicly accessible Pakistani source relevant to the Gallios products has been collected with full provenance, cleaned with logged rules, validated against its own totals, documented in a data model and data dictionary, and analysed. The resulting dataset describes Pakistani household debt, bank credit risk by product and sector, and digital payment behaviour. It is the Pakistani evidence base for the project's research; borrower-level repayment outcomes remain the missing piece, obtainable only through institutional partnership and consent.
+
+\section*{Reproducibility}
+All scripts are in \path{apps/ai-core/scripts/consolidate/} and run with Python 3.11 in isolated mode (\texttt{python -I}) from the repository root:
+\begin{enumerate}
+\item \texttt{download\_pk\_segments.py} \emph{raw prov}: downloads the SBP Compendium and SME review with provenance;
+\item \texttt{pakistan\_v2.py} \emph{raw prov pk report}: builds \texttt{data/pakistan/}, the inventory, data dictionary, manifest, the figures and tables prefixed \texttt{fig\_pk}/\texttt{tab\_pk} and \texttt{pk\_macros.tex};
+\item \texttt{pakistan\_report\_v2.py} \emph{raw prov pk report}: computes the remaining figures, tables and \texttt{pr\_macros.tex} of this report from the cleaned files;
+\item \texttt{validate\_v2.py} \emph{out raw prov}: re-hashes all raw files.
+\end{enumerate}
+Here \emph{raw} is \texttt{data/external/raw}, \emph{prov} is \texttt{data/external/provenance}, \emph{pk} is \texttt{data/pakistan} and \emph{report} is \texttt{docs/pakistan\_dataset\_report}. Every number in this report is generated by these scripts.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\onecolumn
+\appendix[Data dictionary]
+Table~\ref{tab:pdict} defines every field of the cleaned Pakistani dataset. Types: text (including codes, dates and categories), number, boolean. Amounts are in Pakistani rupees (PKR, nominal) unless the field name says otherwise.
+\input{tables/tabp_dictionary.tex}
+
+\end{document}

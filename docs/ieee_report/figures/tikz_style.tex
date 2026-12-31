@@ -1,0 +1,99 @@
+% Shared TikZ style. Look: soft tinted canvas, dashed stage boxes with a tab title on the top edge,
+% coloured icons, few words, left-to-right arrows (after the overview figures of SciSketch, EMNLP 2025 demos).
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric,shapes.misc,decorations.pathreplacing}
+% palette (muted, print-safe)
+\definecolor{inkc}{RGB}{40,44,52}
+\definecolor{muted}{RGB}{110,116,126}
+\definecolor{edgec}{RGB}{150,156,166}
+\definecolor{canvas}{RGB}{247,245,251}
+\definecolor{cBlue}{RGB}{66,113,196}    \definecolor{cBlueL}{RGB}{226,235,250}
+\definecolor{cPurp}{RGB}{125,92,180}    \definecolor{cPurpL}{RGB}{237,231,249}
+\definecolor{cTeal}{RGB}{32,138,118}    \definecolor{cTealL}{RGB}{222,243,237}
+\definecolor{cOran}{RGB}{222,120,48}    \definecolor{cOranL}{RGB}{253,236,222}
+\definecolor{cGold}{RGB}{214,166,38}    \definecolor{cGoldL}{RGB}{252,245,220}
+\definecolor{cRed}{RGB}{200,62,62}      \definecolor{cRedL}{RGB}{251,229,229}
+\definecolor{cGreen}{RGB}{76,160,80}
+\newcommand{\ft}{\fontsize{5.6}{6.6}\selectfont\sffamily}
+\newcommand{\fs}{\fontsize{6.6}{7.8}\selectfont\sffamily}
+\newcommand{\fb}{\fontsize{7.2}{8.4}\selectfont\sffamily\bfseries}
+\tikzset{
+  >={Stealth[length=1.9mm,width=1.5mm]},
+  stagebox/.style={draw=#1, dashed, dash pattern=on 2.2pt off 1.6pt, line width=0.7pt, rounded corners=4pt, fill=white},
+  tab/.style={draw=#1, fill=#1!12, line width=0.6pt, rounded corners=2pt, font=\fb, text=inkc, inner xsep=4pt, inner ysep=1.8pt},
+  blk/.style={draw=#1, line width=0.55pt, rounded corners=2.5pt, fill=white, align=center, font=\fs, text=inkc,
+              inner sep=2.6pt, minimum height=0.55cm},
+  blk/.default=edgec,
+  chip/.style={draw=none, fill=#1, rounded corners=2pt, font=\ft, text=white, inner sep=2pt, align=center},
+  note/.style={font=\ft, text=muted, align=center},
+  lbl/.style={font=\fs, text=inkc, align=center},
+  flow/.style={->, line width=0.8pt, draw=inkc!80},
+  soft/.style={->, line width=0.6pt, draw=muted, dashed},
+  hflow/.style={->, line width=0.8pt, draw=cRed},
+  stepc/.style={circle, fill=inkc, text=white, inner sep=0pt, minimum size=3.4mm, font=\fontsize{5.4}{5.4}\selectfont\sffamily\bfseries},
+  gnode/.style={draw=cTeal, fill=white, ellipse, line width=0.55pt, font=\fs, text=inkc, inner sep=1.4pt, minimum height=0.46cm},
+  % ---------------- icons (centred at the pic origin, about 0.45 cm tall at scale 1)
+  pics/person/.style={code={
+      \fill[#1] (0,0.16) circle (0.085);
+      \fill[#1] (-0.16,-0.17) .. controls (-0.16,0.06) and (0.16,0.06) .. (0.16,-0.17) -- cycle;}},
+  pics/doc/.style={code={
+      \draw[#1, fill=white, line width=0.6pt, line join=round] (-0.15,-0.22) -- (-0.15,0.22) -- (0.07,0.22) -- (0.15,0.14) -- (0.15,-0.22) -- cycle;
+      \draw[#1, line width=0.5pt] (0.07,0.22) -- (0.07,0.14) -- (0.15,0.14);
+      \foreach \yy in {0.07,-0.02,-0.11} {\draw[#1, line width=0.5pt] (-0.09,\yy) -- (0.09,\yy);}}},
+  pics/dbicon/.style={code={
+      \fill[#1!20] (-0.2,0.17) -- (-0.2,-0.17) arc (180:360:0.2 and 0.065) -- (0.2,0.17) -- cycle;
+      \draw[#1, line width=0.55pt] (-0.2,0.17) -- (-0.2,-0.17) arc (180:360:0.2 and 0.065) -- (0.2,0.17);
+      \draw[#1, line width=0.45pt] (-0.2,0.0) arc (180:360:0.2 and 0.065);
+      \draw[#1, line width=0.55pt, fill=white] (0,0.17) ellipse (0.2 and 0.065);}},
+  pics/bank/.style={code={
+      \fill[#1] (-0.22,0.1) -- (0,0.24) -- (0.22,0.1) -- cycle;
+      \foreach \xx in {-0.15,-0.05,0.05,0.15} {\fill[#1] (\xx-0.025,-0.13) rectangle (\xx+0.025,0.07);}
+      \fill[#1] (-0.22,-0.2) rectangle (0.22,-0.15);}},
+  pics/server/.style={code={
+      \foreach \yy in {-0.13,0,0.13} {\draw[#1, fill=#1!15, line width=0.5pt, rounded corners=0.8pt] (-0.18,\yy-0.055) rectangle (0.18,\yy+0.055);
+                                      \fill[#1] (0.11,\yy) circle (0.014); \fill[#1] (0.06,\yy) circle (0.014);}}},
+  pics/nnet/.style={code={
+      \foreach \a in {0.14,-0.14} {\foreach \b in {0.2,0,-0.2} {\draw[#1!55, line width=0.35pt] (-0.18,\a) -- (0,\b);}}
+      \foreach \b in {0.2,0,-0.2} {\draw[#1!55, line width=0.35pt] (0,\b) -- (0.18,0);}
+      \foreach \p in {(-0.18,0.14),(-0.18,-0.14),(0,0.2),(0,0),(0,-0.2),(0.18,0)} {\fill[#1] \p circle (0.045);}}},
+  pics/hist/.style={code={
+      \foreach \xx/\hh in {0/0.16,0.09/0.28,0.18/0.38,0.27/0.24,0.36/0.12} {\fill[#1] (\xx-0.18,-0.19) rectangle ++(0.07,\hh);}
+      \draw[muted, line width=0.35pt] (-0.21,-0.19) -- (0.23,-0.19);}},
+  pics/tree/.style={code={
+      \draw[#1, line width=0.5pt] (0,0.18) -- (-0.15,0) (0,0.18) -- (0.15,0) (-0.15,0) -- (-0.24,-0.17) (-0.15,0) -- (-0.06,-0.17);
+      \foreach \p in {(0,0.18),(-0.15,0),(0.15,0),(-0.24,-0.17),(-0.06,-0.17)} {\fill[white] \p circle (0.05); \fill[#1] \p circle (0.042);}}},
+  pics/lock/.style={code={
+      \draw[#1, line width=0.8pt] (-0.08,0.0) -- (-0.08,0.08) arc (180:0:0.08) -- (0.08,0.0);
+      \fill[#1] (-0.13,-0.16) rectangle (0.13,0.02); \fill[white] (0,-0.07) circle (0.025);}},
+  pics/chain/.style={code={
+      \draw[#1, line width=0.9pt, rounded corners=1.5pt] (-0.24,-0.06) rectangle (0.02,0.06);
+      \draw[#1, line width=0.9pt, rounded corners=1.5pt] (-0.02,-0.06) rectangle (0.24,0.06);}},
+  pics/shield/.style={code={
+      \fill[#1] (0,0.2) -- (0.16,0.13) -- (0.15,-0.04) .. controls (0.12,-0.14) .. (0,-0.21) .. controls (-0.12,-0.14) .. (-0.15,-0.04) -- (-0.16,0.13) -- cycle;
+      \draw[white, line width=0.8pt] (-0.07,0.0) -- (-0.02,-0.06) -- (0.08,0.07);}},
+  pics/gauge/.style={code={
+      \draw[cRed, line width=1.6pt] (-0.18,0) arc (180:120:0.18);
+      \draw[cGold, line width=1.6pt] (-0.09,0.156) arc (120:60:0.18);
+      \draw[cGreen, line width=1.6pt] (0.09,0.156) arc (60:0:0.18);
+      \draw[inkc, line width=0.8pt] (0,0) -- (0.1,0.12); \fill[inkc] (0,0) circle (0.03);}},
+  pics/grid/.style={code={
+      \foreach \r in {0,...,3} {\foreach \c in {0,1,2} {\draw[#1, fill=white, line width=0.4pt] (-0.17+0.115*\c,0.16-0.1*\r) rectangle ++(0.115,-0.1);}}
+      \fill[#1!45] (-0.17,-0.04) rectangle ++(0.345,-0.1);}},
+  pics/chat/.style={code={
+      \draw[#1, fill=#1!15, line width=0.6pt, rounded corners=2pt] (-0.19,-0.08) rectangle (0.19,0.16);
+      \fill[#1!15] (-0.08,-0.08) -- (-0.13,-0.18) -- (0.0,-0.08); \draw[#1, line width=0.6pt] (-0.08,-0.08) -- (-0.13,-0.18) -- (0.0,-0.08);
+      \foreach \xx in {-0.08,0,0.08} {\fill[#1] (\xx,0.04) circle (0.02);}}},
+  pics/laptop/.style={code={
+      \draw[#1, fill=#1!15, line width=0.6pt, rounded corners=1pt] (-0.16,-0.04) rectangle (0.16,0.18);
+      \fill[#1] (-0.22,-0.1) -- (0.22,-0.1) -- (0.18,-0.05) -- (-0.18,-0.05) -- cycle;}},
+  pics/stop/.style={code={
+      \fill[#1] (-0.08,0.19) -- (0.08,0.19) -- (0.19,0.08) -- (0.19,-0.08) -- (0.08,-0.19) -- (-0.08,-0.19) -- (-0.19,-0.08) -- (-0.19,0.08) -- cycle;
+      \draw[white, line width=1pt] (-0.09,0) -- (0.09,0);}},
+}
+% \stage{x1}{y1}{x2}{y2}{colour}{title}: dashed stage box (corners (x1,y1) top-left, (x2,y2) bottom-right)
+% with a tab title centred on its top edge
+\newcommand{\stage}[6]{%
+  \begin{scope}[on background layer]\draw[stagebox=#5] (#1,#2) rectangle (#3,#4);\end{scope}
+  \node[tab=#5] at ({(#1+#3)/2},#2) {#6};}
+% soft canvas behind a whole figure: \canvas{x1}{y1}{x2}{y2}
+\newcommand{\canvas}[4]{\begin{scope}[on background layer]\fill[canvas, rounded corners=3pt] (#1,#2) rectangle (#3,#4);\end{scope}}
+\newcommand{\step}[1]{\tikz[baseline=(s.base)]\node[stepc](s){#1};}

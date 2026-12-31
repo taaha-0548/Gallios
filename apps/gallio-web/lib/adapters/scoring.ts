@@ -104,7 +104,7 @@ const ENGINE_FLAGS = new Set(['scored_by_rules_fallback', 'model_input_out_of_ra
 function modelLabel(ra: ScoringResponse['riskAssessment']): string {
   switch (ra.scoringEngine) {
     case 'ml':
-      return `Credit model ${ra.modelVersion ?? ''} (live)`.replace(/s+/g, ' ');
+      return `Credit model ${ra.modelVersion ?? ''} (live)`.replace(/\s+/g, ' ');
     case 'rules_fallback':
       return 'Rules scorecard (model not used)';
     case 'rules':

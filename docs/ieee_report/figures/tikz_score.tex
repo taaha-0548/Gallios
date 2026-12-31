@@ -1,0 +1,39 @@
+% From PD to the applicant's score (column width, 8.6 cm). Values follow Section X of the report.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\canvas{0}{0.35}{8.6}{-5.3}
+% ---------------- 1 readings of the PD
+\stage{0.15}{0}{8.45}{-2.05}{cBlue}{1 \ One PD, two readings}
+\node[chip=cBlue, font=\fs, minimum width=1.5cm, minimum height=0.55cm] (pd) at (1.15,-1.05) {model PD};
+\node[blk=cBlue, minimum width=3.0cm] (sc) at (4.35,-0.6) {platform score 300--900\\{\ft 50 points = twice the odds of repaying}};
+\node[blk=cBlue, minimum width=3.0cm] (pk) at (4.35,-1.55) {Pakistani-level PD\\{\ft shown only; decision unchanged}};
+\pic[scale=1.2] at (7.45,-1.42) {bank=cGold};
+\node[note] at (7.45,-1.84) {SBP risk level};
+\draw[flow] (pd.east) -- ++(0.3,0) |- (sc.west);
+\draw[flow] (pd.east) -- ++(0.3,0) |- (pk.west);
+\draw[flow] (7.0,-1.55) -- (pk.east);
+\draw[flow] (sc.east) -- (8.2,-0.6) -- (8.2,-2.75);
+% ---------------- 2 scales (x maps score to position)
+\stage{0.15}{-2.5}{8.45}{-5.15}{cBlue}{2 \ Risk bands on two scales}
+\def\bx{2.0}\def\bw{5.95}
+\pgfmathsetmacro{\pa}{\bx+(560-300)/600*\bw}\pgfmathsetmacro{\pb}{\bx+(700-300)/600*\bw}
+\pgfmathsetmacro{\fa}{\bx+(580-300)/550*\bw}\pgfmathsetmacro{\fb}{\bx+(670-300)/550*\bw}
+\pgfmathsetmacro{\be}{\bx+\bw}
+\node[lbl, anchor=east, align=right] at (\bx-0.12,-3.375) {platform\\score};
+\fill[cRed!75]   (\bx,-3.2) rectangle (\pa,-3.55);
+\fill[cGold!85]  (\pa,-3.2) rectangle (\pb,-3.55);
+\fill[cGreen!80] (\pb,-3.2) rectangle (\be,-3.55);
+\node[font=\ft, text=white] at ({(\bx+\pa)/2},-3.375) {high risk};
+\node[font=\ft, text=inkc] at ({(\pa+\pb)/2},-3.375) {medium};
+\node[font=\ft, text=white] at ({(\pb+\be)/2},-3.375) {low risk};
+\fill[cRed!45]   (\bx,-4.25) rectangle (\fa,-4.6);
+\fill[cGold!50]  (\fa,-4.25) rectangle (\fb,-4.6);
+\fill[cGreen!45] (\fb,-4.25) rectangle (\be,-4.6);
+\node[font=\ft, text=inkc] at ({(\bx+\fa)/2},-4.425) {poor};
+\node[font=\ft, text=inkc] at ({(\fa+\fb)/2},-4.425) {fair};
+\node[font=\ft, text=inkc] at ({(\fb+\be)/2},-4.425) {good};
+\node[lbl, anchor=east, align=right] at (\bx-0.12,-4.425) {FICO-style\\{\ft display only}};
+\foreach \u/\l/\v in {\bx/\bx/300, \pa/\fa/560, \pb/\fb/700, \be/\be/900} {
+  \draw[muted, dashed, line width=0.5pt] (\u,-3.58) -- (\l,-4.22);}
+\foreach \u/\v in {\bx/300,\pa/560,\pb/700,\be/900} {\node[font=\ft, text=inkc, above] at (\u,-3.2) {\v};}
+\foreach \l/\v in {\fa/580,\fb/670,\be/850} {\node[font=\ft, text=inkc, below] at (\l,-4.6) {\v};}
+\end{tikzpicture}

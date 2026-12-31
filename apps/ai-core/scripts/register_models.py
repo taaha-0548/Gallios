@@ -2,15 +2,16 @@
 
 Run after training. Commit the manifest together with the new .joblib files:
 
-    python apps/ai-core/scripts/train_real/train_gallios_ensembles.py serving data/final apps/ai-core/app/models
-    python apps/ai-core/scripts/register_models.py
+    python -I apps/ai-core/scripts/model_v2/build_model_datasets.py data/consolidated/cleaned/by_source data/model_ready
+    python -I apps/ai-core/scripts/model_v2/train_models_v2.py data/model_ready apps/ai-core/models_v3 apps/ai-core/app/models
+    python -I apps/ai-core/scripts/register_models.py
 
 AI Core refuses to load a model whose file no longer matches this manifest, and
 pipeline-crew anchors each entry on-chain as a MODEL_REGISTERED audit event.
 
-Stacked-ensemble models (v2) write <use_case>_model_metrics.json next to the model, and each is
-trained on its own committed dataset, data/final/gallios_<use_case>_dataset.csv (.csv.zip for BNPL and SME,
-which are over GitHub's file-size limit). Legacy (v1) models fall back to
+Stacked models (v3) write <use_case>_model_metrics.json next to the model, naming the model-ready
+dataset they were trained on (data/model_ready/<use_case>_model_ready.csv, built by
+scripts/model_v2/build_model_datasets.py). Legacy (v1) models fall back to
 selected_models_summary.json and app/data/processed_ml_dataset.csv.
 """
 
@@ -44,17 +45,17 @@ def sha256(path: Path) -> str:
 
 
 def _ensemble_entry(uc: str, info: dict) -> dict:
-    e, cv = info["test"]["ensemble"], info["cv"]["ensemble"]
-    data = REPO / "data" / "final" / f"gallios_{uc}_dataset.csv"
-    if uc in ("bnpl", "sme_lending"):  # committed zipped: over GitHub's 100 MB file limit
-        data = data.with_name(data.name + ".zip")
+    """Registry entry from <use_case>_model_metrics.json (v3: stacking of LR, RF and XGBoost)."""
+    data = REPO / info["training_data"]["file"]
+    e, cv = info["test"]["stacking"], info["cv"]["stacking"]
     return {
-        "algorithm": "stacked_ensemble(xgboost,hist_gbm,logistic)",
+        "algorithm": info["algorithm"],
         "model_version": info.get("version"),
         "training_data_file": data.relative_to(REPO).as_posix(),
         "training_data_sha256": sha256(data),
         "metrics": {
-            "cv_roc_auc": round(cv["roc_auc"]["mean"], 4), "test_roc_auc": round(e["roc_auc"], 4),
+            "cv_roc_auc": round(cv["roc_auc_mean"], 4), "test_roc_auc": round(e["roc_auc"], 4),
+            "test_auc_ci95": [round(e["auc_ci_low"], 4), round(e["auc_ci_high"], 4)],
             "test_gini": round(e["gini"], 4), "test_ks_stat": round(e["ks"], 4),
             "test_pr_auc": round(e["pr_auc"], 4), "test_brier_score": round(e["brier"], 4),
             "test_accuracy": round(e["accuracy"], 4), "test_balanced_accuracy": round(e["balanced_accuracy"], 4),
@@ -88,7 +89,7 @@ def main() -> None:
     # One digest over the per-model training files (registry_view / pipeline-crew expect a single hash)
     combined = hashlib.sha256("".join(m["training_data_sha256"] for m in models.values()).encode()).hexdigest()
     manifest = {
-        "registry_version": 2,
+        "registry_version": 3,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "training_data": {"file": sorted({m["training_data_file"] for m in models.values()}), "sha256": combined},
         "models": models,

@@ -1,0 +1,252 @@
+{
+ "hies_9b_duplicate_rows": 0,
+ "hies_9b_invalid_code_rows_dropped": 1,
+ "hies_households": 30123,
+ "hies_weighted_households_m": 40.12,
+ "hies_debt_share": 15.7,
+ "hies_debt_ci": [
+  15.3,
+  16.2
+ ],
+ "hies_borrowed_share": 17.0,
+ "hies_median_debt_pkr": 125000,
+ "hies_median_dti": 0.28,
+ "hies_purpose_hh_exp_share": 74.1,
+ "hies_purpose_n": 4524,
+ "hies_groups": {
+  "Pakistan": {
+   "n": 30123,
+   "debt_share": 15.72,
+   "ci": [
+    15.28,
+    16.17
+   ],
+   "borrowed_share": 16.98,
+   "median_debt": 125000.0,
+   "median_dti": 0.28319888450159436
+  },
+  "Urban": {
+   "n": 10960,
+   "debt_share": 9.53,
+   "ci": [
+    8.94,
+    10.15
+   ],
+   "borrowed_share": 11.75,
+   "median_debt": 100000.0,
+   "median_dti": 0.21025861773879337
+  },
+  "Rural": {
+   "n": 19163,
+   "debt_share": 19.98,
+   "ci": [
+    19.39,
+    20.59
+   ],
+   "borrowed_share": 20.58,
+   "median_debt": 132103.32103321032,
+   "median_dti": 0.3160782184747779
+  },
+  "Punjab": {
+   "n": 13483,
+   "debt_share": 10.81,
+   "ci": [
+    10.29,
+    11.35
+   ],
+   "borrowed_share": 15.61,
+   "median_debt": 125000.0,
+   "median_dti": 0.2845456621414321
+  },
+  "Sindh": {
+   "n": 8327,
+   "debt_share": 5.98,
+   "ci": [
+    5.46,
+    6.55
+   ],
+   "borrowed_share": 4.25,
+   "median_debt": 60000.0,
+   "median_dti": 0.16129032258064516
+  },
+  "Khyber Pakhtunkhwa": {
+   "n": 5607,
+   "debt_share": 49.02,
+   "ci": [
+    47.49,
+    50.54
+   ],
+   "borrowed_share": 43.73,
+   "median_debt": 150000.0,
+   "median_dti": 0.32233718739508155
+  },
+  "Balochistan": {
+   "n": 2706,
+   "debt_share": 18.96,
+   "ci": [
+    17.12,
+    20.95
+   ],
+   "borrowed_share": 14.85,
+   "median_debt": 188105.1686816958,
+   "median_dti": 0.39301701664534866
+  }
+ },
+ "hies_quintile_debt_share": {
+  "1": 20.4,
+  "2": 18.8,
+  "3": 15.3,
+  "4": 12.6,
+  "5": 8.2
+ },
+ "hies_zero_earnings_debt_share": 23.4,
+ "sbp_ratio_inconsistent": [
+  "Table 1.10 sector-wise | Others  | 2025-06-30: published 8.8, recomputed 9.11",
+  "Table 1.10 sector-wise | Others  | 2025-09-30: published 8.2, recomputed 8.63"
+ ],
+ "sbp_ir": {
+  "Corporate": {
+   "jun25": 7.5,
+   "jun26": 5.9,
+   "adv_bn": 11212.9,
+   "npl_bn": 661.3
+  },
+  "SME": {
+   "jun25": 16.3,
+   "jun26": 11.7,
+   "adv_bn": 943.0,
+   "npl_bn": 110.0
+  },
+  "Agriculture": {
+   "jun25": 13.8,
+   "jun26": 6.4,
+   "adv_bn": 728.8,
+   "npl_bn": 46.9
+  },
+  "Consumer (all)": {
+   "jun25": 4.7,
+   "jun26": 3.9,
+   "adv_bn": 1163.6,
+   "npl_bn": 44.8
+  },
+  "Credit cards": {
+   "jun25": 1.8,
+   "jun26": 2.1,
+   "adv_bn": 206.4,
+   "npl_bn": 4.3
+  },
+  "Auto loans": {
+   "jun25": 1.7,
+   "jun26": 1.1,
+   "adv_bn": 364.6,
+   "npl_bn": 4.1
+  },
+  "Consumer durables": {
+   "jun25": 6.3,
+   "jun26": 3.6,
+   "adv_bn": 2.8,
+   "npl_bn": 0.1
+  },
+  "Mortgage loans": {
+   "jun25": 7.2,
+   "jun26": 5.3,
+   "adv_bn": 274.0,
+   "npl_bn": 14.5
+  },
+  "Other personal loans": {
+   "jun25": 7.5,
+   "jun26": 6.9,
+   "adv_bn": 315.8,
+   "npl_bn": 21.8
+  },
+  "All bank advances": {
+   "jun25": 7.4,
+   "jun26": 5.5,
+   "adv_bn": 16355.7,
+   "npl_bn": 902.1
+  },
+  "Microfinance banks": {
+   "jun26": 9.1
+  }
+ },
+ "sme_review": {
+  "2025-06-30": {
+   "outstanding_bn": 690.98,
+   "npl_pct": 12.76,
+   "borrowers": 276593,
+   "share_pct": 6.65
+  },
+  "2026-03-31": {
+   "outstanding_bn": 853.94,
+   "npl_pct": 9.93,
+   "borrowers": 312355,
+   "share_pct": 7.63
+  },
+  "2026-06-30": {
+   "outstanding_bn": 906.71,
+   "npl_pct": 9.58,
+   "borrowers": 319166,
+   "share_pct": 7.76
+  }
+ },
+ "credit_mix": {
+  "first": "2019-06",
+  "last": "2026-10",
+  "business_first": 5173.5,
+  "business_last": 9538.8,
+  "consumer_first": 541.8,
+  "consumer_last": 1389.5
+ },
+ "ecom_raw_rows": 584524,
+ "ecom_bad_dates": 0,
+ "ecom_unmapped_payment": [],
+ "ecom_possible_duplicates": 25058,
+ "ecom_rows": 584524,
+ "ecom_customers": 115326,
+ "ecom_period": [
+  "2016-07-01",
+  "2018-08-28"
+ ],
+ "ecom_by_payment": {
+  "cash_on_delivery": {
+   "n": 272692,
+   "cancel_pct": 8.0,
+   "refund_pct": 19.9,
+   "complete_pct": 71.0
+  },
+  "card_or_online_gateway": {
+   "n": 207387,
+   "cancel_pct": 63.9,
+   "refund_pct": 4.2,
+   "complete_pct": 31.5
+  },
+  "mobile_wallet": {
+   "n": 49896,
+   "cancel_pct": 52.8,
+   "refund_pct": 3.5,
+   "complete_pct": 43.4
+  },
+  "over_the_counter_voucher": {
+   "n": 46809,
+   "cancel_pct": 44.1,
+   "refund_pct": 2.7,
+   "complete_pct": 53.0
+  },
+  "store_credit": {
+   "n": 7680,
+   "cancel_pct": 0.7,
+   "refund_pct": 19.8,
+   "complete_pct": 78.1
+  },
+  "other": {
+   "n": 60,
+   "cancel_pct": 1.7,
+   "refund_pct": 10.0,
+   "complete_pct": 88.3
+  }
+ },
+ "ecom_cod_share": 46.7,
+ "ecom_cancel_overall": 34.4,
+ "pk_sources": 15,
+ "pk_sources_used": 4
+}

@@ -1,0 +1,11 @@
+\begin{table}[t]\centering\caption{Client-level DP-FedAvg logistic regression: test AUC ($\varepsilon$ at $\delta=10^{-5}$, 40 rounds, clip $C=0.3$) for noise multiplier $z$.}\label{tab:fldp}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrr}\toprule Task & No DP & $z=0.5$ & $z=1$ & $z=2$ & $z=5$\\\midrule
+BNPL & 0.726 & 0.724 (141) & 0.718 (50) & 0.693 (20) & 0.612 (7) \\
+Car & 0.610 & 0.610 (141) & 0.609 (50) & 0.605 (20) & 0.584 (7) \\
+Home & 0.638 & 0.637 (141) & 0.633 (50) & 0.618 (20) & 0.554 (7) \\
+SME & 0.590 & 0.589 (141) & 0.583 (50) & 0.569 (20) & 0.537 (7) \\
+PK credit access & 0.780 & 0.773 (141) & 0.754 (50) & 0.681 (20) & 0.565 (7) \\
+PK COD non-payment & 0.648 & 0.641 (141) & 0.632 (50) & 0.605 (20) & 0.538 (7) \\
+PK order failure & 0.730 & 0.723 (141) & 0.714 (50) & 0.688 (20) & 0.610 (7) \\
+\bottomrule\end{tabular}\end{table}

@@ -1,0 +1,30 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{Cleaning rules applied to the Pakistani sources and the number of rows or values each affected. No value was imputed; no record was removed except one invalid survey row.}
+\label{tab:pclean}
+\begin{tabular}{@{}llp{11.6cm}r@{}}
+\toprule
+Rule & Source & Action & Rows / values \\
+\midrule
+H1 & HIES & Join household, PSU weight, roster, earnings and Section 9-M Part B files on the household code & 30,123 households \\
+H2 & HIES & Pivot Section 9-M Part B (one row per question code) to one column per question & 632,119 rows \\
+H3 & HIES & Drop rows with an undefined question code (code 0, value 0) & 1 \\
+H4 & HIES & Province and urban/rural labels from the Stata value labels (checked against population shares) & 30,123 \\
+H5 & HIES & Annual cash earnings derived as defined in the questionnaire (Q5--Q13) & 30,123 \\
+H6 & HIES & Households without Section 9-M Part B kept with blank amounts (no imputation) & 15 \\
+H7 & HIES & Households with no cash earnings: debt/earnings left blank & 2,371 \\
+S1 & SBP & Parse PDF tables; column order from the printed headers; check segment and sub-segment sums, cross-check totals & all rows \\
+S2 & SBP & Flag published ratios that disagree with the published amounts (kept as published) & 2 \\
+S3 & SBP & Keep provisional / revised flags of the monthly workbook & 64 \\
+E1 & E-com. & Trim leading/trailing whitespace & 6,697 \\
+E2 & E-com. & Set the placeholder \texttt{\textbackslash N} to missing & 484,033 \\
+E3 & E-com. & Set the spreadsheet error \texttt{\#REF!} to missing & 1 \\
+E4 & E-com. & Parse dates to ISO 8601 & 584,524 \\
+E5 & E-com. & Group order statuses (completed / cancelled / refunded / other or pending) & 4,212 other \\
+E6 & E-com. & Group payment methods (cash on delivery, wallet, voucher, card/gateway, store credit) & 584,524 \\
+E7 & E-com. & Flag lines identical to another line except the line ID (kept) & 25,058 \\
+E8 & E-com. & Derive customer-level behaviour file & 115,326 customers \\
+\bottomrule
+\end{tabular}
+\end{table*}

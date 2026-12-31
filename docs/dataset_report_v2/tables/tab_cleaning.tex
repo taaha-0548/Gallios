@@ -1,0 +1,28 @@
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\caption{Cleaning rules and the number of values (rows; columns for R16) affected per use case. Invalid values become missing and are flagged; nothing is imputed.}
+\label{tab:cleaning}
+\begin{tabular}{@{}lp{9.4cm}rrrr@{}}
+\toprule
+Rule & Action & BNPL & Car & Home & SME \\
+\midrule
+R01 & Leading/trailing whitespace removed from text values (e.g. SBAnational '\$60,000.00 '). & -- & -- & -- & 1,386,653 \\
+R02 & Row removed: loan\_amount missing or <= 0 (no usable loan record). & -- & -- & -- & -- \\
+R03 & borrower\_income <= 0 set to missing; flagged dq\_income\_nonpositive. & -- & 21 & 65 & 207 \\
+R04 & loan\_term\_months <= 0 set to missing; flagged dq\_term\_nonpositive (SBA: 0-month terms default 74-91\% of the time, a post-outcome artefact). & -- & -- & -- & 1,035 \\
+R05 & interest\_rate\_pct <= 0 set to missing; flagged dq\_rate\_nonpositive. & -- & -- & -- & 28 \\
+R06 & naics\_code '0' set to missing (SBA uses 0 for 'not recorded'). & -- & -- & -- & 201,663 \\
+R07 & hc\_\_DAYS\_EMPLOYED == 365243 (about 1,000 years; coincides with ORGANIZATION\_TYPE 'XNA') set to missing; flagged dq\_hc\_days\_employed\_sentinel. & 55,374 & -- & -- & -- \\
+R08 & hc\_\_CODE\_GENDER 'XNA' set to missing. & 4 & -- & -- & -- \\
+R09 & lt\_\_PERFORM\_CNS.SCORE set to missing where the description is 'No Bureau History Available' or 'Not Scored: ...' (codes 0-18 are status codes, not scores); flagged dq\_lt\_no\_bureau\_score. & -- & 129,785 & -- & -- \\
+R10 & lt\_\_AVERAGE.ACCT.AGE and lt\_\_CREDIT.HISTORY.LENGTH converted from 'Xyrs Ymon' text to whole months (unit change only). & -- & 466,308 & -- & -- \\
+R11 & lt\_\_Date.of.Birth dd-mm-yy converted to ISO; two-digit years read as 19yy unless that makes the borrower older than 100 at disbursal in 2018, in which case 20yy. & -- & 233,154 & -- & -- \\
+R12 & SBAnational RevLineCr / LowDoc values other than Y/N, NewExist 0 and UrbanRural 0 ('undefined') set to missing (valid codes per Li, Mickel \& Taylor 2018). & -- & -- & -- & 533,990 \\
+R13 & SBAnational DisbursementGross currency text converted to a number (USD). & -- & -- & -- & 859,031 \\
+R14 & sbafoia\_\_BusinessAge 'Unanswered' set to missing. & -- & -- & -- & 45,611 \\
+R15 & Rows identical to an earlier row in every field except record\_uid / source\_record\_id flagged dq\_possible\_duplicate (kept: FOIA files have no loan ID, so identical rows may be distinct loans). & -- & -- & -- & 798 \\
+R16 & Columns with no values in the use-case file removed. & 3 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
