@@ -26,6 +26,15 @@ def main():
         ids = f"{w['auc_test']:.3f}" if w else "--"
         delta = (f"{w['delong_diff']:+.3f} ($<$0.001)" if w["delong_p"] < 0.001 else f"{w['delong_diff']:+.3f} ({w['delong_p']:.3f})") if w else "--"
         rows.append(f"{name} & {r['n_features']} & {s:.3f} & {base:.3f} & {NEW[uc]} & {ids} & {delta}\\\\")
+        v2 = os.path.join(models, "improve", f"improve_{uc}_v2.json")
+        if os.path.exists(v2):                                   # car: timing, peer and pair features; LightGBM/CatBoost
+            x = json.load(open(v2))
+            cand = {k: x[k] for k in ("new_features_lgbm", "catboost_native_ids", "blend_lgbm_catboost")}
+            best_name, best = max(cand.items(), key=lambda kv: kv[1]["auc_test"])
+            label = {"new_features_lgbm": "LightGBM", "catboost_native_ids": "CatBoost", "blend_lgbm_catboost": "blend"}[best_name]
+            p = best["delong_p"]
+            dv = f"{best['delong_diff_vs_previous']:+.3f} (" + ("$<$0.001" if p < 0.001 else f"{p:.3f}") + ")$^\\dagger$"
+            rows.append(f" & & & & + timing, peer, pairs & {best['auc_test']:.3f} & {dv}\\\\")
     with open(os.path.join(out, "tables", "tab_improve.tex"), "w") as f:
         f.write("\n".join(rows) + "\n")
     print("wrote tab_improve.tex")
