@@ -1,0 +1,7 @@
+{
+  "name": "gallios-slides",
+  "private": true,
+  "description": "Builds PowerPoint slides in the Gallios presentation style",
+  "scripts": { "example": "node scripts/example.js Gallios-Template.pptx" },
+  "dependencies": { "jszip": "^3.10.1", "pptxgenjs": "^4.0.1" }
+}

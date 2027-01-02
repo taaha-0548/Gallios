@@ -293,6 +293,8 @@ All runs are resumable and seeded (42). Prediction caches and intermediate model
 ### Reports
 - **IEEE paper**: [docs/ieee_report/main.pdf](docs/ieee_report/main.pdf) (system design, agents, models, federated
   learning, SBP alignment, glossary). Diagram style guide: `docs/ieee_report/skills/ieee-diagrams/SKILL.md`.
+- **Presentation**: [docs/presentation/Gallios-Presentation.pptx](docs/presentation/Gallios-Presentation.pptx). Slide template and
+  style guide: [.claude/skills/gallios-slides/SKILL.md](.claude/skills/gallios-slides/SKILL.md).
 - Engine overview and limitations: [docs/ML_CREDIT_SCORING_ENGINE.md](docs/ML_CREDIT_SCORING_ENGINE.md);
   SBP rules: [docs/SBP_REGULATORY_ALIGNMENT.md](docs/SBP_REGULATORY_ALIGNMENT.md).
 
